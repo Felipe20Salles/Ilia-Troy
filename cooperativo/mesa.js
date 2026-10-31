@@ -94,7 +94,28 @@
  let storeTimer;
  function storeToast(before,after){if(!before||!after||before.foodSetup||after.foodSetup||!Number.isInteger(before.campFood)||before.campFood===after.campFood)return;const d=after.campFood-before.campFood;let el=document.querySelector('.store-toast');if(!el){el=document.createElement('div');el.className='store-toast';el.setAttribute('role','status');document.body.appendChild(el);}
   el.innerHTML=`${ICONS.food}<span><b>Armazém ${d>0?'+':'−'}${Math.abs(d)} comida</b>agora ${after.campFood}</span>`;el.classList.toggle('loss',d<0);el.classList.add('show');clearTimeout(storeTimer);storeTimer=setTimeout(()=>el.classList.remove('show'),5000);}
- window.TroyMesa={ICONS,esc,zoneOf,zoneOptions,popoverHTML,placePopover,heroStrip,enemyPanel,missionBlock,storeToast};
+ // Modo de jogo (31/10/2026): misto (app + tabuleiro físico) ou 100% digital, salvo para a campanha toda.
+ const MODE_KEY='ilia-modo';
+ const digital=()=>{try{return localStorage.getItem(MODE_KEY)==='digital';}catch(e){return false;}};
+ function modePicker(){const d=digital();return `<fieldset class="mode-pick"><legend class="prep-big">Como vão jogar?</legend><label class="${d?'':'chosen'}"><input type="radio" name="ilia-modo" data-mode="misto" ${d?'':'checked'}><b>Misto</b><small>O app narra e comanda Troia; as peças, miniaturas e fichas ficam no tabuleiro físico.</small></label><label class="${d?'chosen':''}"><input type="radio" name="ilia-modo" data-mode="digital" ${d?'checked':''}><b>100% digital</b><small>Tudo no app: sem montar peças, mover miniaturas ou contar fichas.</small></label></fieldset>`;}
+ window.TroyMesa={ICONS,esc,zoneOf,zoneOptions,popoverHTML,placePopover,heroStrip,enemyPanel,missionBlock,storeToast,digital,modePicker};
+ document.addEventListener('change',event=>{const r=event.target.closest('[data-mode]');if(!r)return;try{localStorage.setItem(MODE_KEY,r.dataset.mode);}catch(e){}
+  r.closest('.mode-pick').querySelectorAll('label').forEach(l=>l.classList.toggle('chosen',l.contains(r)));document.body.classList.toggle('modo-digital',digital());});
+
+ // No modo digital, os cartões que só existem para a mesa física passam sozinhos e os avisos de Troia viram narração.
+ const MESA_ONLY=['order-piece','order-token','order-removal','order-move','order-life'];
+ const clicked=new WeakSet();
+ const narrate=t=>t.replace(/^Movam (.+?) de (\S+) para (\S+)$/,'$1 avança de $2 para $3').replace(/^Coloquem (\d+× .+?) em (\S+)$/,'Chegam $1 em $2').replace(/^Coloquem (.+?) em (\S+)$/,'$1 aparece em $2');
+ function digitalPass(){if(!digital())return;
+  for(const card of document.querySelectorAll('.order-card')){const step=card.querySelector('.order-step')?.textContent||'',btn=card.querySelector('button.button,button[data-command]');
+   if(!btn||clicked.has(btn))continue;
+   if(MESA_ONLY.some(c=>card.classList.contains(c))||/^(Na mesa|Os heróis ·)/.test(step)){clicked.add(btn);(card.closest('.order-backdrop')||card).style.visibility='hidden';setTimeout(()=>btn.isConnected&&btn.click());return;}
+   if(card.classList.contains('order-troop')&&!card.dataset.digital){card.dataset.digital='1';const h=card.querySelector('h2');if(h)h.textContent=narrate(h.textContent);
+    card.querySelectorAll('.order-line').forEach(l=>{l.innerHTML=l.innerHTML.replace(/: retirem \d+ fichas? de comida do tabuleiro dele/g,'');});
+    if(/^(Feito|Posicionadas)/.test(btn.textContent))btn.textContent=btn.textContent.replace(/^(Feito|Posicionadas)/,'Ok');}}
+  const n=document.getElementById('notice');if(n&&/Na mesa:/.test(n.textContent))n.textContent=n.textContent.replace(/\s*Na mesa:[^.]*\./g,'').trim();}
+ const start=()=>{document.body.classList.toggle('modo-digital',digital());new MutationObserver(digitalPass).observe(document.body,{childList:true,subtree:true});digitalPass();};
+ if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 })();
 
 // Ajuda das habilidades (11/10/2026): o "?" mostra ou esconde o que cada habilidade faz.

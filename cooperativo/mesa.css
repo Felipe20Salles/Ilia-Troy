@@ -839,3 +839,14 @@ body.ability-help-on .ability-help span{background:#1a1006;color:var(--gold,#e0b
 .ability-desc,.ability-pick-list small{display:none}
 body.ability-help-on .ability-desc,body.ability-help-on .ability-pick-list small{display:block;font:400 13px/1.4 'DM Sans',sans-serif;color:var(--muted,#b9a68a);margin-top:4px;text-align:left}
 .ability-pick label{align-content:start}
+
+/* Modo de jogo (31/10/2026): misto ou 100% digital, no primeiro passo da preparação. */
+.mode-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(560px,100%);margin:0 auto 14px;border:0;padding:0}
+.mode-pick legend{grid-column:1/-1;margin-bottom:8px;padding:0;text-align:center;width:100%}
+.mode-pick label{display:grid;gap:4px;padding:12px 14px;text-align:left;border:1px solid var(--graphite-line,#3d2f24);border-radius:8px;background:var(--graphite-1,#21160e);cursor:pointer}
+.mode-pick label.chosen{border-color:var(--gold);background:var(--graphite-2,#261f19);box-shadow:0 0 0 1px var(--gold)}
+.mode-pick label:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.mode-pick input{position:absolute;opacity:0;pointer-events:none}
+.mode-pick b{font:400 19px/1.2 'Marcellus',Georgia,serif;color:var(--ink)}
+.mode-pick small{color:var(--muted);font-size:13.5px;line-height:1.4}
+@media (max-width:520px){.mode-pick{grid-template-columns:1fr}}

@@ -31,7 +31,7 @@ function pieceOrders(zone,later,eyebrow){const neighbours=G.ZONES[zone].links.fi
   const D=window.TroyDemo,placing=D?D.place(zone,visible):'',dropping=D?D.token(zone,visible,M.ICONS.explore):'';
   return [{kind:'piece',zone,eyebrow,demo:placing,visual:window.TroyPieceArt?TroyPieceArt.pieceArt(zone):referenceMap(visible,[zone]),title:placing?`Encaixem ${zone}`:PLACE_NAMES[zone]||zoneName(zone),tale:G.REVEAL_TEXT[zone]||'',order:`Encaixem <b>${zone}</b> ${neighbours.length?`junto a ${neighbours.join(' e ')}`:'conforme o mapa'}.`,extra:ORDERS[zone]||''},
    token?{kind:'token',eyebrow,demo:dropping,visual:`<span class="order-icon">${M.ICONS.explore}</span>`,title:dropping?`Coloquem 1 ficha virada em ${zone}`:`Coloquem 1 ficha de exploração em ${zone}`,detail:'Virada para baixo.'}:null].filter(Boolean);}
-function troopOrder(type,n,zone,eyebrow,detail){return {kind:'troop',eyebrow,visual:`<span class="enemy-miniature ${type}" aria-hidden="true"></span>`,title:`Coloquem ${n}× ${G.TROOPS.types[type].name} em ${zone}`,detail:detail||'Age na próxima fase de Troia.'};}
+function troopOrder(type,n,zone,eyebrow,detail,later=[]){const demo=window.TroyDemo?.arrive(type,zone,state.revealed.filter(z=>!later.includes(z)))||'';return {kind:'troop',eyebrow,demo,visual:`<span class="enemy-miniature ${type}" aria-hidden="true"></span>`,title:`Coloquem ${n}× ${G.TROOPS.types[type].name} em ${zone}`,detail:detail||'Age na próxima fase de Troia.',order:demo&&detail?esc(detail):'',keepOrder:true};}
 function piecesAhead(){const z=responseQueue.slice(responseIndex+1).map(s=>s.piece).filter(Boolean);(troopArrival?.groups||[]).forEach(g=>g.piece&&z.push(g.piece));return [...revealAlert,...z];}
 function claimTroyPieces(){const fresh=[...(state.lastReveals||[])],take=z=>{const i=fresh.indexOf(z);if(i<0)return null;fresh.splice(i,1);return z;};responseQueue.forEach(s=>{if(s.to)s.piece=take(s.to);});(troopArrival?.groups||[]).forEach(g=>{g.piece=take(g.zone);});revealAlert=revealAlert.filter(z=>fresh.includes(z));}
 function prepareTrojanResponse(before,after){responseQueue=before.enemies.filter(enemy=>{const moved=after.enemies.find(e=>e.id===enemy.id);return G.isRevealed(before,enemy.zone)||(moved&&G.isRevealed(after,moved.zone));}).map(enemy=>{const moved=after.enemies.find(e=>e.id===enemy.id),intent=G.intent(enemy,before),seen=G.isRevealed(before,enemy.zone);return {id:enemy.id,hits:(after.lastAttacks||[]).filter(a=>a.enemy===enemy.id),type:enemy.type,label:G.TROOPS.label(enemy),from:seen?enemy.zone:null,to:moved?.zone||null,intent:seen?intent:/^Atirar/.test(intent)?'A flecha veio de lá. '+intent+'.':'Surgiu de território desconhecido'};});responseIndex=0;}
@@ -49,7 +49,7 @@ function hitData(step){const queued=responseQueue.slice(responseIndex+1).flatMap
 function blowTitle(step,hits){if(hits.length>1)return `${step.label} ataca`;const h=hits[0];return h.lost?`${h.name} perde ${h.lost}${h.left?'':' e cai'}`:`${h.name} aparou o golpe`;}
 function reboundLines(step){return (step.hits||[]).filter(a=>a.rebound!==undefined).map(a=>{const name=G.HEROES.find(d=>d.id===a.hero)?.name||a.hero;return a.rebound>0?`<b>${esc(name)}</b> devolveu ${a.rebound} de dano${a.killed?' e derrubou a tropa':''}.`:`<b>${esc(name)}</b> revidou, mas a armadura da tropa segurou.`;}).join('<br>');}
 function responseHTML(){if(!responseQueue.length||responseIndex>=responseQueue.length)return '';const list=responseOrders(),k=Math.min(responseSub,list.length-1),o={...list[k],eyebrow:`${TROY_STEPS.move} · tropa ${responseIndex+1} de ${responseQueue.length}`};return orderCard(o,0,1,k<list.length-1?'response-sub':'response-next',k===list.length-1).replace('Feito · próximo','Feito');}
-function arrivalOrders(){const eyebrow=trojanPhase?TROY_STEPS.reinforce:'Novas tropas troianas',groups=troopArrival.groups;return groups.flatMap((g,k)=>[...(g.piece?pieceOrders(g.piece,[...revealAlert,...groups.slice(k+1).map(x=>x.piece).filter(Boolean)],eyebrow):[]),troopOrder(g.type,g.count,g.zone,eyebrow,k===0?troopArrival.reason+'.':'')]);}
+function arrivalOrders(){const eyebrow=trojanPhase?TROY_STEPS.reinforce:'Novas tropas troianas',groups=troopArrival.groups;return groups.flatMap((g,k)=>[...(g.piece?pieceOrders(g.piece,[...revealAlert,...groups.slice(k+1).map(x=>x.piece).filter(Boolean)],eyebrow):[]),troopOrder(g.type,g.count,g.zone,eyebrow,k===0?troopArrival.reason+'.':'',[...revealAlert,...groups.slice(k+1).map(x=>x.piece).filter(Boolean)])]);}
 function arrivalHTML(){if(!troopArrival||(revealAlert.length&&!trojanPhase)||responseIndex<responseQueue.length)return '';const list=arrivalOrders(),k=Math.min(arrivalSub,list.length-1);return orderCard({...list[k],done:'Posicionadas'},k,list.length,k<list.length-1?'arrival-sub':'dismiss-arrival',k===list.length-1);}
 function detectFallen(before,after){window.TroyAudio?.survivor?.(before,after);const old=Object.fromEntries(before.map(h=>[h.id,h.hp]));const fallen=after.filter(h=>(old[h.id]??0)>0&&h.hp===0);if(fallen.length)deathAlert=fallen.map(h=>h.id);}
 function deathHTML(){if(!deathAlert?.length)return '';const names=deathAlert.map(id=>G.HEROES.find(h=>h.id===id)?.name).filter(Boolean).join(' e ');return `<div class="arrival-backdrop" role="alertdialog" aria-modal="true"><section class="arrival-card death-card"><p class="eyebrow">Contingente desbaratado</p><h2>${deathAlert.length>1?'Os contingentes de '+names+' foram desbaratados':'O contingente de '+names+' foi desbaratado'}</h2><p class="encounter-text">Os homens recuam em desordem.</p><p>Um aliado na mesma peça pode <b>Socorrer</b> sem gastar ação, passando 1 da própria vida. <b>Se a missão terminar com ele caído, ele morre</b> e sai da campanha.</p>${button('Continuar','dismiss-death','',false,'button')}</section></div>`;}
@@ -80,7 +80,7 @@ function placementOf(zone,ahead=revealAlert){
   const put=[crates?`${crates} caixa${crates>1?'s':''}`:'',token?'1 ficha de exploração':''].filter(Boolean);
   return {troops,where:neighbours.length?`Encaixem ${zone} junto a ${neighbours.join(' e ')}`:`Encaixem ${zone} conforme o mapa`,put};
 }
-function placeOrders(){const n=revealAlert.length;return revealAlert.flatMap((zone,i)=>{const p=placementOf(zone),eyebrow=n>1?`Nova peça · ${i+1} de ${n}`:'Nova peça';return [...pieceOrders(zone,revealAlert.slice(i+1),eyebrow),...p.troops.map(t=>troopOrder(t.type,t.n,zone,eyebrow,t.note?t.note[0].toUpperCase()+t.note.slice(1)+'.':''))].map(o=>({...o,own:true,ok:'Ok'}));});}
+function placeOrders(){const n=revealAlert.length;return revealAlert.flatMap((zone,i)=>{const p=placementOf(zone),eyebrow=n>1?`Nova peça · ${i+1} de ${n}`:'Nova peça';return [...pieceOrders(zone,revealAlert.slice(i+1),eyebrow),...p.troops.map(t=>troopOrder(t.type,t.n,zone,eyebrow,t.note?t.note[0].toUpperCase()+t.note.slice(1)+'.':'',revealAlert.slice(i+1)))].map(o=>({...o,own:true,ok:'Ok'}));});}
 // Peças reveladas que a mesa ainda não encaixou: ficam fora do mapa digital até o "Ok" do pop-up delas.
 function pendingPieces(){const out=new Set(),from=(list,k)=>list.forEach((o,i)=>{if(o.kind==='piece'&&i>=k)out.add(o.zone);});
  if(revealAlert.length){if(revealPhase==='story'&&findAlert)revealAlert.forEach(z=>out.add(z));else from(placeOrders(),placeStep);}
@@ -162,10 +162,13 @@ function commandHTML(){
   return `<div class="arrival-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="command-title"><section class="arrival-card command-card"><p class="eyebrow">Ordem do comandante${state.players>1&&owner?' · '+esc(playerName(owner,state)):''}</p><article><span class="mesa-avatar hero-agamemnon" aria-hidden="true"></span><div><h2 id="command-title">${w.title}</h2><p class="encounter-text">${w.text}</p></div></article>${button('Às ordens','dismiss-command','',false,'button')}</section></div>`;
 }
 function chronicleDue(){return !!state&&chronicleSeen<state.round&&(state.chronicle?.round===state.round||!!(state.chronicleResult&&RESULT_TEXT[state.chronicleResult.id]));}
+// A Crônica mostra as peças do pedido quando ele tem lugar certo; se não, a cena em movimento.
+const CHRONICLE_ZONES={sinal:['P1','P6','C2'],agua:['N1']};
+function chronicleVisual(c){if(!c)return '';const D=window.TroyDemo,art=CHRONICLE_ART[c.id],standing=state.heroes.find(h=>h.hp)?.id,demo=D&&CHRONICLE_ZONES[c.id]&&standing?D.demand(CHRONICLE_ZONES[c.id],state.revealed,standing):'';return demo||(art&&D?D.film('identidade/'+art):sceneArt(art||''));}
 function chronicleHTML(){
   if(!chronicleDue()||busy()||state.result)return '';
   const c=state.chronicle?.round===state.round?state.chronicle:null,entry=c?G.CHRONICLE[c.id]:{title:'O pedido da crônica',text:''},prev=state.chronicleResult&&RESULT_TEXT[state.chronicleResult.id]?.[state.chronicleResult.status];
-  return `<div class="arrival-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="chronicle-title"><section class="arrival-card chronicle-card">${sceneArt(c?CHRONICLE_ART[c.id]:'')}<p class="eyebrow">${TROY_STEPS.chronicle} · rodada ${state.round}</p>${prev?`<p class="chronicle-prev">${esc(prev)}</p>`:''}<h2 id="chronicle-title">${esc(entry.title)}</h2>${entry.text?`<p class="encounter-text">${esc(entry.text)}</p>`:""}${entry.demand?`<p class="chronicle-demand"><b>Pedido</b>${esc(entry.demand)}</p>`:''}${entry.effect?`<p class="chronicle-demand"><b>Efeito</b>${esc(entry.effect)}</p>`:''}${button('Continuar','dismiss-chronicle','',false,'button')}</section></div>`;
+  return `<div class="arrival-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="chronicle-title"><section class="arrival-card chronicle-card">${chronicleVisual(c)}<p class="eyebrow">${TROY_STEPS.chronicle} · rodada ${state.round}</p>${prev?`<p class="chronicle-prev">${esc(prev)}</p>`:''}<h2 id="chronicle-title">${esc(entry.title)}</h2>${entry.text&&!entry.demand&&!entry.effect?`<p class="encounter-text">${esc(entry.text)}</p>`:""}${entry.demand?`<p class="chronicle-demand"><b>Pedido</b>${esc(entry.demand)}</p>`:''}${entry.effect?`<p class="chronicle-demand"><b>Efeito</b>${esc(entry.effect)}</p>`:''}${button('Continuar','dismiss-chronicle','',false,'button')}</section></div>`;
 }
 function featHTML(){
   if(!featAlert.length||busy(true))return '';
@@ -189,12 +192,12 @@ function playerName(owner,source=setup){return source.playerNames?.[owner-1]||`J
 // pegar o tabuleiro de cada herói, a história (que pode ser pulada), o título, o feito de cada herói e a mesa.
 // O objetivo da missão não é dito aqui: ele chega pelas ordens durante a partida.
 const INTRO=[
- ['Há mais de três mil anos','A Grécia não era um país. Era um mosaico de reinos, cada um com o seu rei, e reis que se respeitavam e se temiam.'],
- ['Do outro lado do mar','Na costa da Ásia, atravessando o mar Egeu, ficava Troia: uma cidade rica, de muralhas altas, governada pelo velho rei Príamo.'],
- ['O hóspede','Páris, filho de Príamo, foi recebido em Esparta pelo rei Menelau. Quando partiu, levou Helena, a rainha.'],
- ['O juramento','Anos antes, os reis que disputaram Helena juraram defender quem se casasse com ela. Menelau e o irmão, Agamêmnon, rei de Micenas, cobraram a promessa.'],
- ['A frota',()=>`Mil navios se reuniram no porto de Áulis, sob o comando de Agamêmnon. Com ele vieram ${heroList(setup.heroes.filter(id=>id!=='agamemnon'))}.`],
- ['A costa de Troia','Depois da travessia, a costa de Troia aparece no horizonte. O navio que trazia a carga se desgarrou no caminho: os mantimentos estão espalhados pelas praias. E em terra, os troianos já viram as velas.']];
+ ['Há mais de três mil anos','A Grécia era um mosaico de reinos, cada um com o seu rei.','historia/origens-gregas'],
+ ['Do outro lado do mar','Troia: rica, de muralhas altas, governada pelo velho Príamo.','aproximacao-troia',true],
+ ['O hóspede','Páris foi recebido em Esparta. Quando partiu, levou Helena, a rainha.','identidade/heroi-menelau'],
+ ['O juramento','Os reis juraram defender quem se casasse com Helena. Agamêmnon cobrou a promessa.','identidade/heroi-agamemnon'],
+ ['A frota',()=>`Mil navios sob o comando de Agamêmnon. Com ele vieram ${heroList(setup.heroes.filter(id=>id!=='agamemnon'))}.`,'identidade/heroi-aquiles'],
+ ['A costa de Troia','A carga se espalhou pelas praias, e os troianos já viram as velas.','identidade/cena-naufragos']];
 const KING_ORDER='Achem terra firme. Juntem a carga e ergam o acampamento antes que Troia desça até a praia.';
 // O feito de cada herói contado pela personagem; a regra é a mesma do jogo.
 const FEAT_TALES={
@@ -209,16 +212,18 @@ const avatarHTML=id=>`<span class="prep-avatar" style="background-image:url('ass
 function storyIntro(){return INTRO.map(([t,x])=>`<article class="scene"><h2>${t}</h2><p class="encounter-text">${typeof x==='function'?x():x}</p></article>`).join('')+`<article class="scene"><h2>A ordem do rei</h2><p class="encounter-text">"${KING_ORDER}" <i>Agamêmnon, rei de Micenas</i></p></article>`+(state?state.heroes.map(h=>`<article class="scene"><h2>${G.HEROES.find(d=>d.id===h.id).name}</h2><p class="encounter-text">${FEAT_TALES[h.id].tale}</p><p><b>Feito pessoal:</b> ${FEAT_TALES[h.id].goal}</p></article>`).join(''):'');}
 let storyStep=0,storySeen=0,storyTimer=null,manualStep=0,pageTurn='',introPos=0;
 function introPops(){const s=[];
+ const D=window.TroyDemo,film=(art,up)=>D&&art?D.film(art,up):'';
  setup.heroes.forEach((id,k)=>{const d=G.HEROES.find(h=>h.id===id),c=d.cards[setup.abilities?.[id]??0],hp=G.HEROES.stats(G.HEROES.create(id,setup.levels?.[id]??1)).maxHp;
+  if(D){s.push({eyebrow:`Os heróis · ${k+1} de ${setup.heroes.length}`,body:`${D.hero(id,esc(c.name),d.cards.length,hp,M.ICONS.food)}<h2>${d.name}</h2>`,ok:'Feito'});return;}
   s.push({eyebrow:`Os heróis · ${k+1} de ${setup.heroes.length}`,body:`${avatarHTML(id)}<h2>${d.name}</h2><ol class="prep-steps"><li><i>1</i><span>Peguem o <b>tabuleiro</b> de ${d.name}.</span></li><li><i>2</i><span>Ponham a carta <b>${esc(c.name)}</b> para cima. As outras ficam viradas.</span></li><li><i>3</i><span>Coloquem <b>${hp} fichas de comida</b> no tabuleiro: é a vida dele. O dano retira fichas.</span></li></ol>`,ok:'Feito'});});
- INTRO.forEach(([t,x],k)=>s.push({intro:true,eyebrow:`A história · ${k+1} de ${INTRO.length}`,body:`<h2>${t}</h2><p class="prep-tale">${typeof x==='function'?x():x}</p>`,ok:'Ok'}));
+ INTRO.forEach(([t,x,art,up],k)=>s.push({intro:true,eyebrow:`A história · ${k+1} de ${INTRO.length}`,body:`${film(art,up)}<h2>${t}</h2><p class="prep-tale">${typeof x==='function'?x():x}</p>`,ok:'Ok'}));
  // A ordem de Agamêmnon fecha a história e abre o jogo (voltou em 11/10/2026).
- s.push({intro:true,eyebrow:'A ordem do rei',body:`${avatarHTML('agamemnon')}<h2>Agamêmnon aponta para o interior</h2><p class="prep-tale">"${KING_ORDER}"</p><p class="story-sign">Agamêmnon, rei de Micenas</p>`,ok:'Ok'});
+ s.push({intro:true,eyebrow:'A ordem do rei',body:`${film('identidade/cena-acampamento-erguido')||avatarHTML('agamemnon')}<h2>Agamêmnon aponta para o interior</h2><p class="prep-tale">"${KING_ORDER}"</p><p class="story-sign">Agamêmnon, rei de Micenas</p>`,ok:'Ok'});
  s.push({title:true});
  setup.heroes.forEach((id,k)=>{const d=G.HEROES.find(h=>h.id===id),f=FEAT_TALES[id];
   s.push({eyebrow:`O feito de cada herói · ${k+1} de ${setup.heroes.length}`,body:`${avatarHTML(id)}<h2>${d.name}</h2><p class="prep-tale">${f.tale}</p><div class="prep-feat"><b>Feito pessoal</b>${f.goal}</div>`,ok:'Ok'});});
- s.push({eyebrow:'Na mesa · 1 de 3',body:`${window.TroyPieceArt?TroyPieceArt.pieceArt('N1'):''}<h2>Encaixem a peça N1</h2><p>A praia dos navios. As outras peças ficam guardadas.</p>`,ok:'Feito'});
- s.push({eyebrow:'Na mesa · 2 de 3',body:`<span class="order-icon">${M.ICONS.explore}</span><h2>Coloquem 1 ficha de exploração em N1</h2><p>Virada para baixo.</p>`,ok:'Feito'});
+ s.push({eyebrow:'Na mesa · 1 de 3',body:D?`${D.place('N1',[])}<h2>Encaixem a peça N1</h2><p>As outras peças ficam guardadas.</p>`:`${window.TroyPieceArt?TroyPieceArt.pieceArt('N1'):''}<h2>Encaixem a peça N1</h2><p>A praia dos navios. As outras peças ficam guardadas.</p>`,ok:'Feito'});
+ s.push({eyebrow:'Na mesa · 2 de 3',body:D?`${D.token('N1',['N1'],M.ICONS.explore)}<h2>Coloquem 1 ficha virada em N1</h2>`:`<span class="order-icon">${M.ICONS.explore}</span><h2>Coloquem 1 ficha de exploração em N1</h2><p>Virada para baixo.</p>`,ok:'Feito'});
  s.push({eyebrow:'Na mesa · 3 de 3',body:`<div class="prep-minis">${setup.heroes.map(avatarHTML).join('')}</div><h2>Coloquem as miniaturas em N1</h2><p>${heroList(setup.heroes)}.</p>`,ok:'Iniciar missão',start:true});
  return s;}
 function stepValid(step){const count=Math.max(3,setup.players),names=(setup.playerNames||[]).map(n=>(n||'').trim());

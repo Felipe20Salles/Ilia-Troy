@@ -15,6 +15,10 @@ const FOOD='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1
 const LUPA='<svg class="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const mesa=['A2','C2','P6'];
 const cartoes=[
+ ['Os heróis · 1 de 3',TroyDemo.hero('odisseu','Precisão',3,6,FOOD),'Odisseu','Feito'],
+ ['A história · 6 de 6',TroyDemo.film('identidade/cena-naufragos'),'A costa de Troia','Ok'],
+ ['Nova peça',TroyDemo.arrive('explorador','A1',['A1','A2','N1']),'Coloquem 1× Grupo de batedores em A1','Ok'],
+ ['Crônica',TroyDemo.demand(['P1','P6','C2'],['A2','C2','P6'],'odisseu'),'Fumaça nas colinas','Continuar'],
  ['Fase de Troia · tropa 1 de 2',TroyDemo.attack('explorador',[{id:'odisseu',name:'Odisseu',lost:2,left:4}],FOOD),'Odisseu perde 2','Próxima tropa'],
  ['Fase de Troia · tropa 2 de 2',TroyDemo.place('P6',mesa),'Encaixem P6','Feito'],
  ['Fase de Troia · tropa 2 de 2',TroyDemo.token('P6',mesa,LUPA),'Coloquem 1 ficha virada em P6','Feito'],

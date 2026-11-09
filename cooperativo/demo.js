@@ -67,5 +67,36 @@
   return stage(`<div class="demo-heroes">${boards}</div><span class="demo-foot demo-attacker-foot"></span><span class="enemy-miniature ${type} demo-attacker"></span>`,hits.map(h=>`${h.name} perde ${h.lost} de vida`).join(', '));
  }
 
- root.TroyDemo={place,token,move,attack,BOX};
+ // Tropa nova desce do alto e pousa na peça, levantando poeira.
+ function arrive(type,zone,board){
+  const c=center(zone);if(!BOX[zone]||!c)return '';
+  const v=frame([zone],70),cx=(c[0]-v.x)*v.scale,cy=(c[1]-v.y)*v.scale,men=[];
+  if(SQUADS.has(type))for(let row=0;row<3;row++)for(const side of [-1,1])men.push({x:side*24+(row%2?6:0),y:(row-1)*26,delay:(row*.12+(side>0?.08:0)).toFixed(2)});
+  else men.push({x:0,y:0,delay:'0'});
+  men.sort((a,b)=>a.y-b.y);
+  const size=SQUADS.has(type)?'sq-man':'demo-pawn';
+  const troop=men.map(m=>{const at=`--tx:${px(cx+m.x,W)};--ty:${px(cy+m.y,H)};animation-delay:${m.delay}s`;return `<span class="sq-shadow sq-land" style="${at}"></span><span class="sq-dust sq-puff" style="left:${px(cx+m.x,W)};top:${px(cy+m.y,H)};animation-delay:${m.delay}s"></span><span class="enemy-miniature ${type} ${size} sq-fall" style="${at}"></span>`;}).join('');
+  return stage(others(board,[zone]).map(z=>piece(v,z)).join('')+piece(v,zone)+troop,`Tropas chegam em ${zone}`);
+ }
+
+ // Tabuleiro do herói: a carta escolhida vira para cima e as fichas de comida caem uma a uma.
+ function hero(id,card,cards,hp,food){
+  const backs='<span class="demo-card demo-back"></span>'.repeat(Math.max(0,cards-1));
+  const apples=Array.from({length:Math.min(hp,10)},(_,i)=>`<i class="demo-fall" style="animation-delay:${(i*.14).toFixed(2)}s">${food||''}</i>`).join('');
+  return stage(`<div class="demo-board"><img src="assets/identidade/avatar-${id}.webp" alt=""><div class="demo-board-side"><div class="demo-cards"><div class="demo-flip"><span class="demo-card demo-front">${card}</span><span class="demo-card demo-back"></span></div>${backs}</div><span class="demo-apples">${apples}</span></div></div>`,`Tabuleiro com a carta ${card} para cima e ${hp} fichas de comida`);
+ }
+
+ // Pedido da Crônica: as peças que valem brilham e um herói vai até uma delas.
+ function demand(zones,board,heroId){
+  const lit=zones.filter(z=>BOX[z]&&center(z)&&(board||[]).includes(z));
+  if(!lit.length)return '';
+  const v=frame(lit,50),c=center(lit[0]),tx=(c[0]-v.x)*v.scale,ty=(c[1]-v.y)*v.scale,fx=Math.max(62,tx-110),fy=Math.min(H-14,ty+95);
+  const path=`--fx:${px(fx,W)};--fy:${px(fy,H)};--tx:${px(tx,W)};--ty:${px(ty,H)}`;
+  return stage(others(board,lit).map(z=>piece(v,z,'demo-dim')).join('')+lit.map(z=>piece(v,z,'demo-lit')).join('')+`<span class="demo-foot" style="${path}"></span><img class="demo-standee" src="assets/identidade/avatar-${heroId}.webp" alt="" style="${path}"><span class="demo-check" style="left:${px(tx+34,W)};top:${px(ty-58,H)}">✓</span>`,`Um herói vai até ${lit.join(' ou ')}`);
+ }
+
+ // Imagem em movimento lento, para os cartões de história.
+ function film(path,up){return `<div class="demo-stage demo-film${up?' demo-film-up':''}"><img src="assets/${path}.webp" alt=""></div>`;}
+
+ root.TroyDemo={place,token,move,attack,arrive,hero,demand,film,BOX};
 })(typeof window!=='undefined'?window:globalThis);

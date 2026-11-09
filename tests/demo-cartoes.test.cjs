@@ -60,6 +60,27 @@ test('golpe aparado não tira ficha', () => {
   assert.strictEqual(count(html, '<u></u>'), 6);
 });
 
+test('tropa nova pousa na peça: pelotão ou líder sozinho', () => {
+  const squad = D.arrive('lanceiro', 'A1', ['A1', 'A2']);
+  assert.strictEqual(count(squad, 'sq-fall'), 6);
+  assert.match(squad, /assets\/pecas\/A2\.webp/);
+  assert.strictEqual(count(D.arrive('heitor', 'A1', ['A1']), 'sq-fall'), 1);
+});
+
+test('tabuleiro do herói mostra a carta e uma ficha por ponto de vida', () => {
+  const html = D.hero('odisseu', 'Precisão', 3, 6, '<u></u>');
+  assert.match(html, /Precisão/);
+  assert.strictEqual(count(html, '<u></u>'), 6);
+  assert.strictEqual(count(html, 'demo-card demo-back'), 3); // o verso da escolhida e as 2 outras
+});
+
+test('pedido só ilumina peças que já estão na mesa', () => {
+  const html = D.demand(['P1', 'P6', 'C2'], ['P6', 'C2', 'A2'], 'odisseu');
+  assert.strictEqual(count(html, 'demo-lit'), 2);
+  assert.doesNotMatch(html, /pecas\/P1\.webp/);
+  assert.strictEqual(D.demand(['P1'], ['A2'], 'odisseu'), '');
+});
+
 test('sem dados, volta para o cartão escrito', () => {
   assert.strictEqual(D.place('Z9', []), '');
   assert.strictEqual(D.token('Z9', [], ''), '');

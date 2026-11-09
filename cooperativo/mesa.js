@@ -28,9 +28,10 @@
   const byZone={},d=G.HEROES.find(x=>x.id===h.id),foes=s.enemies.some(e=>e.zone===h.zone),stats=G.HEROES.stats(h);
   const add=(zone,option)=>(byZone[zone]??=[]).push(option);
   const name=id=>G.HEROES.find(x=>x.id===id)?.name||id;
+  const hitText=(id,amount,pierce)=>{const parts=String(id).split(','),e=s.enemies.find(x=>x.id===parts[0]);return (e?G.HEROES.dealt(h,e,amount,pierce):amount)+' de dano'+(parts.length>1?' em cada':'');};
   const enemyName=id=>String(id).split(',').map(part=>{const e=s.enemies.find(x=>x.id===part);return e?`${G.TROOPS.label(e)} (${e.hp}♥)`:part;}).join(' + ');
   for(const [zone,label] of targets('move',h)||[])add(zone,{action:'move',target:zone,kind:'move',title:'Mover para '+label,detail:'1 ação'});
-  for(const [id] of targets('attack',h)||[])add(zoneOf(G,s,h,id),{action:'attack',target:id,kind:'attack',title:'Atacar '+enemyName(id),detail:stats.attack+' de dano · 1 ação'});
+  for(const [id] of targets('attack',h)||[])add(zoneOf(G,s,h,id),{action:'attack',target:id,kind:'attack',title:'Atacar '+enemyName(id),detail:hitText(id,stats.attack)+' · 1 ação'});
   for(const [id] of targets('rescue',h)||[])add(h.zone,{action:'rescue',target:id,kind:'rescue',title:'Socorrer '+name(id),detail:'Sem ação · transfere 1 da sua vida',disabled:h.hp<2,reason:'Com 1 de vida não há o que transferir'});
   if(G.interactions){for(const x of G.interactions(s,h))add(h.zone,{action:'interact',target:x.id,kind:'interact',title:x.label,detail:x.detail+' · 1 ação',disabled:!x.available,reason:foes?'Há inimigos nesta peça':x.detail});}
   else{const interaction=G.interaction(s,h);if(interaction.available)add(h.zone,{action:'interact',kind:'interact',title:interaction.label,detail:interaction.detail+' · 1 ação',disabled:foes,reason:'Há inimigos nesta peça'});}
@@ -43,7 +44,8 @@
    if(list===null){if(card.type==='heal'&&h.hp>=stats.maxHp)return;add(h.zone,{...base,title:card.name,detail:'1 ação'});return;}
    for(const [id,label] of list){
     const title=card.type==='guide'?`${card.name} · ${label}`:['attack','ranged','charge','precision','multiRanged','intimidate'].includes(card.type)?`${card.name} · ${enemyName(id)}`:card.type==='sprint'?`${card.name} até ${label}`:`${card.name} · ${label}`;
-    add(zoneOf(G,s,h,id),{...base,target:id,title,detail:'1 ação'});
+    const hits=Number.isInteger(card.value)&&['attack','ranged','charge','multiRanged','intimidate'].includes(card.type);
+    add(zoneOf(G,s,h,id),{...base,target:id,title,detail:(hits?hitText(id,card.value,card.piercing||card.type==='intimidate')+' · ':'')+'1 ação'});
    }
   });
   return byZone;

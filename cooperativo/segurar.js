@@ -132,7 +132,7 @@
   // Quem atira de outra peça perde 1 de força: o tiro de longe é mais fraco que o golpe.
   // A trilha P1–P7 (pergaminho Rotas da costa II) é um segredo dos gregos: os tiros de Troia contam a distância sem ela.
   function troyDistance(from,to){if(!CONNECTIONS[from]||!CONNECTIONS[to])return Infinity;const queue=[[from,0]],seen=new Set([from]);for(const [at,d] of queue){if(at===to)return d;for(const n of CONNECTIONS[at])if(!seen.has(n)){seen.add(n);queue.push([n,d+1]);}}return Infinity;}
-  function rangedTarget(s,e){const r=TROOPS.types[e.type]?.range||0;if(!r)return null;return s.heroes.filter(h=>up(h)&&troyDistance(e.zone,h.zone)<=r).sort((a,b)=>troyDistance(e.zone,a.zone)-troyDistance(e.zone,b.zone)||a.hp-b.hp)[0]||null;}
+  function rangedTarget(s,e){const r=TROOPS.types[e.type]?.range||0;if(!r)return null;return HEROES.aim(s,e,s.heroes.filter(h=>up(h)&&troyDistance(e.zone,h.zone)<=r).sort((a,b)=>troyDistance(e.zone,a.zone)-troyDistance(e.zone,b.zone)||a.hp-b.hp),distance);}
   function intimidationZone(s,e){return ACTIVE[e.zone].links.slice().sort((a,b)=>Number(s.heroes.some(h=>up(h)&&h.zone===a))-Number(s.heroes.some(h=>up(h)&&h.zone===b))||distance(b,'A1')-distance(a,'A1'))[0];}
   function alarmMax(){return ALARM_MAX;}
   function nextAlarm(s){return {at:null,entries:s.criseida==='camp'&&!s.waveHeld?[]:waveEntries(s)};}
@@ -268,7 +268,7 @@
     s.lastReveals=[];s.lastFeats=[];s.lastLearn=null;s.lastFind=null;
     const def=HEROES.find(d=>d.id===h.id),foes=()=>s.enemies.filter(e=>e.zone===h.zone),visible=e=>e&&isRevealed(s,e.zone);let message='';
     if(action==='move'){if(h.patroclus&&s.patroclus.engaged)return fail('Pátroclo está em duelo com Heitor: ele segue Heitor sozinho, na fase de Troia.');if(!ACTIVE[h.zone].links.includes(target))return fail('Escolha uma região conectada.');const origin=h.zone,known=isRevealed(s,target);message=moveHero(s,h,target)?(known?'moveu para '+target:'avançou para o desconhecido e revelou '+target):'tentou fugir de '+origin+', mas caiu antes de sair';}
-    else if(action==='attack'){const e=s.enemies.find(e=>e.id===target&&visible(e)&&distance(h.zone,e.zone)<=HEROES.stats(h).range);if(!e)return fail('Escolha um inimigo no alcance básico.');strike(s,h,e,HEROES.stats(h).attack,{ranged:h.id==='odisseu'||e.zone!==h.zone});message='atacou: '+HEROES.stats(h).attack+' de dano';}
+    else if(action==='attack'){const e=s.enemies.find(e=>e.id===target&&visible(e)&&distance(h.zone,e.zone)<=HEROES.stats(h).range);if(!e)return fail('Escolha um inimigo no alcance básico.');strike(s,h,e,HEROES.stats(h).attack,{ranged:h.id==='odisseu'||e.zone!==h.zone});message='atacou: '+HEROES.dealt(h,e,HEROES.stats(h).attack)+' de dano';}
     else if(action==='interact'){
       const options=interactions(s,h),choice=target?options.find(x=>x.id===target):options.find(x=>x.available);
       if(choice?.id==='engage'){s.patroclus.engaged=true;s.patroclus.struck=s.patroclus.struck||false;h.ap--;h.lastAction='interact';s.lastFind={zone:h.zone,title:'O duelo de Pátroclo',text:'Pátroclo, na armadura de Aquiles, desafia Heitor. A partir de agora os dois lutam juntos: a cada fase de Troia, Heitor golpeia Pátroclo e recua uma peça em direção ao portão, e Pátroclo o segue. Diante das muralhas (P4, P7, M4 ou B5), Apolo intervém. O dano que Pátroclo deixar em Heitor fica com ele. Os outros heróis seguem jogando: podem ferir Heitor ou ficar na peça para onde ele recuaria e prendê-lo ali mais uma rodada.'};log(s,'Pátroclo desafiou Heitor.');return {ok:true,state:s,message:'Pátroclo desafiou Heitor'};}
@@ -366,7 +366,7 @@
       if(e.stunned){e.stunned=false;log(s,TROOPS.label(e)+' perdeu a ativação por Atordoamento.');continue;}
       const intimidated=!!e.intimidated;e.intimidated=false;
       const lure=HEROES.taunt(s,e,distance,false);
-      if(lure&&lure.zone!==e.zone&&!rangedTarget(s,e)){e.zone=ACTIVE[e.zone].links.slice().sort((a,b)=>distance(a,lure.zone)-distance(b,lure.zone))[0];reveal(s,e.zone,'troia');log(s,TROOPS.label(e)+' avançou para Agamêmnon em '+e.zone+'.');continue;}
+      if(lure&&lure.zone!==e.zone&&rangedTarget(s,e)!==lure){e.zone=ACTIVE[e.zone].links.slice().sort((a,b)=>distance(a,lure.zone)-distance(b,lure.zone))[0];reveal(s,e.zone,'troia');log(s,TROOPS.label(e)+' avançou para Agamêmnon em '+e.zone+'.');continue;}
       const guard=s.guards[e.zone]||0,ranged=intimidated?null:rangedTarget(s,e);
       // A flecha entrega de onde veio: atirar de uma peça fora da mesa revela a peça.
       if(ranged&&!isRevealed(s,e.zone))reveal(s,e.zone,'troia');

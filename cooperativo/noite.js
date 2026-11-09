@@ -108,7 +108,7 @@
   function nextAlarm(s){const steps=Object.keys(ALARM_STEPS).map(Number).filter(n=>!s.alarmFired.includes(n)).sort((a,b)=>a-b);if(!steps.length)return {at:ALARM_MAX,entries:[]};const at=steps[0];return {at,entries:alarmEntries(s,at)};}
   function waves(s){return nextAlarm(s).entries.map(([zone])=>zone);}
   // À noite, os arqueiros das torres vigiam sem atirar (atirar acordaria a cidade); atiram depois que a cidade se agita (Alarme 11).
-  function rangedTarget(s,e){const r=TROOPS.types[e.type]?.range||0;if(!r||(e.hold&&!s.alert))return null;return s.heroes.filter(h=>h.hp>0&&distance(e.zone,h.zone)<=r).sort((a,b)=>distance(e.zone,a.zone)-distance(e.zone,b.zone)||a.hp-b.hp)[0]||null;}
+  function rangedTarget(s,e){const r=TROOPS.types[e.type]?.range||0;if(!r||(e.hold&&!s.alert))return null;return HEROES.aim(s,e,s.heroes.filter(h=>h.hp>0&&distance(e.zone,h.zone)<=r).sort((a,b)=>distance(e.zone,a.zone)-distance(e.zone,b.zone)||a.hp-b.hp),distance);}
   function patrolNext(s,e){const r=PATROLS[e.patrol];e.step=(e.step+1)%r.length;return r[e.step];}
   function intent(e,s){if(e.stunned)return 'Atordoado: perderá esta ativação';{const shot=rangedTarget(s,e);if(shot&&!e.intimidated)return 'Atirar em '+heroName(shot.id)+(shot.zone!==e.zone?' em '+shot.zone:'');}
     const here=s.heroes.some(h=>h.hp>0&&h.zone===e.zone);if(here)return isCity(e.zone)?'Gritar e atacar o grego':'Atacar um herói aqui';
@@ -218,7 +218,7 @@
     s.lastReveals=[];s.lastFeats=[];s.lastLearn=null;s.lastFind=null;
     const def=HEROES.find(d=>d.id===h.id),foes=()=>s.enemies.filter(e=>e.zone===h.zone),inCity=isCity(h.zone);let message='';
     if(action==='move'){if(!links(s,h.zone).includes(target))return fail('Escolha uma região conectada.');const origin=h.zone;if(isCity(origin)&&!isCity(target)&&h.inside)return fail(heroName(h.id)+' fica dentro da cidade: o portão é dele.');message=moveHero(s,h,target)?'moveu para '+target:'tentou fugir de '+origin+', mas caiu antes de sair';}
-    else if(action==='attack'){const e=s.enemies.find(e=>e.id===target&&distance(h.zone,e.zone)<=HEROES.stats(h).range);if(!e)return fail('Escolha um inimigo no alcance básico.');strike(s,h,e,HEROES.stats(h).attack,{ranged:h.id==='odisseu'||e.zone!==h.zone});message='atacou: '+HEROES.stats(h).attack+' de dano';}
+    else if(action==='attack'){const e=s.enemies.find(e=>e.id===target&&distance(h.zone,e.zone)<=HEROES.stats(h).range);if(!e)return fail('Escolha um inimigo no alcance básico.');strike(s,h,e,HEROES.stats(h).attack,{ranged:h.id==='odisseu'||e.zone!==h.zone});message='atacou: '+HEROES.dealt(h,e,HEROES.stats(h).attack)+' de dano';}
     else if(action==='interact'){
       const options=interactions(s,h),choice=target?options.find(x=>x.id===target):options.find(x=>x.available);
       if(!choice||!choice.available)return fail(choice?.detail||'Não há nada para resolver aqui.');

@@ -108,7 +108,7 @@
  const MESA_ONLY=['order-piece','order-token','order-removal','order-move','order-life'];
  const clicked=new WeakSet();
  const narrate=t=>t.replace(/^Movam (.+?) de (\S+) para (\S+)$/,'$1 avança de $2 para $3').replace(/^Coloquem (\d+× .+?) em (\S+)$/,'Chegam $1 em $2').replace(/^Coloquem (.+?) em (\S+)$/,'$1 aparece em $2');
- function digitalPass(){if(!digital())return;
+ function digitalPass(){if(!digital()||document.getElementById('new-title'))return; // Com o aviso de missão salva aberto, quem decide é o jogador.
   for(const card of document.querySelectorAll('.order-card')){const step=card.querySelector('.order-step')?.textContent||'',btn=card.querySelector('button.button,button[data-command]');
    if(!btn||clicked.has(btn))continue;
    if(MESA_ONLY.some(c=>card.classList.contains(c))||/^(Na mesa|Os heróis ·)/.test(step)){clicked.add(btn);(card.closest('.order-backdrop')||card).style.visibility='hidden';setTimeout(()=>btn.isConnected&&btn.click());return;}

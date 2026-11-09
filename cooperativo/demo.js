@@ -81,9 +81,10 @@
 
  // Tabuleiro do herói: a carta escolhida vira para cima e as fichas de comida caem uma a uma.
  function hero(id,card,cards,hp,food){
-  const backs='<span class="demo-card demo-back"></span>'.repeat(Math.max(0,cards-1));
+  const names=[].concat(card),backs='<span class="demo-card demo-back"></span>'.repeat(Math.max(0,cards-names.length));
+  const flips=names.map((n,i)=>`<div class="demo-flip" style="animation-delay:${(i*.25).toFixed(2)}s"><span class="demo-card demo-front">${n}</span><span class="demo-card demo-back"></span></div>`).join('');
   const apples=Array.from({length:Math.min(hp,10)},(_,i)=>`<i class="demo-fall" style="animation-delay:${(i*.14).toFixed(2)}s">${food||''}</i>`).join('');
-  return stage(`<div class="demo-board"><img src="assets/identidade/avatar-${id}.webp" alt=""><div class="demo-board-side"><div class="demo-cards"><div class="demo-flip"><span class="demo-card demo-front">${card}</span><span class="demo-card demo-back"></span></div>${backs}</div><span class="demo-apples">${apples}</span></div></div>`,`Tabuleiro com a carta ${card} para cima e ${hp} fichas de comida`);
+  return stage(`<div class="demo-board"><img src="assets/identidade/avatar-${id}.webp" alt=""><div class="demo-board-side"><div class="demo-cards">${flips}${backs}</div><span class="demo-apples">${apples}</span></div></div>`,`Tabuleiro com ${names.join(' e ')} para cima e ${hp} fichas de comida`);
  }
 
  // Pedido da Crônica: as peças que valem brilham e um herói vai até uma delas.

@@ -43,7 +43,7 @@
  function stopMusic(){if(music)music.pause();}
  function savePosition(){if(music&&music.currentTime>0)try{sessionStorage.setItem(POSITION_KEY,String(music.currentTime));}catch(_){}}
  function toggleAmbience(){enabled?resumeAmbience():pauseAmbience();}
- function toggle(){if(enabled&&!playingMission()&&(!music||music.paused)){unlocked=true;ensureContext();playMusic();syncButton();return;}enabled=!enabled;write(ENABLED_KEY,enabled);unlocked=true;if(enabled){ensureContext();playMusic();effect('ui');}else{stopMusic();}toggleAmbience();syncButton();}
+ function toggle(){if(enabled&&!playingMission()&&(!music||music.paused)){unlocked=true;ensureContext();playMusic();syncButton();return;}enabled=!enabled;write(ENABLED_KEY,enabled);unlocked=true;if(enabled){ensureContext();playMusic();effect('ui');}else{stopMusic();voiceEl?.pause();}toggleAmbience();syncButton();}
  function tone(start,end,duration,volume,type='sine',delay=0){
   const ctx=ensureContext();if(!ctx)return;const at=ctx.currentTime+delay,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.setValueAtTime(start,at);osc.frequency.exponentialRampToValueAtTime(Math.max(25,end),at+duration);gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(volume,at+.012);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+duration+.02);
  }
@@ -73,6 +73,7 @@
  // Cada herói golpeia com a sua arma; mover é a marcha do contingente.
  const WEAPON={aquiles:'espada',agamemnon:'espada',menelau:'lanca',ajax:'escudo',odisseu:'flecha'};
  function action(actionName,heroId,card){
+  survivorHp=null;if(card)speak(heroId+'-'+slug(card.name));
   const play=name=>window.TroyAudio?.cue?cue(name):effect(CUE_FALLBACK[name]||'ui');
   if(actionName==='move')return play('marcha');
   if(actionName==='attack')return play(WEAPON[heroId]||'espada');
@@ -93,7 +94,7 @@
   return effect('ability');
  }
  // Cada tropa troiana, quando o aviso dela aparece: o som da arma e, se ela feriu um herói, o grito do ferido logo depois.
- function trojan(step){if(!step)return;const intent=(step.intent||'').toLocaleLowerCase('pt-BR'),hit=(step.hits||[]).some(h=>h.damage>0);if(intent.includes('atirar')||(intent.includes('atacar')&&['arqueiro','paris'].includes(step.type)))cue('flecha');else if(intent.includes('atacar')||hit)cue(['arqueiro','paris'].includes(step.type)?'flecha':'espada');else if(intent.includes('sabotar'))cue('escudo');else cue('marcha');if(hit)setTimeout(()=>cue('ferido'),450);}
+ function trojan(step){if(!step)return;troyStarted=true;for(const a of step.hits||[])if(a.hero==='ajax'&&survivorHp!==null){survivorHp-=a.damage;if(survivorHp<=1){survivorHp=null;speak('ajax-sobrevivente');}}const intent=(step.intent||'').toLocaleLowerCase('pt-BR'),hit=(step.hits||[]).some(h=>h.damage>0);if(intent.includes('atirar')||(intent.includes('atacar')&&['arqueiro','paris'].includes(step.type)))cue('flecha');else if(intent.includes('atacar')||hit)cue(['arqueiro','paris'].includes(step.type)?'flecha':'espada');else if(intent.includes('sabotar'))cue('escudo');else cue('marcha');if(hit)setTimeout(()=>cue('ferido'),450);}
  function mount(){
   const header=document.querySelector('header'),host=header||document.body;if(!host.querySelector('[data-audio-toggle]')){const button=document.createElement('button');button.type='button';button.className='audio-control'+(header?'':' audio-control-floating');button.dataset.audioToggle='';button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggle();});const rules=header?.querySelector('#rules-button');header?header.insertBefore(button,rules||null):host.appendChild(button);}
   syncButton();
@@ -101,6 +102,8 @@
   const unlockEvents=['pointerdown','keydown','touchstart'];
   const unlock=event=>{if(event.target.closest?.('[data-audio-toggle]'))return;unlockEvents.forEach(type=>document.removeEventListener(type,unlock,true));unlocked=true;ensureContext();if(!playingMission())playMusic();};
   unlockEvents.forEach(type=>document.addEventListener(type,unlock,true));
+  // Captura: lê o botão antes de a tela redesenhar. O peão já selecionado abre a peça e não fala.
+  document.addEventListener('click',event=>{const el=event.target.closest?.('[data-command="hero"],[data-command="toggle-hero"],.mesa-board [data-hero]');if(!el||el.matches('.selected')||(el.dataset.command==='toggle-hero'&&el.getAttribute('aria-pressed')==='true'))return;chooseHero(el.dataset.id||el.dataset.hero);},true);
   document.addEventListener('click',event=>{if(event.target.closest('button,a')&&!event.target.closest('[data-audio-toggle]'))effect('ui');});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){savePosition();stopMusic();pauseAmbience();}else{playMusic();resumeAmbience();}});
   window.addEventListener('pagehide',savePosition);
@@ -138,6 +141,16 @@
   const now=performance.now(),start=Math.max(now,busyUntil),slot=Math.min(LEVELS[name]?.max||1.6,2.4)*1000;busyUntil=start+slot;
   if(start>now)setTimeout(()=>play(name),start-now);else play(name);
  }
+ // Falas dos heróis (09/11/2026): assets/audio/falas/<herói>-<momento>.mp3, com os nomes do roteiro. Sem o arquivo, fica em silêncio.
+ // Uma voz por vez: a fala nova interrompe a anterior.
+ const VOICE_SLOT=2500,CHOSEN_LINES=3,CHOSEN_RESET=5000;let voiceEl=null,chosen={id:null,n:0,at:0},survivorHp=null,troyStarted=false;
+ const slug=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,'-');
+ function speak(name){if(!enabled)return;unlocked=true;voiceEl??=new Audio();voiceEl.pause();voiceEl.src=new URL('audio/falas/'+name+'.mp3',script.src).href;voiceEl.volume=Math.max(0,Math.min(1,sfxVolume));voiceEl.play().catch(()=>{});}
+ function chooseHero(id){const now=performance.now(),n=chosen.id===id&&chosen.n<CHOSEN_LINES&&now-chosen.at<CHOSEN_RESET?chosen.n+1:1;chosen={id,n,at:now};speak(id+'-escolhido-'+n);}
+ // Caído entra na fila dos sons de momento, depois da queda que o aviso acabou de pedir.
+ function fallen(ids){const list=[...(ids||[])];setTimeout(()=>{for(const id of list){const now=performance.now(),start=Math.max(now,busyUntil);busyUntil=start+VOICE_SLOT;setTimeout(()=>speak(id+'-caido'),start-now);}});}
+ // Sobrevivente: na resposta de Troia, espera o aviso do golpe que derrubaria Ájax (ver trojan); nas ações dos heróis, fala na hora.
+ function survivor(before,after){const was=before.find(h=>h.id==='ajax'),now=after.find(h=>h.id==='ajax');if(!was||!now||was.onceUsed?.includes(2)||!now.onceUsed?.includes(2))return;survivorHp=was.hp;troyStarted=false;setTimeout(()=>{if(survivorHp!==null&&!troyStarted){survivorHp=null;speak('ajax-sobrevivente');}});}
  function play(name){
   // A trombeta dos alertas: sem o arquivo, tocam os tambores de guerra dos troianos.
   const fallback=()=>name==='corneta'?play('troianos'):effect(CUE_FALLBACK[name]||'ui');
@@ -179,6 +192,6 @@
  function setHeartbeat(on){heartbeatOn=on;const want=on&&enabled&&!document.hidden;if(want||clips.batimento)ambient('batimento',want);}
  function pauseAmbience(){for(const name of [...LAYERS,'batimento'])if(clips[name])ambient(name,false);}
  function resumeAmbience(){if(tension>=0)setTension(tension);if(heartbeatOn)setHeartbeat(true);}
- window.TroyAudio={effect,action,trojan,cue,changes,victory,setTension,setHeartbeat,playMusic,stopMusic,isEnabled:()=>enabled};
+ window.TroyAudio={effect,action,trojan,cue,fallen,survivor,changes,victory,setTension,setHeartbeat,playMusic,stopMusic,isEnabled:()=>enabled};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
 })();

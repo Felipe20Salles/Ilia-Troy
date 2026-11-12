@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa vivo · Ilia</title>
+<style>
+@font-face{font-family:Marcellus;src:url('../assets/fonts/marcellus.woff2') format('woff2')}
+@font-face{font-family:'DM Sans';src:url('../assets/fonts/dm-sans.woff2') format('woff2');font-weight:400 700}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#10161a;color:#f1ecde;font-family:'DM Sans',system-ui,sans-serif}
+#stage{position:fixed;inset:0;overflow:hidden;perspective:1700px;perspective-origin:50% 30%;cursor:grab}
+#world{--tilt:30deg;--up:calc(var(--tilt)*-1);position:absolute;left:0;top:0;width:1536px;height:1024px;transform-origin:0 0;transform-style:preserve-3d}
+#map{position:absolute;inset:0;width:1536px;height:1024px;display:block;user-select:none;-webkit-user-drag:none}
+#light{position:absolute;inset:0;background:linear-gradient(115deg,#ffd9a026,#0000 42%,#16284060);mix-blend-mode:soft-light;pointer-events:none}
+.cloud{position:absolute;width:520px;height:300px;border-radius:50%;background:radial-gradient(closest-side,#07101a66,#07101a00);animation:drift 46s linear infinite;pointer-events:none}
+@keyframes drift{from{transform:translateX(-620px)}to{transform:translateX(1700px)}}
+#shine{position:absolute;left:0;right:0;bottom:0;height:150px;background:repeating-linear-gradient(100deg,#fff0 0 34px,#ffffff26 40px,#fff0 48px 90px);-webkit-mask-image:linear-gradient(#0000,#000 55%);mask-image:linear-gradient(#0000,#000 55%);mix-blend-mode:overlay;animation:shine 7s linear infinite;pointer-events:none}
+@keyframes shine{from{background-position:0 0}to{background-position:540px 0}}
+#fog{position:absolute;inset:0;width:1536px;height:1024px;pointer-events:none}
+.smoke{position:absolute;width:64px;height:64px;margin:-32px;border-radius:50%;background:radial-gradient(closest-side,#d8d0c4aa,#d8d0c400);opacity:0;animation:smoke 6s ease-out infinite;pointer-events:none}
+@keyframes smoke{0%{opacity:0;transform:translate(0,0) scale(.4)}15%{opacity:.8}100%{opacity:0;transform:translate(46px,-170px) scale(3)}}
+.fire{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:radial-gradient(closest-side,#ffe9a8,#ff8a2c88 55%,#ff8a2c00);animation:fire .5s ease-in-out infinite alternate;pointer-events:none}
+@keyframes fire{from{transform:scale(.8);opacity:.75}to{transform:scale(1.2);opacity:1}}
+.bird{position:absolute;left:0;top:0;color:#10161acc;font:700 18px/1 serif;animation:bird 22s linear infinite;pointer-events:none}
+@keyframes bird{from{transform:translate(-80px,var(--y))}to{transform:translate(1620px,calc(var(--y) - 160px))}}
+.spot{position:absolute;width:92px;height:92px;margin:-46px 0 0 -46px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.spot::before{content:'';position:absolute;inset:0;border:5px solid var(--c);border-radius:50%;box-shadow:0 0 18px var(--c),inset 0 0 18px var(--c);animation:pulse 1.5s ease-in-out infinite}
+.spot span{position:absolute;left:50%;top:-14px;transform:translateX(-50%) rotateX(var(--up));padding:5px 13px;border:1px solid var(--c);border-radius:999px;background:#1c1a17ee;color:#f6dfaf;font:700 17px 'DM Sans',sans-serif;white-space:nowrap}
+.spot.move{--c:#e4bd77}.spot.foe{--c:#ff7a5c;width:150px;height:150px;margin:-75px 0 0 -75px}.spot.foe span{background:#7a2415;color:#fff}
+.spot:focus-visible::before{border-color:#fff}
+@keyframes pulse{0%,100%{transform:scale(.94);opacity:1}50%{transform:scale(1.06);opacity:.65}}
+.unit{position:absolute;left:0;top:0;transform-origin:50% 100%;pointer-events:none}
+.shadow{position:absolute;left:0;top:0;border-radius:50%;background:radial-gradient(closest-side,#000b,#0000);pointer-events:none}
+.dust{position:absolute;width:60px;height:60px;margin:-30px;border-radius:50%;background:radial-gradient(closest-side,#e7d3a8cc,#e7d3a800);animation:dust .75s ease-out both;pointer-events:none}
+@keyframes dust{from{opacity:.9;transform:scale(.35)}to{opacity:0;transform:translateY(-16px) scale(1.7)}}
+.spark{position:absolute;width:190px;height:190px;margin:-95px;border-radius:50%;background:radial-gradient(closest-side,#fff,#ffd98a 38%,#ff9a3c00);animation:spark .36s ease-out both;pointer-events:none}
+@keyframes spark{from{opacity:1;transform:scale(.25)}to{opacity:0;transform:scale(1.5)}}
+.float{position:absolute;left:0;top:0;font:400 54px/1 Marcellus,Georgia,serif;text-shadow:0 3px 8px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
+.float.hurt{color:#ff9a82}.float.rebound{color:#ffd98a;font-size:42px}
+#hud{position:fixed;left:16px;top:16px;display:flex;gap:12px;align-items:center;padding:10px 18px 10px 10px;border:1px solid #b89a5e;border-radius:999px;background:#1b1d20ee}
+#hud img{width:58px;height:58px;border-radius:50%}
+#hud h1{margin:0;font:400 22px/1.1 Marcellus,Georgia,serif}
+.pips{display:flex;gap:4px;margin-top:5px}
+.pips i{width:13px;height:13px;border-radius:50%;background:#e8604a}
+#actions i{background:#e4bd77}
+.pips i.off{background:#3a3d42}
+#enemy{position:fixed;right:16px;top:16px;display:flex;gap:9px;align-items:center;padding:8px 16px;border:1px solid #e08a76;border-radius:999px;background:#241a17ee;color:#f6d3c9;font-weight:500}
+#enemy b{font:400 22px Marcellus,Georgia,serif;color:#fff}
+#end{position:fixed;right:18px;bottom:18px;min-height:56px;padding:0 26px;border:0;border-radius:8px;background:#e4bd77;color:#1a1408;font:700 17px 'DM Sans',system-ui,sans-serif;cursor:pointer}
+#end:disabled{opacity:.4;cursor:default}
+#end:focus-visible,#again:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#banner{position:fixed;left:0;right:0;top:18%;text-align:center;color:#fff;font:400 clamp(30px,6vw,56px) Marcellus,Georgia,serif;text-shadow:0 3px 18px #000,0 1px 3px #000;opacity:0;pointer-events:none}
+#banner.show{animation:b 2s ease-out both}
+@keyframes b{0%{opacity:0;transform:translateY(14px)}15%,70%{opacity:1;transform:none}100%{opacity:0}}
+#result{position:fixed;inset:0;display:grid;place-items:center;background:#0b0705a6}
+#result[hidden]{display:none}
+#result div{display:grid;gap:18px;justify-items:center;padding:30px 42px;border:1px solid #b89a5e;border-radius:12px;background:#1f2124}
+#result h2{margin:0;font:400 34px Marcellus,Georgia,serif}
+#again{min-height:50px;padding:0 26px;border:0;border-radius:7px;background:#e4bd77;color:#1a1408;font:700 16px 'DM Sans',system-ui,sans-serif;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.cloud,#shine,.smoke,.fire,.bird,.spot::before{animation:none}}
+</style></head><body>
+<main id="stage"><div id="world">
+ <img id="map" src="assets/prototipo/mapa-continuo.webp" alt="Território de Troia" draggable="false">
+ <div id="shine"></div><div class="cloud" style="top:60px"></div><div class="cloud" style="top:520px;animation-delay:-24s"></div>
+ <canvas id="fog" width="768" height="512"></canvas>
+ <div id="light"></div>
+ <div id="actors"></div>
+</div></main>
+<section id="hud" aria-label="Ájax"><img src="assets/identidade/avatar-ajax.webp" alt=""><div><h1>Ájax</h1><div class="pips" id="apples" aria-label="Vida"></div><div class="pips" id="actions" aria-label="Ações"></div></div></section>
+<section id="enemy">Batedores <b id="troop">4</b></section>
+<div id="banner" role="status"></div>
+<button id="end" type="button" disabled>Encerrar rodada</button>
+<div id="result" hidden><div><h2 id="result-title"></h2><button id="again" type="button">Jogar de novo</button></div></div>
+<script src="troops.js"></script><script src="heroes.js"></script><script src="reconhecimento.js"></script><script src="territory.js"></script><script src="prototipo-mapa-vivo.js"></script>
+</body></html>

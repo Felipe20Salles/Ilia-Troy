@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estúdio do Narrador</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js" integrity="sha384-xuasJXVcyv3hZq0eYpelEkBC8l4yufatZXDsKuyCU2rqfhDCb+ftuE/mSfZAteiK" crossorigin="anonymous"></script>
+<style>
+:root{--bg:#22170f;--panel:#2f2218;--panel2:#3a2a1d;--line:#4f3e31;--ink:#f1ecde;--muted:#b9a68a;--gold:#e4bd77;--teal:#92c6b6;--troy:#cf5a45}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 'DM Sans',system-ui,sans-serif}
+h1,h2{font-family:Marcellus,serif;font-weight:400;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:8px 16px}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--gold);color:#22170f;border-color:var(--gold);font-weight:700}
+button.rec{background:var(--troy);border-color:var(--troy);color:#fff}
+.app{max-width:900px;margin:0 auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top small{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
+.tips{color:var(--muted);font-size:14px}.tips b{color:var(--ink)}
+.text{font:500 clamp(22px,3.4vw,30px)/1.4 'Cormorant Garamond',serif;min-height:7em;display:flex;align-items:center;padding:8px 4px}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+.meta .mine{color:var(--teal)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.meter{flex:1;min-width:120px;height:8px;border-radius:5px;background:#1a110b;border:1px solid var(--line);overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold),var(--troy))}
+.status{min-height:1.4em;margin-top:10px;color:var(--muted);font-size:14px}
+.status.ok{color:var(--teal)}.status.bad{color:var(--troy)}
+.dots{display:flex;flex-wrap:wrap;gap:3px;margin-top:14px}
+.dots i{width:12px;height:12px;border-radius:3px;background:var(--line);cursor:pointer}
+.dots i.mine{background:var(--teal)}.dots i.cur{outline:2px solid var(--gold)}
+.keys{color:var(--muted);font-size:12px;margin-top:10px}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--panel2)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="top"><div><h1>Estúdio do Narrador</h1><small>Cada fala gravada aqui substitui a voz do Antonio no jogo.</small></div><div id="count"></div></div>
+
+ <div class="panel" id="start">
+  <p class="tips"><b>Antes de começar:</b> lugar silencioso, microfone perto da boca, a mesma distância sempre. Leia no seu tom normal, sem engrossar a voz. O começo e o fim da gravação são cortados sozinhos, então pode respirar à vontade.</p>
+  <p class="tips">Ao clicar abaixo, escolha a pasta <b>laboratorio\campanha\voz</b> e permita salvar e usar o microfone.</p>
+  <button class="main" id="pick">Escolher a pasta voz e começar</button>
+  <div class="status" id="startMsg"></div>
+ </div>
+
+ <div class="hide" id="studio">
+  <div class="panel">
+   <div class="meta"><span id="pos"></span><span id="who"></span></div>
+   <div class="text" id="text"></div>
+   <div class="row">
+    <button class="main" id="recBtn">● Gravar</button>
+    <button id="playBtn">▶ Ouvir</button>
+    <button id="prevBtn">← Anterior</button>
+    <button id="nextBtn">Próxima →</button>
+    <button id="todoBtn">Próxima sem a minha voz</button>
+    <div class="meter"><span id="lvl"></span></div>
+   </div>
+   <div class="row"><label><input type="checkbox" id="autoPlay" checked> ouvir ao terminar</label><label><input type="checkbox" id="autoNext"> ir para a próxima depois de salvar</label></div>
+   <div class="status" id="msg"></div>
+   <div class="keys"><kbd>Espaço</kbd> gravar / parar · <kbd>Enter</kbd> ouvir · <kbd>←</kbd> <kbd>→</kbd> navegar</div>
+  </div>
+  <div class="panel"><div class="meta"><span>Todas as falas (verde = sua voz)</span></div><div class="dots" id="dots"></div></div>
+ </div>
+</div>
+<script>
+const MINE='minha-voz';
+const $=id=>document.getElementById(id);
+let dir,texts=[],done={},i=0,stream,rec,chunks=[],player;
+
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const say=(t,cls='')=>{$('msg').textContent=t;$('msg').className='status '+cls;};
+
+async function readJson(name,fallback){try{return JSON.parse(await (await (await dir.getFileHandle(name)).getFile()).text());}catch{return fallback;}}
+async function writeFile(name,data){const w=await (await dir.getFileHandle(name,{create:true})).createWritable();await w.write(data);await w.close();}
+
+$('pick').onclick=async()=>{
+ if(!window.showDirectoryPicker){$('startMsg').textContent='Este navegador não salva em pastas. Abra esta página no Chrome ou no Edge.';$('startMsg').className='status bad';return;}
+ try{
+  dir=await showDirectoryPicker({id:'voz-troia',mode:'readwrite'});
+  const t=await readJson('textos.json',null);
+  if(!t)throw new Error('Não achei textos.json nesta pasta. Escolha laboratorio\\campanha\\voz.');
+  texts=Object.entries(t);done=await readJson('gravadas.json',{});
+  stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,autoGainControl:false,noiseSuppression:true}});
+  meter();
+  i=Math.min(+store.get('estudio-pos')||0,texts.length-1);
+  $('start').classList.add('hide');$('studio').classList.remove('hide');show();
+ }catch(e){if(e.name!=='AbortError'){$('startMsg').textContent=e.message;$('startMsg').className='status bad';}}
+};
+
+function meter(){const ctx=new AudioContext(),an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(stream).connect(an);
+ const buf=new Float32Array(an.fftSize);(function tick(){an.getFloatTimeDomainData(buf);let p=0;for(const v of buf)p=Math.max(p,Math.abs(v));$('lvl').style.width=Math.min(100,p*130)+'%';requestAnimationFrame(tick);})();}
+
+function show(){
+ const [k,t]=texts[i],mine=done[k]===MINE,n=texts.filter(([k])=>done[k]===MINE).length;
+ $('text').textContent=t;$('pos').textContent=`Fala ${i+1} de ${texts.length}`;
+ $('who').textContent=mine?'gravada com a sua voz':'ainda com a voz do Antonio';$('who').className=mine?'mine':'';
+ $('count').textContent=`${n} de ${texts.length} com a sua voz`;
+ $('dots').innerHTML=texts.map(([k],j)=>`<i data-j="${j}" class="${done[k]===MINE?'mine':''} ${j===i?'cur':''}" title="Fala ${j+1}"></i>`).join('');
+ store.set('estudio-pos',i);
+}
+$('dots').onclick=e=>{if(e.target.dataset.j&&!rec){i=+e.target.dataset.j;say('');show();}};
+const go=d=>{if(rec)return;i=(i+d+texts.length)%texts.length;say('');show();};
+$('prevBtn').onclick=()=>go(-1);$('nextBtn').onclick=()=>go(1);
+$('todoBtn').onclick=()=>{if(rec)return;for(let d=1;d<=texts.length;d++){const j=(i+d)%texts.length;if(done[texts[j][0]]!==MINE){i=j;say('');show();return;}}say('Todas as falas já têm a sua voz.','ok');};
+
+async function play(){if(player)player.pause();
+ try{const f=await (await dir.getFileHandle(texts[i][0]+'.mp3')).getFile();player=new Audio(URL.createObjectURL(f));player.play();}catch{say('Esta fala ainda não tem áudio.','bad');}}
+$('playBtn').onclick=play;
+
+function toggle(){
+ if(rec){rec.stop();return;}
+ if(player)player.pause();
+ chunks=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=save;rec.start();
+ $('recBtn').textContent='■ Parar';$('recBtn').className='rec';say('Gravando…');
+}
+$('recBtn').onclick=toggle;
+
+async function save(){
+ rec=null;$('recBtn').textContent='● Gravar';$('recBtn').className='main';
+ try{
+  const ctx=new AudioContext(),audio=await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer());
+  const pcm=trim(audio.getChannelData(0),audio.sampleRate);
+  if(!pcm){say('Não ouvi nada. Confira o microfone e grave de novo.','bad');return;}
+  const [k]=texts[i];
+  await writeFile(k+'.mp3',mp3(pcm,audio.sampleRate));
+  done[k]=MINE;await writeFile('gravadas.json',JSON.stringify(done,null,0));
+  say(`Salva (${(pcm.length/audio.sampleRate).toFixed(1)} s).`,'ok');show();
+  if($('autoPlay').checked)await play();
+  if($('autoNext').checked)$('todoBtn').click();
+ }catch(e){say('Não consegui salvar: '+e.message,'bad');}
+}
+
+// Corta o clique da tecla e o silêncio das pontas, e deixa o volume parelho entre as falas.
+function trim(x,rate){
+ const cut=Math.round(rate*.15),end=x.length-Math.round(rate*.3);if(end<=cut)return null;
+ const win=Math.round(rate*.01),rms=[];
+ for(let s=cut;s+win<=end;s+=win){let a=0;for(let j=s;j<s+win;j++)a+=x[j]*x[j];rms.push(Math.sqrt(a/win));}
+ const sorted=[...rms].sort((a,b)=>a-b),floor=sorted[Math.floor(sorted.length*.1)],peak=sorted[sorted.length-1];
+ const th=Math.max(floor*4,peak*.04,.004),first=rms.findIndex(v=>v>th),last=rms.length-1-[...rms].reverse().findIndex(v=>v>th);
+ if(first<0||peak<.01)return null;
+ const a=Math.max(0,cut+first*win-Math.round(rate*.12)),b=Math.min(x.length,cut+(last+1)*win+Math.round(rate*.35));
+ const out=x.slice(a,b);let p=0;for(const v of out)p=Math.max(p,Math.abs(v));
+ const g=Math.min(.9/p,6);for(let j=0;j<out.length;j++)out[j]*=g;
+ const fade=Math.round(rate*.02);for(let j=0;j<fade&&j<out.length;j++){out[j]*=j/fade;out[out.length-1-j]*=j/fade;}
+ return out;
+}
+
+function mp3(x,rate){
+ const enc=new lamejs.Mp3Encoder(1,rate,128),pcm=new Int16Array(x.length),parts=[];
+ for(let j=0;j<x.length;j++)pcm[j]=Math.max(-1,Math.min(1,x[j]))*32767;
+ for(let j=0;j<pcm.length;j+=1152){const b=enc.encodeBuffer(pcm.subarray(j,j+1152));if(b.length)parts.push(new Uint8Array(b));}
+ const f=enc.flush();if(f.length)parts.push(new Uint8Array(f));
+ return new Blob(parts,{type:'audio/mpeg'});
+}
+
+addEventListener('keydown',e=>{
+ if($('studio').classList.contains('hide')||e.target.tagName==='INPUT')return;
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle();}
+ else if(e.key==='Enter'){e.preventDefault();play();}
+ else if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);
+});
+</script>
+</body>
+</html>

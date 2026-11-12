@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segurar a linha · Ilia</title>
+<link rel="stylesheet" href="quest-ajax.css">
+</head><body>
+
+<section id="brief" class="screen on">
+ <div id="brief-box">
+  <h1>Segurar a linha</h1>
+  <p id="say">Troia marcha para o acampamento. Segure as tendas até Heitor recuar.</p>
+  <button id="go" type="button">Começar</button>
+ </div>
+</section>
+
+<section id="map" class="screen">
+ <div id="world">
+  <img id="ground" src="assets/territorio-troia.png" alt="Território de Troia" draggable="false">
+  <canvas id="fog" width="768" height="512"></canvas>
+  <div id="actors"></div>
+ </div>
+ <p id="hint">Clique no mapa para andar</p>
+</section>
+
+<section id="room" class="screen">
+ <img id="room-bg" alt="">
+ <div id="room-flash"></div>
+ <div id="room-npc-wrap" hidden><img id="room-npc" alt=""><img id="room-npc-head" alt=""></div>
+ <button id="room-npc-hit" type="button" hidden><span>Falar</span></button>
+ <img id="room-hero" alt="Ájax">
+ <canvas id="room-hero-live" aria-hidden="true" hidden></canvas>
+ <button id="room-exit" type="button" hidden>Sair</button>
+ <div id="talk-say" class="say" role="status" hidden><b id="talk-name"></b><p id="talk-text"></p></div>
+ <button id="talk-next" type="button" hidden>Continuar</button>
+ <div id="talk-choices" hidden></div>
+</section>
+
+<section id="fight" class="screen">
+ <div id="field"></div>
+ <div id="round-bar">
+  <div id="ap-box"><span>Ações</span><div class="pips" id="actions" aria-label="Ações"></div></div>
+  <button id="golpe" class="skill" type="button"><b>Golpe de Escudo</b><span>2 de dano e atordoa</span></button>
+  <button id="escudo" class="skill" type="button"><b>Escudo de Bronze</b><span>Bloqueia 3</span></button>
+  <button id="end" class="skill end" type="button"><b>Encerrar</b></button>
+ </div>
+</section>
+
+<aside id="hud" aria-label="Ájax" hidden>
+ <img src="assets/identidade/avatar-ajax.webp" alt="">
+ <div><h2>Ájax</h2><div class="pips" id="apples" aria-label="Vida"></div><div id="armor"></div></div>
+</aside>
+<aside id="stats" hidden aria-label="Situação">
+ <div class="alarm"><span>Alarme <b id="alarm-num">0</b></span><div class="alarm-bar"><i id="alarm-fill"></i></div></div>
+ <div class="row"><span>Comida <b id="stat-food">3</b></span><span>Tendas <b id="stat-tendas">3/3</b></span></div>
+</aside>
+<p id="goal" hidden></p>
+<div id="banner" role="status"></div>
+<div id="curtain"></div>
+<div id="result" hidden><div><h2 id="result-title"></h2><button id="again" type="button">Tentar de novo</button><button id="restart" type="button" hidden>Recomeçar o capítulo</button></div></div>
+
+<script src="assets/digital/pintura-art.js"></script>
+<script src="pintura-viva.js"></script>
+<script src="capitulo-3.js"></script>
+<script src="quest-ajax.js"></script>
+</body></html>

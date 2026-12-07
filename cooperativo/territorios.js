@@ -1267,7 +1267,6 @@ const SOM=(()=>{
  function ambiente(){
   fetch(BASE+'mar.mp3').then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(b=>{const s=ctx.createBufferSource();s.buffer=b;s.loop=true;gMar=ctx.createGain();gMar.gain.value=0;s.connect(gMar);gMar.connect(amb);s.start();}).catch(()=>{});
   const s=ctx.createBufferSource();s.buffer=ruido(4);s.loop=true;fVento=ctx.createBiquadFilter();fVento.type='lowpass';fVento.frequency.value=420;gVento=ctx.createGain();gVento.gain.value=0;s.connect(fVento);fVento.connect(gVento);gVento.connect(amb);s.start();
-  fetch('../assets/audio/cinematicacoustica-cinematic-travel-adventure-537131.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>ctx.decodeAudioData(a)).then(b=>{const s=ctx.createBufferSource();s.buffer=b;s.loop=true;musica=ctx.createGain();musica.gain.value=.12;s.connect(musica);musica.connect(mestre);s.start();}).catch(()=>{});
  }
  function quadro(t){if(!ctx)return;const k=Math.min(1,.05+0);
   if(gMar){const dc=Math.abs(costa(cam.x,cam.z));gMar.gain.value+=((.55*(1-Math.min(1,Math.max(0,(dc-4)/45)))*(1-Math.min(.6,(cam.d-30)/150)))-gMar.gain.value)*.05;}

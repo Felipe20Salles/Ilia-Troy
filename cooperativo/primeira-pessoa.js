@@ -21,6 +21,9 @@
  if(EMBED){$('over-t').textContent=TITLE||'Batedores';$('over-p').textContent=Maiusc(WAVES.map(w=>contar(w)).join(', depois '))+'. Clique em Lutar e o mouse move a visão; Esc solta o mouse.';$('go').textContent='Lutar';}
  if(BATALHA){$('over-t').textContent='Batalha no acampamento';$('over-p').textContent='Teste de batalha: trinta troianos atacam o acampamento, e dez gregos (em azul) lutam ao lado do Ájax. WASD anda, mouse olha, Esc solta o mouse.';$('go').textContent='Começar';}
  if(MUNDO){$('over-t').textContent='A planície de Troia';$('over-p').textContent='Teste de mundo contínuo: ande do acampamento até o portão e volte com o relato. No caminho, o santuário (F para falar) e uma patrulha. WASD anda, mouse olha, Esc solta o mouse.';$('go').textContent='Começar';}
+ // No mundo, a vista é em terceira pessoa: o Agamemnon aparece, as mãos da primeira pessoa somem.
+ const HERO_NAME=MUNDO?'Agamemnon':'Ájax';
+ if(MUNDO){$('vm').hidden=true;document.querySelector('#hud h1').textContent=HERO_NAME;$('hud').setAttribute('aria-label',HERO_NAME);$('gl').setAttribute('aria-label','Planície de Troia em terceira pessoa');$('over-p').textContent=$('over-p').textContent.replace('ande do acampamento','leve o Agamemnon do acampamento');}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  // Sons gravados: cada golpe varia um pouco, e os arquivos longos são cortados no fim do impacto.
  function sfx(n,v=.7,o={}){try{const a=new Audio('../assets/audio/sfx/'+n+'.mp3');a.volume=v;a.preservesPitch=false;a.playbackRate=o.rate||.93+Math.random()*.14;if(o.from)a.currentTime=o.from;a.play().catch(()=>{});if(o.cut)setTimeout(()=>{const t=setInterval(()=>{a.volume=Math.max(0,a.volume-v/5);if(a.volume<=.001){clearInterval(t);a.pause();}},24);},o.cut);}catch(e){}}
@@ -147,6 +150,98 @@
  const shadowTex=(()=>{const [c,g]=canvasOf(128,128),r=g.createRadialGradient(64,64,4,64,64,62);r.addColorStop(0,'#000a');r.addColorStop(1,'#0000');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
  const warnTex=(()=>{const [c,g]=canvasOf(128,128);g.strokeStyle='#ff4a3a';g.lineWidth=7;g.shadowColor='#ff4a3a';g.shadowBlur=12;g.beginPath();g.arc(64,64,48,0,6.3);g.stroke();return new THREE.CanvasTexture(c);})();
  const planeAt=(t,size)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.03;scene.add(m);return m;};
+ // ---- Agamemnon em terceira pessoa (só no mundo) ----
+ // O modelo tem esqueleto do Mixamo e animações: parado, correr, três golpes, empurrão de escudo e bloqueio.
+ // Espada e escudo estão presos nos ossos da mão e do antebraço, então acompanham a animação.
+ const TP={model:null,shadow:null,mixer:null,acts:{},cur:null,lastAct:null,n:0,face:Math.PI,lean:0,dist:3.7,side:.5,height:1.6,P:new THREE.Vector3(),F:new THREE.Vector3(),R:new THREE.Vector3()};
+ const TP_TURN=0;
+ const GOLPES=['golpeA','golpeB','golpeC'],UMA_VEZ={golpeA:1,golpeB:1,golpeC:1,empurrao:1,bloqueio:1};
+ function playTP(name,dur,restart){
+  const next=TP.acts[name];if(!next||(TP.cur===name&&!restart))return;
+  const prev=TP.acts[TP.cur];TP.cur=name;
+  next.reset();next.enabled=true;next.setEffectiveWeight(1);
+  if(UMA_VEZ[name]){next.setLoop(THREE.LoopOnce,1);next.clampWhenFinished=true;}else next.setLoop(THREE.LoopRepeat,Infinity);
+  next.timeScale=dur?next.getClip().duration/dur:1;
+  next.play();if(prev&&prev!==next)prev.crossFadeTo(next,UMA_VEZ[name]?.08:.18,false);
+ }
+ const angLerp=(a,b,k)=>{const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*k;};
+ // Os trechos recortados guardam o tempo da animação original (um golpe começa em 0,47 s): cada um passa a começar em zero.
+ // As trilhas de um trecho dividem a mesma lista de tempos; cada lista é deslocada uma vez só.
+ function prepClips(clips){for(const clip of clips){let t0=Infinity;for(const tr of clip.tracks)t0=Math.min(t0,tr.times[0]);const shifted=new Set();for(const tr of clip.tracks){if(shifted.has(tr.times))continue;shifted.add(tr.times);for(let i=0;i<tr.times.length;i++)tr.times[i]-=t0;}clip.resetDuration();}}
+ // Com esqueleto, a caixa da malha não diz a altura real: mede pelos ossos, do dedo do pé ao topo da cabeça (o penacho passa um pouco).
+ function fitByBones(root,height){const top=root.getObjectByName('mixamorigHeadTop_End'),toe=root.getObjectByName('mixamorigLeftToe_End');if(!top||!toe)return;root.scale.setScalar(1);root.position.set(0,0,0);root.updateMatrixWorld(true);const ty=new THREE.Vector3().setFromMatrixPosition(top.matrixWorld).y,fy=new THREE.Vector3().setFromMatrixPosition(toe.matrixWorld).y,k=height/(ty-fy);root.scale.setScalar(k);root.position.set(0,-fy*k,0);}
+ if(MUNDO&&THREE.GLTFLoader)new THREE.GLTFLoader().load('assets/digital/agamemnon.glb',g=>{
+  const root=g.scene,box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3()),k=1.85/size.y;
+  root.scale.setScalar(k);root.position.set(-c.x*k,-box.min.y*k,-c.z*k);
+  // As texturas vêm em 4096 px; em 1024 px a figura fica igual a esta distância e ocupa 16 vezes menos memória de vídeo.
+  const small=new Set(),shrink=t=>{const im=t&&t.image;if(!im||small.has(t)||!(im.width>1024))return;const [cv,cg]=canvasOf(1024,1024);cg.drawImage(im,0,0,1024,1024);if(im.close)im.close();t.image=cv;t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.needsUpdate=true;small.add(t);};
+  root.traverse(o=>{if(!o.isMesh)return;const m=o.material;for(const p of ['map','normalMap','roughnessMap','metalnessMap','clearcoatMap','clearcoatRoughnessMap','clearcoatNormalMap'])shrink(m[p]);});
+  // Malha com esqueleto: a caixa de recorte não acompanha a pose, então ela é sempre desenhada.
+  root.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});
+  if(g.animations.length){prepClips(g.animations);TP.mixer=new THREE.AnimationMixer(root);for(const clip of g.animations)TP.acts[clip.name]=TP.mixer.clipAction(clip);playTP('parado');}
+  fitByBones(root,1.8);
+  // O GLB montado no Blender já vem com a frente do herói em +Z, o eixo que o jogo gira.
+  const turn=new THREE.Group();turn.rotation.y=TP_TURN;turn.add(root);
+  const holder=new THREE.Group();holder.rotation.order='YXZ';holder.add(turn);scene.add(holder);TP.model=holder;TP.shadow=planeAt(shadowTex,1.5);
+ },undefined,e=>console.warn('O Agamemnon 3D não carregou.',e));
+ function stepThird(raw){
+  const gh=hAt(hero.x,hero.z),sp=Math.hypot(hero.vx,hero.vz),run=Math.min(1,sp/5.2),a=hero.act,atk=a&&a.type==='attack'?Math.sin(Math.min(1,a.t/a.dur)*Math.PI):0;
+  if(TP.model){
+   // Corre para onde anda; parado ou golpeando, vira para onde a câmera olha.
+   if(sp>.4&&!atk)TP.face=angLerp(TP.face,Math.atan2(hero.vx,hero.vz),1-Math.exp(-raw*10));else if(atk||hero.blocking)TP.face=angLerp(TP.face,yaw+Math.PI,1-Math.exp(-raw*14));
+   if(TP.mixer){
+    // Cada ataque novo toca o próximo dos três golpes, no tempo exato do ataque do jogo; o E toca o empurrão de escudo.
+    if(a&&a!==TP.lastAct){TP.lastAct=a;if(a.type==='attack')playTP(GOLPES[TP.n++%GOLPES.length],a.dur*1.25,true);else if(a.type==='bash')playTP('empurrao',a.dur*1.25,true);}
+    const busy=a||(UMA_VEZ[TP.cur]&&TP.cur!=='bloqueio'&&TP.acts[TP.cur].isRunning());
+    if(!busy){if(hero.blocking)playTP('bloqueio',.25);else if(sp>.6)playTP('correr');else playTP('parado');}
+    if(TP.cur==='correr')TP.acts.correr.timeScale=Math.max(.6,Math.min(1.4,sp/4.6));
+    TP.mixer.update(raw);
+    TP.model.position.set(hero.x,gh,hero.z);TP.model.rotation.set(0,TP.face,0);TP.shadow.position.set(hero.x,gh+.03,hero.z);
+   }else{
+    TP.lean+=(run*.16-TP.lean)*Math.min(1,raw*8);
+    const hop=reduced?0:Math.abs(Math.sin(bob))*.08*run,roll=reduced?0:Math.sin(bob)*.06*run;
+    TP.model.position.set(hero.x,gh+hop,hero.z);TP.model.rotation.set(TP.lean+atk*.3-(hero.blocking?.06:0),TP.face,roll);
+    TP.shadow.position.set(hero.x,gh+.03,hero.z);TP.shadow.scale.setScalar(1-hop*1.5);
+   }
+  }
+  // Câmera atrás e um pouco à direita do ombro, girando em volta do herói com o mouse.
+  const cp=Math.cos(pitch);TP.P.set(hero.x,gh+TP.height,hero.z);TP.F.set(-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp);TP.R.set(Math.cos(yaw),0,-Math.sin(yaw));
+  camera.position.copy(TP.P).addScaledVector(TP.F,-TP.dist).addScaledVector(TP.R,TP.side);
+  camera.position.y=Math.max(camera.position.y,hAt(camera.position.x,camera.position.z)+.35);
+ }
+ // ---- Troianos 3D (só no mundo) ----
+ // Provisório: o mesmo corpo animado do Agamemnon, com o azul trocado por carmim. O sprite pintado fica escondido;
+ // a lógica de combate continua a mesma, só o desenho muda. O círculo vermelho do aviso e as barras de vida seguem iguais.
+ const TRO={tpl:null,clips:[]};
+ if(MUNDO&&THREE.GLTFLoader&&THREE.SkeletonUtils)new THREE.GLTFLoader().load('assets/digital/troiano.glb',g=>{
+  prepClips(g.animations);fitByBones(g.scene,1.78);g.scene.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false;});TRO.tpl=g.scene;TRO.clips=g.animations;
+ },undefined,e=>console.warn('O troiano 3D não carregou.',e));
+ function foePlay(f,name,opts){
+  const act=f.acts[name]||(f.acts[name]=f.mix.clipAction(THREE.AnimationClip.findByName(TRO.clips,name)));
+  if(f.cur===name&&!(opts&&opts.restart)){if(opts&&opts.ts!=null)act.timeScale=opts.ts;return act;}
+  const prev=f.acts[f.cur];f.cur=name;act.reset();act.enabled=true;act.setEffectiveWeight(1);
+  if(opts&&opts.once){act.setLoop(THREE.LoopOnce,1);act.clampWhenFinished=true;}else act.setLoop(THREE.LoopRepeat,Infinity);
+  act.timeScale=opts&&opts.ts!=null?opts.ts:1;act.play();if(prev&&prev!==act)prev.crossFadeTo(act,.15,false);return act;
+ }
+ function foe3D(f,raw){
+  if(!TRO.tpl)return;
+  if(!f.m3){
+   const r=THREE.SkeletonUtils.clone(TRO.tpl),s=(f.T&&f.T.scale)||1;r.scale.multiplyScalar(s);r.position.multiplyScalar(s);
+   const h=new THREE.Group();h.rotation.order='YXZ';h.add(r);scene.add(h);
+   Object.assign(f,{m3:h,mix:new THREE.AnimationMixer(r),acts:{},cur:null,px:f.x,pz:f.z,face:Math.atan2(hero.x-f.x,hero.z-f.z),golpe:GOLPES[f.slot%GOLPES.length]});foePlay(f,'parado',{ts:.8+Math.random()*.4});
+  }
+  f.sprite.visible=false;
+  const gh=hAt(f.x,f.z),sp=Math.hypot(f.x-f.px,f.z-f.pz)/Math.max(raw,1e-3);f.px=f.x;f.pz=f.z;
+  // Encara o Ájax/Agamemnon; quem foge olha para onde corre.
+  const want=f.retreating?Math.atan2(f.x-hero.x,f.z-hero.z):Math.atan2(hero.x-f.x,hero.z-f.z);f.face=angLerp(f.face,want,1-Math.exp(-raw*8));
+  f.m3.position.set(f.x,gh,f.z);f.m3.rotation.set(0,f.face,f.flinch>0?Math.sin(f.flinch/.22*Math.PI)*.12*f.fdir:0);
+  // Estado do combate -> animação: o aviso arma o golpe devagar; o golpe completa rápido.
+  const swinging=f.cur===f.golpe&&f.acts[f.golpe].isRunning();
+  if(f.state==='telegraph'){if(!f.armed){f.armed=true;f.golpe=GOLPES[(GOLPES.indexOf(f.golpe)+1)%GOLPES.length];foePlay(f,f.golpe,{once:true,ts:.22,restart:true});}}
+  else if(f.state==='strike'){if(f.cur===f.golpe){const a=f.acts[f.golpe];a.timeScale=Math.max(1,(a.getClip().duration-a.time)/.25);}else foePlay(f,f.golpe,{once:true,ts:2.2,restart:true});}
+  else{f.armed=false;if(f.state==='recover'&&swinging){}else if(f.state==='stunned')foePlay(f,'parado',{ts:.25});else if(sp>.6)foePlay(f,'correr',{ts:Math.max(.6,Math.min(1.4,sp/4.6))});else foePlay(f,'parado',{ts:1});}
+  f.mix.update(raw);
+ }
  function setPoseFoe(f,name){if(f.skin&&f.skin!=='batedor')name=name.replace('batedor-',f.skin+'-');if(f.pose===name)return;f.pose=name;showTex(f,name,false);}
  function showTex(f,name,flip){if(f.shown===name&&f.flip===flip)return;f.shown=name;f.flip=flip;const p=pose[name],k=f.T?f.T.scale:1,m=f.sprite.material;m.map=p.tex;m.needsUpdate=true;if(m.userData.flip)m.userData.flip.value=flip?1:0;f.bh=p.h*k;f.bw=p.h*p.aspect*k;f.sprite.scale.set(f.bw,f.bh,1);}
  // Giro: com a folha de ângulos, a vista sai do lado para onde o soldado olha, visto de onde o Ájax está.
@@ -188,10 +283,10 @@
   f.warn.visible=false;setPoseFoe(f,'batedor-parado');renderFoe(f);foes.push(f);
  }
  function renderFoe(f){pips(f.hpEl,f.T.hp,Math.max(0,f.hp));f.hpEl.nextSibling&&f.hpEl.nextSibling.remove();f.rw.append(armorChip(f.armor));f.st.hidden=!(f.stun>0);f.warn.visible=f.state==='telegraph';}
- function removeFoe(f){scene.remove(f.sprite);scene.remove(f.shadow);scene.remove(f.warn);f.el.remove();f.arrow.remove();}
+ function removeFoe(f){if(f.m3)scene.remove(f.m3);scene.remove(f.sprite);scene.remove(f.shadow);scene.remove(f.warn);f.el.remove();f.arrow.remove();}
  function hud(){$('cd').firstChild.style.width=(1-hero.stunCd/STUN_CD)*100+'%';const k=hero.hp+'/'+hero.shield;if(k===hudKey)return;hudKey=k;setLowHp(hero.hp>0&&hero.hp<=2);pips($('hp'),MAX_HP,hero.hp);pips($('shield-pips'),SHIELD_MAX,hero.shield);$('armor').replaceChildren(armorChip(HERO_ARMOR));}
  function nextWave(){[...WAVES[wave]].forEach((c,i)=>spawn(i,c));{let sx=0,sz=0;for(const f of foes){sx+=f.x;sz+=f.z;}if(foes.length)play('troianos',{vol:.55,cut:2600,rate:1,ref:8,pos:{x:sx/foes.length,z:sz/foes.length}});}banner(wave===0?(TITLE||Maiusc(contar(WAVES[0]))):Maiusc(contar(WAVES[wave])));wave++;}
- function reset(){foes.forEach(removeFoe);foes=[];retreated=null;dying.splice(0).concat(corpses.splice(0)).forEach(f=>{scene.remove(f.sprite);if(f.body)scene.remove(f.body);scene.remove(f.shadow);scene.remove(f.warn);});arrows.splice(0).forEach(r=>scene.remove(r.m));wave=0;ended=null;token=.8;Object.assign(hero,{hp:START_HP,shield:SHIELD_MAX,shieldT:0,stunCd:0,act:null,inv:0,blocking:false,guard:0,x:0,z:8,vx:0,vz:0,queued:0,swing:-1,sinceSwing:9,shieldKick:0});yaw=0;pitch=-.03;kickP=kickR=fovPunch=slowT=swayX=swayY=0;fx.splice(0).forEach(p=>{scene.remove(p.sp);p.sp.material.dispose();});for(const id of EDGES)$(id).style.opacity=0;hudKey='';hud();if(MUNDO)resetWorld();else if(BATALHA)resetBattle();else nextWave();}
+ function reset(){foes.forEach(removeFoe);foes=[];retreated=null;dying.splice(0).concat(corpses.splice(0)).forEach(f=>{if(f.m3)scene.remove(f.m3);scene.remove(f.sprite);if(f.body)scene.remove(f.body);scene.remove(f.shadow);scene.remove(f.warn);});arrows.splice(0).forEach(r=>scene.remove(r.m));wave=0;ended=null;token=.8;Object.assign(hero,{hp:START_HP,shield:SHIELD_MAX,shieldT:0,stunCd:0,act:null,inv:0,blocking:false,guard:0,x:0,z:8,vx:0,vz:0,queued:0,swing:-1,sinceSwing:9,shieldKick:0});yaw=0;pitch=-.03;kickP=kickR=fovPunch=slowT=swayX=swayY=0;fx.splice(0).forEach(p=>{scene.remove(p.sp);p.sp.material.dispose();});for(const id of EDGES)$(id).style.opacity=0;hudKey='';hud();if(MUNDO)resetWorld();else if(BATALHA)resetBattle();else nextWave();}
  const shake=p=>{if(!reduced)shakeP=Math.max(shakeP,p);};
  const kick=(p,r)=>{if(reduced)return;kickP+=p;kickR+=r;};
  const EDGES=['pain','hit-l','hit-r'];
@@ -249,7 +344,7 @@
   dmg=Math.max(0,dmg-HERO_ARMOR);hero.hp-=dmg;hero.inv=.55;sfx('ferido',.55,{rate:1});thump(.45);shake(.09);kick(.045,side*.06);float('−'+dmg,innerWidth/2,innerHeight*.42,'hurt');$('pain').style.opacity=1;if(side<-.3)$('hit-l').style.opacity=1;else if(side>.3)$('hit-r').style.opacity=1;hud();
   if(hero.hp<=0)end('lost');
  }
- function end(kind){ended=kind;running=false;setLowHp(false);if(document.pointerLockElement)document.exitPointerLock();sfx(kind==='lost'?'queda':'vitoria',.6,{rate:1});setTimeout(()=>{$('over-t').textContent=kind==='lost'?'Ájax caiu':MUNDO?'Relato entregue':BATALHA?'Troia recuou':WAVES.join('').replace(/b/g,'')?'Troianos derrotados':'Batedores derrotados';$('over-p').textContent=kind==='lost'?'Tente de novo: erga o escudo quando o círculo vermelho aparecer.':WAVES.length>1?'Você venceu as '+WAVES.length+' levas.':'Você venceu.';$('go').textContent=kind==='lost'?'Tentar de novo':'Lutar de novo';
+ function end(kind){ended=kind;running=false;setLowHp(false);if(document.pointerLockElement)document.exitPointerLock();sfx(kind==='lost'?'queda':'vitoria',.6,{rate:1});setTimeout(()=>{$('over-t').textContent=kind==='lost'?HERO_NAME+' caiu':MUNDO?'Relato entregue':BATALHA?'Troia recuou':WAVES.join('').replace(/b/g,'')?'Troianos derrotados':'Batedores derrotados';$('over-p').textContent=kind==='lost'?'Tente de novo: erga o escudo quando o círculo vermelho aparecer.':WAVES.length>1?'Você venceu as '+WAVES.length+' levas.':'Você venceu.';$('go').textContent=kind==='lost'?'Tentar de novo':'Lutar de novo';
   // No capítulo, a vitória volta para o mapa com a vida que sobrou; a derrota recomeça a luta com a vida com que ela começou.
   if(EMBED&&kind==='won'){$('go').hidden=true;setTimeout(()=>parent.postMessage({fp:'fim',kind,hp:hero.hp,recuou:retreated},'*'),1300);}
   $('over').hidden=false;},900);}
@@ -512,14 +607,15 @@
   else if(running){token-=dt;pickAttacker();stepHero(dt);if(running)for(const f of foes.slice()){stepFoe(f,dt);if(!running)break;}if(BATALHA&&running)stepBattle(dt);if(!MUNDO&&!BATALHA&&running&&!foes.length&&!dying.length){if(wave<WAVES.length)nextWave();else end('won');}if(MUNDO&&running)stepWorld(dt);}
   stepFx(raw);stepDrift(raw,now);fireClock-=raw;if(fireClock<=0&&fires.length){fireClock=.09;const f=fires[Math.floor(Math.random()*fires.length)];if(Math.hypot(f.x-hero.x,f.z-hero.z)<45)burst(f.x,.7,f.z,'spark',1);}if(hitStop<=0)stepArrows(dt);listen();
   if(!locked&&running&&edge)yaw-=edge*raw*1.6;
-  for(const f of dying.slice()){f.deadT+=dt;if(f.retreating){const dx=f.x-hero.x,dz=f.z-hero.z,d=Math.hypot(dx,dz)||1,k=Math.min(1,f.deadT/1.8);f.x+=dx/d*2.6*dt;f.z+=dz/d*2.6*dt;f.gait+=2.6*dt*3.4;const gh=hAt(f.x,f.z);f.sprite.position.set(f.x,gh,f.z);f.shadow.position.set(f.x,gh+.03,f.z);if(f.deadT>.5)setPoseFoe(f,'batedor-parado');f.sprite.material.opacity=k<.6?1:1-(k-.6)/.4;f.shadow.material.opacity=1-k;if(k>=1){dying.splice(dying.indexOf(f),1);scene.remove(f.sprite);scene.remove(f.shadow);scene.remove(f.warn);}continue;}f.x+=f.kx*dt;f.z+=f.kz*dt;const dk=Math.exp(-7*dt);f.kx*=dk;f.kz*=dk;const k=Math.min(1,f.deadT/1.15),gh=hAt(f.x,f.z);
+  for(const f of dying.slice()){f.deadT+=dt;if(f.retreating){const dx=f.x-hero.x,dz=f.z-hero.z,d=Math.hypot(dx,dz)||1,k=Math.min(1,f.deadT/1.8);f.x+=dx/d*2.6*dt;f.z+=dz/d*2.6*dt;f.gait+=2.6*dt*3.4;const gh=hAt(f.x,f.z);f.sprite.position.set(f.x,gh,f.z);f.shadow.position.set(f.x,gh+.03,f.z);if(f.m3){f.m3.position.set(f.x,gh,f.z);f.m3.rotation.y=Math.atan2(dx,dz);f.m3.visible=k<.75;foePlay(f,'correr',{ts:.7});f.mix.update(raw);}if(f.deadT>.5)setPoseFoe(f,'batedor-parado');f.sprite.material.opacity=k<.6?1:1-(k-.6)/.4;f.shadow.material.opacity=1-k;if(k>=1){dying.splice(dying.indexOf(f),1);scene.remove(f.sprite);scene.remove(f.shadow);scene.remove(f.warn);if(f.m3)scene.remove(f.m3);}continue;}f.x+=f.kx*dt;f.z+=f.kz*dt;const dk=Math.exp(-7*dt);f.kx*=dk;f.kz*=dk;const k=Math.min(1,f.deadT/1.15),gh=hAt(f.x,f.z);
+   if(!f.body&&f.m3){f.body=f.m3;f.tomba=f.x>hero.x?-1:1;scene.remove(f.sprite);}
    if(!f.body){if(f.shown!==f.pose)showTex(f,f.pose,false);const g=new THREE.PlaneGeometry(f.bw,f.bh);g.translate(0,f.bh/2,0);f.body=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:f.sprite.material.map,transparent:true,alphaTest:.25,side:THREE.DoubleSide}));f.body.rotation.order='YXZ';scene.add(f.body);scene.remove(f.sprite);f.tomba=f.x>hero.x?-1:1;}
    const k1=Math.min(1,k/.4),k2=Math.max(0,(k-.45)/.55),e2=k2*k2;
    f.body.position.set(f.x,gh+Math.sin(k1*Math.PI)*.22-.1*e2,f.z);f.body.rotation.y=Math.atan2(hero.x-f.x,hero.z-f.z);f.body.rotation.z=f.tomba*(.22*k1+1.18*e2);f.shadow.position.set(f.x,gh+.03,f.z);f.shadow.material.opacity=1-.4*k2;
-   if(k>=1){dying.splice(dying.indexOf(f),1);scene.remove(f.warn);f.body.material.color.setRGB(.8,.76,.72);corpses.push(f);if(corpses.length>MAX_CORPOS){const o=corpses.shift();scene.remove(o.body);scene.remove(o.shadow);}}}
+   if(k>=1){dying.splice(dying.indexOf(f),1);scene.remove(f.warn);if(f.body.material)f.body.material.color.setRGB(.8,.76,.72);corpses.push(f);if(corpses.length>MAX_CORPOS){const o=corpses.shift();scene.remove(o.body);scene.remove(o.shadow);}}}
   for(const c of corpses)c.body.rotation.y=Math.atan2(hero.x-c.x,hero.z-c.z);
   for(const f of BATALHA?foes.concat(allies):foes){
-   f.flash=Math.max(0,f.flash-raw);
+   f.flash=Math.max(0,f.flash-raw);if(MUNDO)foe3D(f,raw);
    const hop=reduced?0:Math.abs(Math.sin(f.gait))*.012*f.stride,sway=reduced?0:Math.sin(f.gait)*.012*f.stride,fl=f.flinch>0?Math.sin(f.flinch/.22*Math.PI)*.17*f.fdir:0,breath=reduced?0:Math.sin(now/430+f.slot*1.7)*.008,sq=f.flash/.14;
    faceView(f);const wk=f.sprite.material.userData.walk;
    if(wk){if(f.shown===f.pose&&/-parado$/.test(f.pose)){const s=Math.sin(f.gait),a=reduced?0:.17*f.stride;f.blink=(f.blink??1+Math.random()*3)-raw;if(f.blink<-.14)f.blink=1.8+Math.random()*3.5;
@@ -538,7 +634,7 @@
   const act=hero.act,swingRoll=!reduced&&act&&act.type==='attack'?Math.sin(Math.min(1,act.t/act.dur)*Math.PI)*.018*act.side:0;
   const fov=70+(reduced?0:2.4*Math.min(1,Math.hypot(hero.vx,hero.vz)/5.2))+fovPunch;if(Math.abs(fov-camera.fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}
   camera.rotation.set(pitch+kickP,yaw,Math.sin(now/27)*sh*.25+kickR+swingRoll);
-  paintHands();
+  if(MUNDO){stepThird(raw);camera.position.x+=Math.sin(now/19)*sh*.5;camera.position.y+=Math.cos(now/23)*sh*.4;}else paintHands();
   renderer.render(scene,camera);
  }
  function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}

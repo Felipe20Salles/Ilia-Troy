@@ -1,0 +1,3 @@
+Texturas de https://polyhaven.com (licença CC0, domínio público).
+capim=sparse_grass, capim-seco=park_dirt, terra=brown_mud_dry, areia=coast_sand_01, pedra=aerial_rocks_02, capim-folhas=leafy_grass,
+palha=thatch_roof_angled, linho=rough_linen (em tons de cinza), tabuas=weathered_planks, casca=bark_brown_02

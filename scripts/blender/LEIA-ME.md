@@ -29,3 +29,9 @@ Comando usado para o Agamemnon (pasta com os FBX do Mixamo):
 
 Os nomes das animações (parado, correr, golpeA/B/C, empurrao, bloqueio) são os que
 `primeira-pessoa.js` procura.
+
+## Tropa do mapa (territorios.html)
+
+`tropa.py <pasta dos FBX> Soldier.glb <saida> <previa>` gera `tropa.glb` (guerreiro, heroi e trabalhador com
+22 ossos e 14 animações), `tropa-cor.png` e `tropa-mascara.png`. As imagens são convertidas para JPG em
+`cooperativo/assets/tropa/`. Copie sempre os três juntos: o mapa de textura muda a cada geração.

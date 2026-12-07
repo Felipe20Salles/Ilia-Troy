@@ -23,7 +23,7 @@
  if(MUNDO){$('over-t').textContent='A planície de Troia';$('over-p').textContent='Teste de mundo contínuo: ande do acampamento até o portão e volte com o relato. No caminho, o santuário (F para falar) e uma patrulha. WASD anda, mouse olha, Esc solta o mouse.';$('go').textContent='Começar';}
  // No mundo, a vista é em terceira pessoa: o Agamemnon aparece, as mãos da primeira pessoa somem.
  const HERO_NAME=MUNDO?'Agamemnon':'Ájax';
- if(MUNDO){$('vm').hidden=true;document.querySelector('#hud h1').textContent=HERO_NAME;$('hud').setAttribute('aria-label',HERO_NAME);$('gl').setAttribute('aria-label','Planície de Troia em terceira pessoa');$('over-p').textContent=$('over-p').textContent.replace('ande do acampamento','leve o Agamemnon do acampamento');}
+ if(MUNDO){$('credito').hidden=false;$('vm').hidden=true;document.querySelector('#hud h1').textContent=HERO_NAME;$('hud').setAttribute('aria-label',HERO_NAME);$('gl').setAttribute('aria-label','Planície de Troia em terceira pessoa');$('over-p').textContent=$('over-p').textContent.replace('ande do acampamento','leve o Agamemnon do acampamento');}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  // Sons gravados: cada golpe varia um pouco, e os arquivos longos são cortados no fim do impacto.
  function sfx(n,v=.7,o={}){try{const a=new Audio('../assets/audio/sfx/'+n+'.mp3');a.volume=v;a.preservesPitch=false;a.playbackRate=o.rate||.93+Math.random()*.14;if(o.from)a.currentTime=o.from;a.play().catch(()=>{});if(o.cut)setTimeout(()=>{const t=setInterval(()=>{a.volume=Math.max(0,a.volume-v/5);if(a.volume<=.001){clearInterval(t);a.pause();}},24);},o.cut);}catch(e){}}

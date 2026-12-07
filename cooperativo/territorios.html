@@ -21,7 +21,12 @@
  .army{position:absolute;left:0;top:0;padding:2px 9px;border-radius:9px;background:#1d3766e6;border:1px solid #7fb0ff88;color:#e6efff;font-weight:700;font-size:12px;white-space:nowrap}
  #top{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
  .res{display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:8px;min-width:96px}
- .res svg{width:20px;height:20px;flex:none}
+ .res svg{width:28px;height:28px;flex:none;filter:drop-shadow(0 1px 1px #000a)}
+ .ico{width:20px;height:20px;flex:none;vertical-align:middle}
+ .lbl i .ico{width:18px;height:18px;margin:0 1px;filter:drop-shadow(0 1px 1px #000)}.lbl i:has(.ico){padding:2px 6px}
+ #panel .cu{display:inline-flex;align-items:center;gap:2px;margin-right:7px}#panel .cu .ico{width:15px;height:15px}
+ #panel .acts button.ed{display:flex;align-items:center;gap:10px;text-align:left}#panel .acts button.ed>.ico{width:32px;height:32px;filter:drop-shadow(0 1px 1px #0008)}#panel button.ed>span{display:grid;gap:2px}#panel button.ed small{display:flex;flex-wrap:wrap}
+ #panel .ttl{display:flex;align-items:center;gap:8px}#panel .ttl .ico{width:26px;height:26px}
  .res div{display:grid;line-height:1.1}.res strong{font-size:16px}.res small{font-size:11px;color:var(--muted)}
  .res small.neg{color:#ff9a8a}
  #season{display:grid;gap:3px;padding:2px 12px;border-left:1px solid #c29a5255;min-width:150px}
@@ -47,10 +52,14 @@
  #panel button.sec{background:#3a332a;color:var(--ink);border:1px solid #c29a5255}
  #panel button:disabled{opacity:.42;cursor:default}
  #panel button small,#panel .slot button small{display:block;font-weight:400;font-size:11px;color:inherit;opacity:.85}
- #log{position:fixed;left:14px;bottom:14px;display:grid;gap:4px;max-width:330px;pointer-events:none}
+ #log{position:fixed;left:14px;bottom:14px;display:grid;gap:6px;width:340px}
  @media (max-width:1260px){#log{bottom:150px}}
- #log div{padding:5px 11px;border-radius:8px;background:#140f0bcc;font-size:13px;transition:opacity 1s}
- #log div.t{border-left:3px solid var(--red)}#log div.g{border-left:3px solid var(--blue)}#log div.o{border-left:3px solid var(--gold)}
+ #log div.ev{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:9px;padding:6px 10px 6px 6px;border-radius:10px;background:linear-gradient(90deg,#1d1610f0,#140f0bd8);border:1px solid #c29a5240;font-size:13px;line-height:1.35;box-shadow:0 3px 12px #0007;transition:opacity 1s;animation:evIn .35s ease-out}
+ #log .evi{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(#3a2e22,#1a130d);border:1px solid #c29a5266}#log .evi .ico{width:24px;height:24px}
+ #log div.ev.ir{cursor:pointer}#log div.ev.ir:hover{border-color:#e0b04f}
+ @keyframes evIn{from{transform:translateX(-24px);opacity:0}to{transform:none;opacity:1}}
+ @media (prefers-reduced-motion:reduce){#log div.ev{animation:none}}
+ #log div.t .evi{border-color:var(--red)}#log div.g .evi{border-color:var(--blue)}#log div.o .evi{border-color:var(--gold)}
  #keys{margin-top:8px;padding-top:7px;border-top:1px solid #c29a5233;font-size:12px;line-height:1.5;color:var(--muted)}#keys b{color:var(--gold);font-weight:600}
  #banner{position:fixed;left:50%;top:84px;transform:translateX(-50%);font:400 clamp(24px,3.4vw,40px) var(--display);text-shadow:0 2px 12px #000;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
  #banner.on{opacity:1}

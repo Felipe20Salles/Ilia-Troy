@@ -54,12 +54,12 @@ const TIPO={
  cidade:{n:'Cidade',cor:[.7,.64,.5],ed:[]}
 };
 const REG=[
- {nome:'Sigeu, tendas dos Mirmidões',x:-96,z:-52,tipo:'praia',camp:'fti',slots:5,desc:'No cabo Sigeu, na ponta oeste da praia, longe de todos: Aquiles acampa onde quer.'},
- {nome:'Naus de Ítaca',x:-68,z:-55,tipo:'praia',camp:'ita',slots:5,desc:'Doze naus pretas. Odisseu sempre sabe o que se fala em cada tenda.'},
- {nome:'Acampamento de Micenas',x:-28,z:-56,tipo:'praia',camp:'mic',slots:5,desc:'A maior frota da praia, junto à foz do Escamandro. Daqui Agamêmnon dá as ordens.'},
- {nome:'Naus de Esparta',x:-2,z:-57,tipo:'praia',camp:'esp',slots:5,desc:'Menelau veio buscar Helena. Seus hoplitas não recuam.'},
+ {nome:'Hamaxito, tendas dos Mirmidões',x:-88,z:44,tipo:'praia',camp:'fti',slots:5,desc:'Longe de todos, na costa do Egeu: daqui Aquiles sai a saquear as cidades do sul da Tróade.'},
+ {nome:'Besica, naus de Ítaca',x:-91,z:-14,tipo:'praia',camp:'ita',slots:5,desc:'Doze naus pretas na baía abrigada do Egeu. Odisseu sempre sabe o que se fala em cada tenda.'},
+ {nome:'Acampamento de Micenas',x:-64,z:-57,tipo:'praia',camp:'mic',slots:5,desc:'A maior frota da praia, junto à foz do Escamandro. Daqui Agamêmnon dá as ordens.'},
+ {nome:'Naus de Esparta',x:-12,z:-58,tipo:'praia',camp:'esp',slots:5,desc:'Menelau veio buscar Helena. Seus hoplitas não recuam.'},
  {nome:'Reteu, naus de Salamina',x:26,z:-54,tipo:'praia',camp:'sal',slots:5,desc:'No cabo Reteu, a ponta leste, a mais perto de Troia. Ájax segura o flanco.'},
- {nome:'Baía de Besica',x:-100,z:-14,tipo:'praia',desc:'Uma baía funda no Egeu, abrigada do vento norte.'},
+ {nome:'Cabo Sigeu',x:-90,z:-46,tipo:'praia',desc:'A ponta onde o Helesponto encontra o Egeu. O vento traz destroços de naus.'},
  {nome:'Olival do Sigeu',x:-82,z:-30,tipo:'planicie',desc:'Oliveiras velhas sobre a terra vermelha.'},
  {nome:'Bosque dos Freixos',x:-58,z:-32,tipo:'bosque',desc:'Freixos altos: lanças e lenha.'},
  {nome:'Juncais do Escamandro',x:-38,z:-33,tipo:'rio',desc:'O rio se espalha em juncos antes do mar.'},
@@ -71,7 +71,7 @@ const REG=[
  {nome:'Planície do Escamandro',x:-30,z:-10,tipo:'planicie',desc:'Terra negra de cheia. A melhor para trigo.'},
  {nome:'Vau do Escamandro',x:-8,z:-8,tipo:'rio',desc:'Onde o rio dá pé. Todo exército passa por aqui.'},
  {nome:'Túmulo de Ilo',x:8,z:12,tipo:'santuario',desc:'O túmulo do avô de Príamo. Os deuses olham daqui.'},
- {nome:'Hamaxito',x:-92,z:44,tipo:'praia',desc:'Salinas e barcos virados na areia.'},
+ {nome:'Foz do Escamandro',x:-38,z:-58,tipo:'rio',desc:'Onde o rio encontra o mar, entre juncos e bancos de areia.'},
  {nome:'Templo de Apolo Esmínteu',x:-72,z:30,tipo:'santuario',desc:'O santuário de Apolo dos ratos, entre ciprestes.'},
  {nome:'Calicolone',x:-50,z:18,tipo:'colina',desc:'A Colina Bela. Há cobre nas pedras.'},
  {nome:'Figueira Brava',x:-28,z:16,tipo:'planicie',desc:'A velha figueira na estrada da cidade.'},
@@ -382,7 +382,7 @@ function flora(geo,cor,lista,sombra,det){
  const FOL=['capim-folhas',1.7,[1.69,1.94,2.86]];
  flora(trunk,0x6b5038,[...pines,...olives,...cyp],true,['casca',1.4,[2.69,2.97,4]]);
  flora(pine,0x30502c,pines,true,FOL);flora(olive,0x66703c,olives,true,FOL);flora(cypG,0x2c4a28,cyp,true,FOL);
- flora(rock,0x8a8780,rocks,true,['pedra',.9,[2.32,2.75,4.2]]);flora(reed,0x8a9a52,reeds,false);
+ flora(rock,0x77736c,rocks,true,['pedra',.9,[1.55,1.75,2.5]]);flora(reed,0x8a9a52,reeds,false);
 }
 
 // ---------- Construções
@@ -516,7 +516,7 @@ function figura(tp,f){
   const fm=MATS['esc'+t.esc]||(MATS['esc'+t.esc]=new THREE.MeshStandardMaterial({map:texEscudo(t.esc,0xd9a84a),roughness:.5,metalness:.3}));m(P.face,sh,0,0,.012,fm);
   armL.rotation.x=-.6;armL.rotation.z=-.15;sh.rotation.x=.6;}
  if(P.capa){const cm=MATS['capa'+t.capa]||(MATS['capa'+t.capa]=new THREE.MeshStandardMaterial({map:texCapa(t.capa,t.borda),roughness:.85,side:THREE.DoubleSide}));const c=m(P.capa,body,0,1.08,-.2,cm);c.rotation.x=.04;}
- root.scale.setScalar(t.k*1.4);
+ root.scale.setScalar(t.k*1.6);
  return{root,body,legL,legR,armL,armR,hand};
 }
 
@@ -620,24 +620,27 @@ function nau(x,z,rot,fc){
  const f=malha(new THREE.PlaneGeometry(.7,.42),mat(fc,{side:THREE.DoubleSide}),g,.35,4.05,0);unir([[Gb.cyl,0x4a3526,0,3.85,0,0,0,0,.04,.7,.04]],g);BANDEIRAS.push(f);
  g.position.set(x,Math.max(altura(x,z),-.5)-.12,z);g.rotation.y=rot;g.rotation.z=-.05;g.scale.setScalar(1.1);scene.add(g);
 }
-[[-100,-61.5,1.5,'fti'],[-95,-61,1.55,'fti'],[-90,-61,1.6,'fti'],[-74,-58.5,1.5,'ita'],[-69,-58,1.55,'ita'],[-64,-58,1.6,'ita'],[-34,-61.5,1.5,'mic'],[-29.5,-63,1.55,'mic'],[-25,-63.5,1.6,'mic'],[-20.5,-63.5,1.62,'mic'],[-8,-62.5,1.55,'esp'],[-3.5,-62,1.6,'esp'],[1,-61,1.65,'esp'],[20,-56.5,1.6,'sal'],[25,-56.5,1.6,'sal'],[30,-57.5,1.65,'sal']].forEach(a=>nau(a[0],a[1],a[2],F[a[3]].cor));
+// Naus puxadas na areia diante de cada acampamento, de proa para o mar.
+const ladoMar=R=>{let best=0,bh=1e9;for(let k=0;k<24;k++){const a=k/24*Math.PI*2,h=altura(R.x+Math.cos(a)*14,R.z+Math.sin(a)*14);if(h<bh){bh=h;best=a;}}return best;};
+for(const R of REG){if(!R.camp)continue;const a=ladoMar(R),sx=Math.cos(a),sz=Math.sin(a);let d=4;while(d<30&&altura(R.x+sx*d,R.z+sz*d)>.35)d+=.5;
+ const n=R.camp==='mic'?4:3;for(let k=0;k<n;k++){const o=(k-(n-1)/2)*4.6,x=R.x+sx*(d+.6)-sz*o,z=R.z+sz*(d+.6)+sx*o;nau(x,z,Math.atan2(-sz,sx)+(k%2?.06:-.05),F[R.camp].cor);}}
 
 // Em volta de cada acampamento: paliçada de troncos pontudos com portão para a planície, torre de vigia, fogueira com caldeirão, caixas e pedras.
-for(const R of REG){if(!R.camp)continue;const fc=F[R.camp].cor,cx=R.x,cz=R.z,RA=11.5;
+for(const R of REG){if(!R.camp)continue;const fc=F[R.camp].cor,cx=R.x,cz=R.z,RA=11.5,giro=ladoMar(R)+Math.PI-Math.PI/2,gc=Math.cos(giro),gs=Math.sin(giro),rx=(dx,dz)=>cx+dx*gc-dz*gs,rz=(dx,dz)=>cz+dx*gs+dz*gc;
  const livre=(x,z,m)=>R.slot.every(s=>Math.hypot(s.x-x,s.z-z)>m);
  const est=[];let k=0;
- for(let a=-.15;a<=Math.PI+.15;a+=.27/RA){if(Math.abs(a-Math.PI/2)<.17)continue;const x=cx+Math.cos(a)*RA,z=cz+Math.sin(a)*RA,h=altura(x,z);if(h<.05)continue;
+ for(let a=-.15;a<=Math.PI+.15;a+=.27/RA){if(Math.abs(a-Math.PI/2)<.17)continue;const x=cx+Math.cos(a+giro)*RA,z=cz+Math.sin(a+giro)*RA,h=altura(x,z);if(h<.05)continue;
   const y=chao(x,z),alt=1.15+((k*37)%11)/30;k++;est.push([Gb.cyl,k%3?MAD:0x5e4630,x,y+alt/2-.1,z,(k%5-2)*.025,0,(k%4-1.5)*.03,.24,alt,.24],[Gb.cone,0x7e6244,x,y+alt+.03,z,0,0,0,.24,.26,.24]);}
- for(let a=-.1;a<=Math.PI+.1;a+=.5){if(Math.abs(a-Math.PI/2)<.3)continue;const a2=a+.5,x1=cx+Math.cos(a)*(RA-.2),z1=cz+Math.sin(a)*(RA-.2),x2=cx+Math.cos(a2)*(RA-.2),z2=cz+Math.sin(a2)*(RA-.2);if(altura(x1,z1)<.05||altura(x2,z2)<.05)continue;
+ for(let a=-.1;a<=Math.PI+.1;a+=.5){if(Math.abs(a-Math.PI/2)<.3)continue;const a2=a+.5,x1=cx+Math.cos(a+giro)*(RA-.2),z1=cz+Math.sin(a+giro)*(RA-.2),x2=cx+Math.cos(a2+giro)*(RA-.2),z2=cz+Math.sin(a2+giro)*(RA-.2);if(altura(x1,z1)<.05||altura(x2,z2)<.05)continue;
   const y=(chao(x1,z1)+chao(x2,z2))/2;est.push([Gb.box,MAD2,(x1+x2)/2,y+.65,(z1+z2)/2,0,-Math.atan2(z2-z1,x2-x1),0,Math.hypot(x2-x1,z2-z1),.12,.1]);}
  // portão
- const gx=cx,gz=cz+RA,gy=chao(gx,gz);
- for(const s of[-1,1])est.push([Gb.cyl,MAD2,gx+s*1.9,gy+1,gz,0,0,0,.34,2.1,.34],[Gb.cone,0x7e6244,gx+s*1.9,gy+2.2,gz,0,0,0,.36,.34,.36]);
- est.push([Gb.box,MAD2,gx,gy+1.9,gz,0,0,0,4.1,.18,.22]);
+ const gx=rx(0,RA),gz=rz(0,RA),gy=chao(gx,gz),gp=[];
+ for(const s of[-1,1])est.push([Gb.cyl,MAD2,rx(s*1.9,RA),gy+1,rz(s*1.9,RA),0,0,0,.34,2.1,.34],[Gb.cone,0x7e6244,rx(s*1.9,RA),gy+2.2,rz(s*1.9,RA),0,0,0,.36,.34,.36]);
+ est.push([Gb.box,MAD2,gx,gy+1.9,gz,0,-giro,0,4.1,.18,.22]);
  malha(mesclar(est),MATM,scene);
- const pg=malha(new THREE.PlaneGeometry(.9,1.25),matEst(fc),scene,gx,gy+1.15,gz+.14);
+ const pg=malha(new THREE.PlaneGeometry(.9,1.25),matEst(fc),scene,rx(0,RA+.14),gy+1.15,rz(0,RA+.14),-giro);
  // torre de vigia num canto livre, do lado do mar
- let tx=cx+RA*.62,tz=cz-RA*.18;for(const[a,b]of[[.62,-.18],[-.62,-.18],[.7,.35],[-.7,.35]]){const x=cx+RA*a,z=cz+RA*b;if(livre(x,z,3.6)&&altura(x,z)>.1){tx=x;tz=z;break;}}
+ let tx=rx(RA*.62,-RA*.18),tz=rz(RA*.62,-RA*.18);for(const[a,b]of[[.62,-.18],[-.62,-.18],[.7,.35],[-.7,.35]]){const x=rx(RA*a,RA*b),z=rz(RA*a,RA*b);if(livre(x,z,3.6)&&altura(x,z)>.1){tx=x;tz=z;break;}}
  const ty=chao(tx,tz),T=[],L=1.05,H=4.6;
  for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])T.push([Gb.box,MAD,tx+a*L*.92,ty+H/2,tz+b*L*.92,b*.03,0,-a*.03,.26,H,.26]);
  for(const y0 of[1.3,2.8])for(const s of[-1,1]){T.push([Gb.box,MAD2,tx,ty+y0,tz+s*L*.92,0,0,.62,.1,2.4,.08],[Gb.box,MAD2,tx+s*L*.92,ty+y0,tz,.62,0,0,.08,2.4,.1]);}
@@ -708,7 +711,7 @@ function ferir(e,v){
  if(e.hp<=0)morrer(e);
 }
 function morrer(e){SOM.tocar('tropa-cai',{x:e.x,z:e.z,vol:.3,int:.45,dur:1.4});
- e.morto=true;e.tm=0;e.mov=false;
+ e.morto=true;e.tm=0;e.mov=false;e.lado=(Math.random()-.5)*.8;VIDA.golpe(e.x,e.z,false);
  if(e.job&&e.job.b)e.job.b.trab=null;
  if(HER[e.tipo]){S.volta[e.tipo]=20;if(e.f===S.jog||F[e.f].estado!=='guerra')log(HER[e.tipo].n+' caiu ferido. Os escudeiros o levam às naus.',e.f===S.jog?'t':'');}
  if(e.tipo==='heitor')log('Heitor recua para dentro das muralhas, ferido.','g');
@@ -727,9 +730,84 @@ const ED={
  quartel:{n:'Quartel',pr:'pronto',custo:{madeira:30},desc:'Treina hoplitas (10 de bronze e 1 aqueu).'}
 };
 const NOMES={comida:'comida',madeira:'madeira',bronze:'bronze',gloria:'glória'};
+// ---------- Ícones: pintados em SVG, com contorno escuro e luz de cima, no tema da Idade do Bronze.
+const ICO=(()=>{
+ const C='stroke="#24170c" stroke-width="1.1" stroke-linejoin="round"';
+ const grad=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+ const DEFS=[];const svg=(defs,body)=>{if(defs)DEFS.push(defs);return`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;};
+ return{
+  comida:svg(grad('gpa','#f3c983','#a9682a')+grad('gw','#f6dc8a','#c7912f'),
+   `<path d="M17 3.5c-.2 3 .4 5 1.8 6.6M17 3.5c1.4.8 2.2 2 2.2 3.6M17 3.5c-1.4.8-2 2.1-1.8 3.6" stroke="#24170c" stroke-width="1" fill="url(#gw)"/><ellipse cx="11" cy="14.5" rx="9" ry="6" fill="url(#gpa)" ${C}/><path d="M6.5 12.5l2 3M10 11.2l2 3.6M13.6 11.4l2 3.4" stroke="#7a4518" stroke-width="1.2" stroke-linecap="round"/><path d="M5 11.5c3-2.4 9-2.4 12 0" stroke="#ffe5b0" stroke-width=".9" fill="none" opacity=".7"/>`),
+  madeira:svg(grad('gm','#d99a5a','#7a4a22'),
+   `<g ${C}><rect x="2.5" y="13" width="15" height="5.6" rx="2.8" fill="url(#gm)"/><rect x="5" y="7.2" width="15" height="5.6" rx="2.8" fill="url(#gm)"/><ellipse cx="17.6" cy="15.8" rx="2.1" ry="2.8" fill="#f1d29c"/><ellipse cx="20.1" cy="10" rx="2.1" ry="2.8" fill="#f1d29c"/></g><circle cx="17.6" cy="15.8" r=".9" fill="none" stroke="#b07a3e" stroke-width=".7"/><circle cx="20.1" cy="10" r=".9" fill="none" stroke="#b07a3e" stroke-width=".7"/>`),
+  bronze:svg(grad('gb','#f3c27a','#a2601f'),
+   `<path d="M3 6c2.5 1 4 1 6 0h6c2 1 3.5 1 6 0-1 3-1 9 0 12-2.5-1-4-1-6 0H9c-2-1-3.5-1-6 0 1-3 1-9 0-12z" fill="url(#gb)" ${C}/><path d="M7 9.5h10" stroke="#ffe3ae" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>`),
+  gloria:svg(grad('gl','#c9e08f','#5c8a35'),
+   `<g fill="url(#gl)" ${C}><path d="M12 20c-5-1-8-5-7.6-11 1.2.5 1.9 1.4 2.1 2.6.3-1.6 1.1-2.8 2.4-3.4"/><path d="M12 20c5-1 8-5 7.6-11-1.2.5-1.9 1.4-2.1 2.6-.3-1.6-1.1-2.8-2.4-3.4"/></g><g fill="url(#gl)" ${C}><ellipse cx="5.2" cy="14" rx="1.3" ry="2.4" transform="rotate(-35 5.2 14)"/><ellipse cx="18.8" cy="14" rx="1.3" ry="2.4" transform="rotate(35 18.8 14)"/><ellipse cx="7.6" cy="17.6" rx="1.2" ry="2.2" transform="rotate(-60 7.6 17.6)"/><ellipse cx="16.4" cy="17.6" rx="1.2" ry="2.2" transform="rotate(60 16.4 17.6)"/></g><circle cx="12" cy="5" r="1.8" fill="#f0c75e" ${C}/>`),
+  pop:svg(grad('gp','#f0c97a','#9b6a26')+grad('gc','#e05a46','#8e1d16'),
+   `<path d="M5 14c0-5 3-8.5 7-8.5s7 3.5 7 8.5v4.5h-3.2v-4l-2-1.2v5.2h-3.6v-5.2l-2 1.2v4H5z" fill="url(#gp)" ${C}/><path d="M7.5 6.3C9 2.5 15 2.5 16.5 6.3 14 5 10 5 7.5 6.3z" fill="url(#gc)" ${C}/>`),
+  tenda:svg(grad('gt','#f2e6c8','#b9a57c'),
+   `<path d="M12 3 21 18H3z" fill="url(#gt)" ${C}/><path d="M12 3v15M3 18h18" stroke="#3d5fa8" stroke-width="1.6"/><path d="M10 18l2-5 2 5z" fill="#2a1d12"/><path d="M12 3v-1.5l3 .8-3 .8" fill="#c0392b" ${C}/>`),
+  pesca:svg(grad('gf2','#bfe0ea','#4f7e92'),
+   `<path d="M3 12c3.5-4 9.5-5 14-1.6L21 7v10l-4-3.4C12.5 17 6.5 16 3 12z" fill="url(#gf2)" ${C}/><circle cx="7" cy="11.2" r="1" fill="#24170c"/><path d="M10.5 9.5c.8 1.6.8 3.4 0 5" stroke="#2c5566" stroke-width="1" fill="none"/>`),
+  fazenda:svg(grad('gw2','#f6dc8a','#c7912f'),
+   `<path d="M12 22V9" ${C}/><g fill="url(#gw2)" ${C}><ellipse cx="12" cy="5" rx="1.6" ry="3"/><ellipse cx="9.4" cy="9" rx="1.5" ry="2.8" transform="rotate(-30 9.4 9)"/><ellipse cx="14.6" cy="9" rx="1.5" ry="2.8" transform="rotate(30 14.6 9)"/><ellipse cx="9.4" cy="13.6" rx="1.5" ry="2.8" transform="rotate(-30 9.4 13.6)"/><ellipse cx="14.6" cy="13.6" rx="1.5" ry="2.8" transform="rotate(30 14.6 13.6)"/></g>`),
+  lenha:svg(grad('ga','#e3e7ea','#7d868c')+grad('gh','#c9874a','#6b3f1c'),
+   `<path d="M5 21 15.5 6" stroke="#24170c" stroke-width="3.4" stroke-linecap="round"/><path d="M5 21 15.5 6" stroke="url(#gh)" stroke-width="2" stroke-linecap="round"/><path d="M13 4.5c2.5-2 6.5-1.5 8 1.5-2.8-.5-4.5.4-5.6 2.5z" fill="url(#ga)" ${C}/>`),
+  mina:svg(grad('gb2','#f3c27a','#a2601f')+grad('gh2','#c9874a','#6b3f1c')+grad('ga2','#d6dadd','#6d757b'),
+   `<path d="M4 20 15 9" stroke="#24170c" stroke-width="3.2" stroke-linecap="round"/><path d="M4 20 15 9" stroke="url(#gh2)" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 4.5c4-1.5 8.5.5 10 4.5-1.8-1.6-3.5-2.1-5.5-2-.5-1.3-2.3-2.3-4.5-2.5z" fill="url(#ga2)" ${C}/><path d="M13 19c1.5.6 2.5.6 3.5 0h3c1 .6 2 .6 3 0-.4 1.5-.4 2.5 0 4-1-.6-2-.6-3 0h-3c-1-.6-2-.6-3.5 0 .5-1.5.5-2.5 0-4z" fill="url(#gb2)" ${C}/>`),
+  altar:svg(grad('gs','#f1e8d4','#b9ab8c')+grad('gfo','#ffe08a','#e8561f'),
+   `<path d="M12 2.5c3 2.5 3.6 5.5 1.6 8.5.2-1.6-.6-2.8-1.6-3.4-.4 1.4-1.6 2-1.6 3.4-1.8-2.4-.9-5.6 1.6-8.5z" fill="url(#gfo)" ${C}/><rect x="5" y="11.5" width="14" height="3" rx=".6" fill="url(#gs)" ${C}/><rect x="7" y="14.5" width="10" height="5" fill="url(#gs)" ${C}/><rect x="4.5" y="19.5" width="15" height="2.2" rx=".5" fill="url(#gs)" ${C}/>`),
+  quartel:svg(grad('gsh','#e05a46','#8e1d16')+grad('gbr','#f3c27a','#a2601f'),
+   `<path d="M4 3l16 18M20 3 4 21" stroke="#24170c" stroke-width="2.6"/><path d="M4 3l16 18M20 3 4 21" stroke="#9a6a3a" stroke-width="1.3"/><circle cx="12" cy="12.5" r="6" fill="url(#gsh)" ${C}/><circle cx="12" cy="12.5" r="6" fill="none" stroke="url(#gbr)" stroke-width="1.6"/><circle cx="12" cy="12.5" r="1.6" fill="url(#gbr)" ${C}/>`),
+  guerra:svg(grad('gbr2','#f3c27a','#a2601f'),
+   `<path d="M3 21 15 6M21 21 9 6" stroke="#24170c" stroke-width="2.8" stroke-linecap="round"/><path d="M3 21 15 6M21 21 9 6" stroke="#8a5a2a" stroke-width="1.4" stroke-linecap="round"/><path d="M15 6l2.5-3.5L17 7zM9 6 6.5 2.5 7 7z" fill="url(#gbr2)" ${C}/>`),
+  paz:svg(grad('gpz','#c9e08f','#5c8a35'),
+   `<path d="M3 20c4-1 8-5 10-10 1.5-3.5 4-5.5 8-6-1 4-3.5 6.5-7 8-5 2-8.5 5-11 8z" fill="url(#gpz)" ${C}/><path d="M6 17c2-.4 4-1.6 5.5-3.5M10 12.5c1.4-.2 2.6-1 3.5-2.3" stroke="#3d5a22" stroke-width=".9" fill="none"/>`),
+  troca:svg(grad('gco','#ffe08a','#b8822a'),
+   `<circle cx="9" cy="14" r="6" fill="url(#gco)" ${C}/><circle cx="15" cy="10" r="6" fill="url(#gco)" ${C}/><path d="M15 6.8v6.4M13 8.4h3.2a1.2 1.2 0 0 1 0 2.4h-2.4a1.2 1.2 0 0 0 0 2.4H17" stroke="#7a4f12" stroke-width="1" fill="none"/>`),
+  terra:svg(grad('gfl','#e05a46','#8e1d16'),
+   `<path d="M6 22V3" stroke="#24170c" stroke-width="2.2" stroke-linecap="round"/><path d="M6 22V3" stroke="#9a6a3a" stroke-width="1" stroke-linecap="round"/><path d="M7 4c4-1.5 7 1.5 12 0v8c-5 1.5-8-1.5-12 0z" fill="url(#gfl)" ${C}/>`),
+  explorar:svg(grad('gex','#f1e4c2','#b49a62'),
+   `<circle cx="12" cy="12" r="8.5" fill="url(#gex)" ${C}/><path d="M12 4.8l2.2 7.2L12 19.2 9.8 12z" fill="#c0392b" ${C}/><circle cx="12" cy="12" r="1.2" fill="#24170c"/>`),
+  inverno:svg('',`<g stroke="#24170c" stroke-width="2.8" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></g><g stroke="#dfeef6" stroke-width="1.4" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M10 5l2 2 2-2M10 19l2-2 2 2"/></g>`),
+  fome:svg(grad('gbo','#c9874a','#6b3f1c'),
+   `<path d="M3 11h18c0 5-4 8.5-9 8.5S3 16 3 11z" fill="url(#gbo)" ${C}/><path d="M5 11c2-1.2 12-1.2 14 0" stroke="#3b2412" stroke-width="1" fill="none"/><path d="M9 7c-1-1.2-1-2.4 0-3.6M13 7c-1-1.2-1-2.4 0-3.6" stroke="#9aa3a8" stroke-width="1.1" fill="none" stroke-linecap="round"/>`),
+  troia:svg(grad('gtr','#efe1bf','#b39c6c'),
+   `<path d="M3 21V9l3-2 3 2v-3l3-2 3 2v3l3-2 3 2v12z" fill="url(#gtr)" ${C}/><path d="M10 21v-5a2 2 0 0 1 4 0v5z" fill="#3a2716"/><path d="M12 4V1.5l3 .9-3 .9" fill="#c0392b" ${C}/>`),
+  deus:svg(grad('gow','#d9c39a','#7d6234'),
+   `<path d="M5 9c0-4 3-6 7-6s7 2 7 6v5c0 4-3 7-7 7s-7-3-7-7z" fill="url(#gow)" ${C}/><circle cx="9" cy="10" r="2.4" fill="#f6e7b0" ${C}/><circle cx="15" cy="10" r="2.4" fill="#f6e7b0" ${C}/><circle cx="9" cy="10" r=".9" fill="#24170c"/><circle cx="15" cy="10" r=".9" fill="#24170c"/><path d="M11 13.5l1 1.5 1-1.5z" fill="#c98a2a"/>`),
+  get _defs(){return DEFS.join('');},
+  heroi:svg(grad('ghe','#f3c27a','#a2601f')+grad('gcr','#e05a46','#8e1d16'),
+   `<path d="M6 12c0-4.5 2.5-7.5 6-7.5s6 3 6 7.5v8h-3v-5h-6v5H6z" fill="url(#ghe)" ${C}/><path d="M9 11h6" stroke="#24170c" stroke-width="1.4"/><path d="M12 4.5c-1-2 3-3.5 6-2-2 .2-3.5 1-4 2.5z" fill="url(#gcr)" ${C}/>`)
+ };
+})();
+{const f=document.createElementNS('http://www.w3.org/2000/svg','svg');f.setAttribute('width','0');f.setAttribute('height','0');f.setAttribute('aria-hidden','true');f.style.position='absolute';f.innerHTML='<defs>'+ICO._defs+'</defs>';document.body.prepend(f);}
+// Ícone de cada construção.
+const ICO_ED={rei:'tenda',tenda:'tenda',pesca:'pesca',fazenda:'fazenda',lenha:'lenha',mina:'mina',altar:'altar',quartel:'quartel'};
+// Escolhe o ícone de um evento pelo que ele conta.
+function icoEvento(t,c){
+ const T=t.toLowerCase();
+ if(/inverno|chuva|frio/.test(T))return'inverno';
+ if(/fome|morreu de fome/.test(T))return'fome';
+ if(/declara guerra|guerra a|ataca|toma |caiu|morre|saqueiam|saem de ílion|feridos?/.test(T))return'guerra';
+ if(/troianos|troia /.test(T))return'troia';
+ if(/paz|aliança|jura lutar/.test(T))return'paz';
+ if(/troca|acordo|presente|vende|carregadores|compra/.test(T))return'troca';
+ if(/ocupa|agora é sua|é sua/.test(T))return'terra';
+ if(/explorad|explorar|pegadas|revela/.test(T))return'explorar';
+ if(/atena|apolo|zeus|deuses|peste/.test(T))return'deus';
+ if(/pronta|pronto|construíd|ergu/.test(T))return'quartel';
+ if(/desembarca|aquiles|heitor|ájax|odisseu|menelau|agamêmnon/.test(T))return'heroi';
+ return c==='t'?'guerra':c==='g'?'terra':'explorar';
+}
+
+// Barra de recursos com os ícones novos.
+document.querySelectorAll('#hud .res, .res').forEach((el,i)=>{const k=['comida','madeira','bronze','gloria','pop'][i];const sv=el.querySelector('svg');if(k&&sv)sv.outerHTML=ICO[k];});
+
 const pode=(c,f)=>Object.entries(c||{}).every(([k,v])=>F[f||S.jog][k]>=v);
 const pagar=(c,f)=>{for(const k in c)F[f||S.jog][k]-=c[k];};
-const txtCusto=c=>Object.entries(c||{}).map(([k,v])=>v+' de '+NOMES[k]).join(' e ');
+const txtCusto=c=>Object.entries(c||{}).map(([k,v])=>'<span class="cu">'+ICO[k]+v+'</span>').join(' ');
 const donos=f=>REG.filter(r=>r.dono===(f||S.jog));
 const custoOcupar=f=>20+10*(donos(f).length-1);
 // Divisa: a terra toca uma terra sua. Para quem está aliado com você, as terras de um contam como passagem para o outro.
@@ -779,7 +857,12 @@ function iniciar(){
 // ---------- Interface
 const LBL=REG.map(r=>{const d=document.createElement('div');d.className='lbl';d.innerHTML='<b></b><i></i>';$('#labels').append(d);return d;});
 const armyTag=document.createElement('div');armyTag.className='army';$('#labels').append(armyTag);
-function log(t,c){const d=document.createElement('div');d.className=c||'';d.textContent=t;const L=$('#log');L.append(d);while(L.children.length>5)L.firstChild.remove();setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),1000);},9000);}
+function log(t,c,o){o=o||{};const d=document.createElement('div');d.className='ev '+(c||'');const ic=o.ico||icoEvento(t,c);
+ d.innerHTML='<span class="evi">'+(ICO[ic]||ICO.explorar)+'</span><span class="evt">'+t+'</span>';
+ let lugar=o.r!==undefined?REG[o.r]:null;if(!lugar){const m=REG.find(r=>r.explorado&&t.includes(r.nome));if(m)lugar=m;}
+ if(lugar){d.classList.add('ir');d.title='Ir até '+lugar.nome;d.addEventListener('click',()=>{cam.tx=lugar.x;cam.tz=lugar.z+4;});}
+ const L=$('#log');L.prepend(d);while(L.children.length>6)L.lastChild.remove();
+ setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),1000);},14000);}
 let banT=0;function banner(t){const b=$('#banner');b.textContent=t;b.classList.add('on');banT=3.2;}
 const J=()=>F[S.jog];
 function objetivo(){
@@ -844,6 +927,8 @@ function painel(){
   h.push('<div class="acts"><button data-a="mover">Atacar com o exército<small>'+exercito(S.jog).length+' guerreiros'+(GREGOS.some(f=>F[f].estado==='alianca')?' e os aliados':'')+'; botão direito também serve</small></button></div>');
  }else if(dono){
   h.push('<div class="state" style="border-left:4px solid #'+dono.cor.toString(16).padStart(6,'0')+'">Terra de '+dono.n+' · '+estTxt(dono)+'.'+(r.ed.length?' '+r.ed.map(b=>ED[b.t].n).join(', ')+'.':'')+'</div>');
+  if(!r.camp&&dono.estado!=='guerra'){const p=precoTerra(r),k=dono.falta,ok=J()[k]>=p,aceita=dono.rel>=0,viz=adjDe(r.i);
+   h.push('<div class="acts"><button data-a="comprar" data-f="'+r.dono+'" '+(ok&&aceita&&viz?'':'disabled')+'>Comprar esta terra<small>'+(!viz?'só terras na sua divisa':!aceita?HER[dono.heroi].n+' não vende a quem não é amigo':p+' de '+NOMES[k]+' · é do que '+dono.n+' precisa')+'</small></button></div>');}
   h.push('<div class="acts"><button class="sec" data-a="verrei" data-f="'+r.dono+'">Falar com '+HER[dono.heroi].n+'</button>'+(dono.estado==='guerra'&&!r.camp?'<button data-a="mover">Atacar<small>fique lá sem guardas dele para tomar</small></button>':'<button class="sec" data-a="mover">Mover o exército</button>')+'</div>');
  }else if(r.dono!==S.jog){
   if(r.ocupar>=0)h.push('<div class="state">'+(r.ocupante===S.jog?'Ocupando…':F[r.ocupante].n+' está ocupando…')+' <div class="prog"><i style="width:'+(r.ocupar*100|0)+'%"></i></div></div>');
@@ -853,11 +938,11 @@ function painel(){
   h.push('<div class="state">Sua terra. '+(aqui?aqui+' guerreiros aqui.':'Sem guarda.')+' '+lv+' lugar'+(lv===1?'':'es')+' livre'+(lv===1?'':'s')+'.</div>');
   r.slot.forEach((s,k)=>{
    if(s.b){const b=s.b,e=ED[b.t];let st=b.pronto?(e.prod?(b.trab&&b.trab.noPosto?'Trabalhando.':'Esperando um aqueu.'):e.desc):'Construindo…';
-    h.push('<div class="slot"><strong>'+(b.t==='rei'?'Tenda de '+HER[J().heroi].n:e.n)+'</strong><small>'+st+'</small>'+(b.pronto?'':'<div class="prog"><i style="width:'+(b.prog*100|0)+'%"></i></div>'));
+    h.push('<div class="slot"><strong class="ttl">'+ICO[ICO_ED[b.t]]+(b.t==='rei'?'Tenda de '+HER[J().heroi].n:e.n)+'</strong><small>'+st+'</small>'+(b.pronto?'':'<div class="prog"><i style="width:'+(b.prog*100|0)+'%"></i></div>'));
     if(b.t==='quartel'&&b.pronto){const ok=J().bronze>=10&&ociosos().length&&pop()<=cap();h.push('<div class="acts"><button data-a="treinar" '+(ok?'':'disabled')+'>Treinar hoplita<small>10 de bronze e 1 aqueu sem trabalho</small></button></div>');}
     h.push('</div>');}
    else{const ops=edsDe(r).filter(t=>t!=='quartel'||!temQuartel());
-    h.push('<div class="slot"><small>Lugar vazio</small><div class="acts">'+ops.map(t=>'<button data-a="construir" data-t="'+t+'" data-s="'+k+'" '+(pode(ED[t].custo)?'':'disabled')+' title="'+ED[t].desc+'">'+ED[t].n+'<small>'+txtCusto(ED[t].custo)+'</small></button>').join('')+'</div></div>');}
+    h.push('<div class="slot"><small>Lugar vazio</small><div class="acts">'+ops.map(t=>'<button data-a="construir" data-t="'+t+'" data-s="'+k+'" '+(pode(ED[t].custo)?'':'disabled')+' title="'+ED[t].desc+'" class="ed">'+ICO[ICO_ED[t]]+'<span><b>'+ED[t].n+'</b><small>'+txtCusto(ED[t].custo)+'</small></span></button>').join('')+'</div></div>');}
   });
   if(!aqui)h.push('<div class="acts"><button class="sec" data-a="mover">Mover o exército para cá</button></div>');
  }
@@ -869,6 +954,8 @@ function fecharPainel(){S.sel=-1;S.rei=null;recolor();painelSujo=true;painel();h
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!S.cena)fecharPainel();});
 function treinar(f){const q=quartelPronto(f),u=ociosos(f)[0];if(!q||!u||F[f].bronze<10)return false;F[f].bronze-=10;u.job={kind:'treinar',b:q,t:0};return true;}
 function ocupar(r,f){const c=custoOcupar(f);if(F[f].comida<c||r.ocupar>=0||r.dono)return false;F[f].comida-=c;r.ocupar=0;r.ocupante=f;return true;}
+// Preço de uma terra: caro de propósito, mais caro com construções e se o dono tem poucas terras.
+function precoTerra(r){const d=F[r.dono],n=REG.filter(q=>q.dono===r.dono).length;return Math.round((70+r.ed.length*35)*(n<=3?1.6:1)*(d.rel>=40?.85:1)/5)*5;}
 function amizade(f,v){const c=F[f];c.rel=clamp(c.rel+v,-100,100);painelSujo=true;}
 $('#panel').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;const r=REG[S.sel],a=b.dataset.a,f=b.dataset.f,c=f&&F[f],jg=J();SOM.tocar('clique');
@@ -876,6 +963,9 @@ $('#panel').addEventListener('click',e=>{
  if(a==='explorar'){const u=ociosos().sort((p,q)=>Math.hypot(p.x-r.x,p.z-r.z)-Math.hypot(q.x-r.x,q.z-r.z))[0];if(!u)return;u.job={kind:'explorar',r:r.i};r.batedor=true;log('Um aqueu sai para explorar.','o');}
  else if(a==='ocupar'){if(ocupar(r,S.jog))for(const g of GREGOS)if(g!==S.jog&&adjDe(r.i,g)){amizade(g,-4);}}
  else if(a==='mover')ordemExercito(r.i);
+ else if(a==='comprar'){const d=F[f],p=precoTerra(r),k=d.falta;if(jg[k]<p||d.rel<0||r.camp)return;jg[k]-=p;d[k]+=p;r.dono=S.jog;r.explorado=true;amizade(f,-3);
+  SOM.tocar('caixa',{vol:.55,dur:2});setTimeout(()=>SOM.tocar('acampamento',{vol:.3,dur:2.5}),500);
+  log(HER[d.heroi].n+' vende '+r.nome+' por '+p+' de '+NOMES[k]+'.','g');banner(r.nome+' é sua');recolor();}
  else if(a==='construir'){const t=b.dataset.t,s=r.slot[+b.dataset.s];if(!pode(ED[t].custo)||s.b)return;pagar(ED[t].custo);construir(r,s,t,false);SOM.tocar('martelo',{x:s.x,z:s.z,vol:.7});}
  else if(a==='treinar'){if(treinar(S.jog))SOM.tocar('escudo',{vol:.45});}
  else if(a==='verrei'){S.rei=f;S.sel=-1;recolor();}
@@ -892,9 +982,9 @@ function declararGuerra(f,porVoce){
  const c=F[f];c.estado='guerra';c.acordo=false;c.rel=Math.min(c.rel-50,-50);
  if(porVoce){for(const g of GREGOS)if(g!==f&&g!==S.jog)amizade(g,-10);log('Você declara guerra a '+c.n+'. Os outros reis não gostam de gregos contra gregos.','t');}
  else log(HER[c.heroi].n+' declara guerra a você!','t');
- banner(c.n+' em guerra com '+J().n);recolor();SOM.tocar('tambores-guerra',{vol:.55,dur:5});
+ banner(c.n+' em guerra com '+J().n);recolor();SOM.tocar('corneta',{vol:.6,dur:5});
 }
-function ordemExercito(ri){SOM.tocar('comando',{vol:.45,dur:2,int:1});SOM.tocar('marcha',{vol:.28,dur:3,int:2});
+function ordemExercito(ri){SOM.tocar('escudo',{vol:.4,int:1});SOM.tocar('marcha',{vol:.4,dur:3.5,int:2});
  if(ri===ILION){banner('As muralhas não caem pela força');return;}
  if(!REG[ri].explorado){banner('Explore essa terra antes');return;}
  posicionarExercito(S.jog,ri,false);log('O exército marcha para '+REG[ri].nome+'.','g');
@@ -1090,7 +1180,7 @@ function carregador(de,para,res){
 
 function passo(u,dt){
  const f=u.fig;
- if(u.morto){u.tm+=dt;f.body.rotation.x=-Math.min(1,u.tm/.5)*Math.PI/2*.95;f.body.position.y=Math.min(1,u.tm/.5)*.18;if(u.tm>4)f.root.position.y-=dt*.25;if(u.tm>7){scene.remove(f.root);U.splice(U.indexOf(u),1);}return;}
+ if(u.morto){u.tm+=dt;const qk=Math.min(1,u.tm/.5);f.body.rotation.x=-qk*Math.PI/2*.95;f.body.rotation.z=qk*(u.lado||0);f.body.position.y=Math.min(1,u.tm/.5)*.18;if(u.tm>4)f.root.position.y-=dt*.25;if(u.tm>7){scene.remove(f.root);U.splice(U.indexOf(u),1);}return;}
  u.cd-=dt;
  let alvo=null;
  if(soldado(u))alvo=inimigo(u,u.f!=='t'?7.5:(u.raid?8:7.5));
@@ -1117,7 +1207,7 @@ function passo(u,dt){
   else if(mover(u,TX-11,TZ,dt)||Math.hypot(u.x-TX+11,u.z-TZ)<3){morrerSem(u);return;}
  }else if(Math.hypot(u.x-u.posto.x,u.z-u.posto.z)>.5)mover(u,u.posto.x,u.posto.z,dt);else u.mov=false;
  // Golpe de lança: recua, estoca, volta. O dano entra no meio.
- if(u.atkT>=0){u.atkT+=dt/.55;if(!u.hit&&u.atkT>.5){u.hit=true;const a=u.alvo;if(a&&!a.morto&&Math.hypot(a.x-u.x,a.z-u.z)<2.4)SOM.tocar(u.f==='t'?(rnd()<.5?'espada':'escudo'):(rnd()<.55?'lanca':'espada'),{x:u.x,z:u.z,vol:.32,int:.07});ferir(a,u.atk*(meu(u)&&S.atena>0?1.5:1)*(meu(u)&&S.ordem>0?1.25:1)*(u.tipo==='aquiles'&&meu(u)&&S.furia>0?3:1)*(u.f==='fti'?1.3:1)*(.8+rnd()*.4));}if(u.atkT>=1){u.atkT=-1;u.cd=(.45+rnd()*.5)*(meu(u)&&S.ordem>0?.6:1);}}
+ if(u.atkT>=0){u.atkT+=dt/.55;if(!u.hit&&u.atkT>.5){u.hit=true;const a=u.alvo;if(a&&!a.morto&&Math.hypot(a.x-u.x,a.z-u.z)<2.4)SOM.tocar(u.f==='t'?(rnd()<.5?'espada':'escudo'):(rnd()<.55?'lanca':'espada'),{x:u.x,z:u.z,vol:.32,int:.07});VIDA.golpe(a.x,a.z,soldado(u));{const dx=a.x-u.x,dz=a.z-u.z,d=Math.hypot(dx,dz)||1;a.x+=dx/d*.22;a.z+=dz/d*.22;a.flash=.18;}ferir(a,u.atk*(meu(u)&&S.atena>0?1.5:1)*(meu(u)&&S.ordem>0?1.25:1)*(u.tipo==='aquiles'&&meu(u)&&S.furia>0?3:1)*(u.f==='fti'?1.3:1)*(.8+rnd()*.4));}if(u.atkT>=1){u.atkT=-1;u.cd=(.45+rnd()*.5)*(meu(u)&&S.ordem>0?.6:1);}}
 }
 // Sai do mapa sem animação de morte (treino, entrega, volta para Troia).
 function morrerSem(u){u.morto=true;scene.remove(u.fig.root);U.splice(U.indexOf(u),1);}
@@ -1134,9 +1224,10 @@ function animar(u,dt){
  if(u.atkT>=0){const a=u.atkT;ar=a<.4?lerp(-.6,-.15,a/.4):a<.6?lerp(-.15,-1.55,(a-.4)/.2):lerp(-1.55,-.6,(a-.6)/.4);phi=Math.PI/2;lean=a>.4&&a<.75?.18:0;}
  f.armR.rotation.x=ar;if(soldado(u))f.hand.rotation.x=phi-ar;else f.hand.rotation.x=-ar*.2+(u.noPosto?1:0);
  if(u.carga){f.armL.rotation.x=-2.9;}
- f.body.rotation.x=lean;
+ f.body.rotation.x=lean;f.body.position.z=u.atkT>=0&&u.atkT>.4&&u.atkT<.8?.28*Math.sin((u.atkT-.4)/.4*Math.PI):0;
+ if(soldado(u)&&!moving&&u.atkT<0&&u.alvo&&!u.alvo.morto)f.armL.rotation.x=-1.05;else if(soldado(u)&&!u.carga)f.armL.rotation.x=-.6;
  const y=chao(u.x,u.z);f.root.position.set(u.x,y,u.z);f.root.rotation.y=u.face;
- if(u.flash>0){u.flash-=dt;f.body.position.y+=.06;}
+ if(u.flash>0){u.flash-=dt;f.body.position.y+=.06;f.body.rotation.x-=.25;}
 }
 
 // ---------- Herói do jogador: retrato e poder
@@ -1151,7 +1242,7 @@ function montarHeroi(){
 BAR.addEventListener('click',e=>{const d=e.target.closest('.heroi');if(!d)return;const h=d.dataset.h,u=vivos(x=>x.tipo===h)[0];
  if(e.target.closest('.rosto')){if(u){cam.tx=u.x;cam.tz=u.z;cam.td=Math.min(cam.td,40);}return;}
  if(e.target.closest('.poder'))poder(h);});
-function poder(h){SOM.tocar({odisseu:'revelar',ajax:'escudo',aquiles:'espada',menelau:'lanca',chefe:'comando'}[h]||'comando',{vol:.6,dur:3});
+function poder(h){SOM.tocar({odisseu:'revelar',ajax:'escudo',aquiles:'espada',menelau:'lanca',chefe:'escudo'}[h]||'escudo',{vol:.6,dur:3});
  const u=vivos(x=>x.tipo===h)[0];if(!u||S.cd[h]>0||!S.jogando||S.cena)return;
  if(h==='chefe'){S.ordem=10;banner('Agamêmnon: avante!');}
  else if(h==='ajax'){S.escudo=10;banner('Ájax ergue o escudo de sete couros');}
@@ -1170,8 +1261,8 @@ function hudHerois(){
 // ---------- Cenas pintadas: chegam com a exploração, a conquista e o calendário; pausam o tempo e pedem uma escolha.
 const NH=()=>HER[J().heroi].n;
 const CENAS=[
- {quando:'explorar',r:RI('Baía de Besica'),art:'identidade/cena-naufragos',olho:'Baía de Besica',t:'Náufragos na areia',txt:()=>'Uma nau se partiu na tempestade. Doze homens agarram os destroços, e a carga boia entre eles: tábuas, ânforas, cordas.',ops:[
-  {n:'Recolher os homens',d:'+3 aqueus, −20 de comida',f:()=>{J().comida=Math.max(0,J().comida-20);const rb=REG[RI('Baía de Besica')];for(let k=0;k<3;k++)unidade('aqueu',rb.x+rnd()*2,rb.z+rnd()*2,{f:S.jog});return'Os náufragos se juntam ao seu povo.';}},
+ {quando:'explorar',r:RI('Cabo Sigeu'),art:'identidade/cena-naufragos',olho:'Cabo Sigeu',t:'Náufragos na areia',txt:()=>'Uma nau se partiu na tempestade. Doze homens agarram os destroços, e a carga boia entre eles: tábuas, ânforas, cordas.',ops:[
+  {n:'Recolher os homens',d:'+3 aqueus, −20 de comida',f:()=>{J().comida=Math.max(0,J().comida-20);const rb=REG[RI('Cabo Sigeu')];for(let k=0;k<3;k++)unidade('aqueu',rb.x+rnd()*2,rb.z+rnd()*2,{f:S.jog});return'Os náufragos se juntam ao seu povo.';}},
   {n:'Salvar a carga',d:'+40 de madeira',f:()=>{J().madeira+=40;return'As tábuas da nau partida viram lenha e estacas.';}}]},
  {quando:'explorar',r:RI('Bosque dos Freixos'),art:'identidade/cena-pegadas',olho:'Bosque dos Freixos',t:'Pegadas frescas',txt:()=>'O batedor se agacha sobre a lama. "Sandálias troianas, de hoje cedo. Foram para o sul, para as colinas."',ops:[
   {n:'Seguir as pegadas',d:'revela o Bosque de Cila e a Calicolone',f:()=>{for(const n of['Bosque de Cila','Calicolone'])REG[RI(n)].explorado=true;recolor();return'As pegadas levam às colinas do sul.';}},
@@ -1242,7 +1333,9 @@ const SOM=(()=>{
   ambiente();return ctx;}
  function carregar(n){if(buf[n]||carregando[n])return;carregando[n]=1;fetch(BASE+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>ctx.decodeAudioData(a)).then(b=>{buf[n]=b;}).catch(()=>{});}
  // Volume pela distância até o centro da tela (e um pouco pelo zoom).
- function perto(x,z){if(x===undefined)return 1;const d=Math.hypot(x-cam.x,z-cam.z),alc=22+cam.d*.9;return Math.max(0,1-d/alc)**1.4;}
+ const _p=new THREE.Vector3();
+ function perto(x,z){if(x===undefined)return 1;_p.set(x,Math.max(0,altura(x,z)),z).project(camera);const m=Math.max(Math.abs(_p.x),Math.abs(_p.y));if(_p.z>1||m>1.05)return 0;
+  return (1-.45*m*m)*Math.max(.35,Math.min(1,46/cam.d));}
  function tocar(n,o={}){try{tocar0(n,o);}catch(e){}}
  function tocar0(n,o){if(!ctx||!ligado)return;const g0=(o.vol??.6)*perto(o.x,o.z);if(g0<.03)return;
   const agora=ctx.currentTime;if(ultimo[n]&&agora-ultimo[n]<(o.int??.15))return;ultimo[n]=agora;
@@ -1279,6 +1372,58 @@ const SOM=(()=>{
 })();
 SOM.botao();
 
+// ---------- Vida no mapa: rebanhos que pastam e andam, cavalos de Troia, gaivotas na costa, fumaça das fogueiras, poeira e faíscas no combate.
+const VIDA=(()=>{
+ // Partículas: sprites com textura macia, num grupo só.
+ const texMacia=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'#fff');g.addColorStop(.5,'#ffffff88');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+ const PART=[],LIVRES=[];
+ function particula(tipo,x,y,z){
+  let p=LIVRES.pop();if(!p){p={s:new THREE.Sprite(new THREE.SpriteMaterial({map:texMacia,transparent:true,depthWrite:false}))};scene.add(p.s);}
+  p.tipo=tipo;p.t=0;p.s.visible=true;p.s.position.set(x,y,z);const m=p.s.material;
+  if(tipo==='fumaca'){m.color.setHex(0x8c8a86);p.vida=4+Math.random()*2;p.v=[(Math.random()-.5)*.25+.25,.9+Math.random()*.3,(Math.random()-.5)*.25];p.t0=.5;p.t1=2.6;p.op=.42;}
+  else if(tipo==='poeira'){m.color.setHex(0xb59a72);p.vida=.9;p.v=[(Math.random()-.5)*1.6,.6+Math.random()*.5,(Math.random()-.5)*1.6];p.t0=.3;p.t1=1.2;p.op=.55;}
+  else{m.color.setHex(0xffd27a);p.vida=.35;p.v=[(Math.random()-.5)*7,2+Math.random()*3,(Math.random()-.5)*7];p.t0=.12;p.t1=.05;p.op=1;}
+  m.opacity=p.op;PART.push(p);}
+ function golpe(x,z,metal){const y=chao(x,z);for(let i=0;i<3;i++)particula('poeira',x+(Math.random()-.5)*.6,y+.15,z+(Math.random()-.5)*.6);if(metal)for(let i=0;i<5;i++)particula('faisca',x,y+1.3,z);}
+ // Animais: geometria unida com cor nos vértices.
+ const pernas=(cor,x0,z0,h)=>[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>[Gb.cyl,cor,a*x0,h/2,b*z0,0,0,0,.08,h,.08]);
+ const GEO={
+  ovelha:mesclar([[Gb.sph,0xe9e2d2,0,.55,0,0,0,0,.62,.48,.85],[Gb.sph,0x2a2420,0,.62,.47,0,0,0,.22,.26,.3],...pernas(0x2a2420,.17,.25,.36)]),
+  cabra:mesclar([[Gb.sph,0x8a6a48,0,.55,0,0,0,0,.42,.42,.78],[Gb.sph,0x6b5038,0,.8,.42,0,0,0,.2,.24,.3],[Gb.cone,0xd8ccb0,-.06,1.0,.38,-.5,0,0,.04,.2,.04],[Gb.cone,0xd8ccb0,.06,1.0,.38,-.5,0,0,.04,.2,.04],...pernas(0x5a4030,.13,.24,.4)]),
+  cavalo:mesclar([[Gb.sph,0x6e4a2e,0,1.05,0,0,0,0,.6,.62,1.45],[Gb.box,0x6e4a2e,0,1.45,.62,-.7,0,0,.26,.7,.3],[Gb.box,0x5e3e26,0,1.75,.92,-.2,0,0,.22,.24,.52],[Gb.box,0x2a1c12,0,1.62,.48,-.7,0,0,.08,.6,.2],[Gb.cyl,0x2a1c12,0,1,-.75,.6,0,0,.06,.6,.06],...pernas(0x4a3020,.2,.5,.85)])
+ };
+ const BICHOS=[];
+ function rebanho(tipo,cx,cz,n,raio){for(let i=0;i<n;i++){const a=Math.random()*6.3,d=Math.random()*raio,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(altura(x,z)<.4)continue;
+  const m=new THREE.Mesh(GEO[tipo],MATV);m.castShadow=true;m.scale.setScalar(tipo==='cavalo'?.9:1);scene.add(m);
+  BICHOS.push({m,tipo,x,z,cx,cz,raio,face:Math.random()*6.3,alvo:null,pausa:Math.random()*5,ph:Math.random()*6,vel:tipo==='cavalo'?1.1:.45});}}
+ for(const R of REG){if(R.camp||R.i===ILION)continue;const t=R.tipo,h=hash(R.x,R.z);
+  if(t==='planicie'||t==='santuario')rebanho(R.dono==='t'||R.x>20?'cavalo':'ovelha',R.x+4,R.z+3,R.x>20?4:6,4.5);
+  else if(t==='colina'||t==='montanha')rebanho('cabra',R.x-3,R.z+2,4,4);
+  else if(t==='rio'&&h<.5)rebanho('ovelha',R.x+3,R.z-3,4,3.5);}
+ // Gaivotas: duas asas finas que batem enquanto circulam sobre a costa.
+ const asa=new THREE.BufferGeometry();asa.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,-.55,.12,-.12,0,0,-.25, 0,0,0,.55,.12,-.12,0,0,-.25],3));asa.computeVertexNormals();
+ const AVES=[],mAve=new THREE.MeshBasicMaterial({color:0xf2f2ee,side:THREE.DoubleSide});
+ for(let i=0;i<16;i++){const c=REG[i%5],g=new THREE.Mesh(asa.clone(),mAve);scene.add(g);AVES.push({g,cx:c.x+(Math.random()-.5)*20,cz:c.z-6+(Math.random()-.5)*10,r:5+Math.random()*7,a:Math.random()*6.3,h:7+Math.random()*5,v:(.25+Math.random()*.2)*(Math.random()<.5?-1:1),ph:Math.random()*6});}
+ let tFumo=0;
+ function quadro(dt,raw,now){
+  // fumaça das fogueiras e altares que estão na tela
+  tFumo-=raw;if(tFumo<=0){tFumo=.22;for(const f of FOGOS){const p=f.getWorldPosition(_vf);if(Math.abs(p.x-cam.x)<cam.d*1.2&&Math.abs(p.z-cam.z)<cam.d*1.2)particula('fumaca',p.x,p.y+.5,p.z);}}
+  for(let i=PART.length-1;i>=0;i--){const p=PART[i];p.t+=raw;const k=p.t/p.vida;if(k>=1){p.s.visible=false;PART.splice(i,1);LIVRES.push(p);continue;}
+   if(p.tipo==='faisca')p.v[1]-=raw*14;p.s.position.x+=p.v[0]*raw;p.s.position.y+=p.v[1]*raw;p.s.position.z+=p.v[2]*raw;
+   p.s.scale.setScalar(lerp(p.t0,p.t1,k));p.s.material.opacity=p.op*(1-k)*(p.tipo==='fumaca'?Math.min(1,k*5):1);}
+  // bichos: andam até um ponto, pastam, andam de novo
+  for(const b of BICHOS){if(dt>0){
+    if(b.pausa>0){b.pausa-=dt;}else{if(!b.alvo){const a=Math.random()*6.3,d=Math.random()*b.raio;b.alvo=[b.cx+Math.cos(a)*d,b.cz+Math.sin(a)*d];if(altura(b.alvo[0],b.alvo[1])<.4)b.alvo=null;}
+     if(b.alvo){const dx=b.alvo[0]-b.x,dz=b.alvo[1]-b.z,d=Math.hypot(dx,dz);if(d<.3){b.alvo=null;b.pausa=2+Math.random()*6;}else{b.face=angLerp(b.face,Math.atan2(dx,dz),Math.min(1,dt*3));b.x+=dx/d*b.vel*dt;b.z+=dz/d*b.vel*dt;b.ph+=dt*b.vel*8;}}}}
+   const anda=b.alvo&&b.pausa<=0;b.m.position.set(b.x,chao(b.x,b.z)+(anda?Math.abs(Math.sin(b.ph))*.05:0),b.z);b.m.rotation.y=b.face;b.m.rotation.x=anda?0:.12;
+   const r=regiaoEm(b.x,b.z);b.m.visible=r<0||REG[r].explorado;}
+  for(const a of AVES){a.a+=a.v*raw;a.ph+=raw*9;const x=a.cx+Math.cos(a.a)*a.r,z=a.cz+Math.sin(a.a)*a.r;a.g.position.set(x,a.h+Math.sin(a.ph*.2)*.4,z);a.g.rotation.y=-a.a+(a.v>0?0:Math.PI);
+   const p=a.g.geometry.attributes.position,f=Math.sin(a.ph)*.35;p.setY(1,.12+f);p.setY(4,.12+f);p.needsUpdate=true;}
+ }
+ const _vf=new THREE.Vector3();
+ return{quadro,golpe,particula};
+})();
+
 // ---------- Laço
 let last=performance.now(),hudT=0;
 const tmpV=new THREE.Vector3();
@@ -1305,7 +1450,7 @@ function frame(now){
  const chv=inverno()&&!reduced;chuva.material.opacity=lerp(chuva.material.opacity,chv?.5:0,kl);chuva.visible=chuva.material.opacity>.02;
  if(chuva.visible){chuva.position.set(cam.x,0,cam.z);const p=chuva.geometry.attributes.position;for(let i=0;i<p.count;i+=2){let y=p.getY(i)-raw*28;if(y<0)y+=40;p.setY(i,y);p.setY(i+1,y-.9);}p.needsUpdate=true;}
  for(const b of BANDEIRAS)b.rotation.y=Math.sin(now/600+b.position.x)*.25;
- SOM.quadro(now);
+ SOM.quadro(now);VIDA.quadro(dt,raw,now);
  for(const f of FOGOS)f.scale.set(1,.8+Math.sin(now/90)*.2+Math.sin(now/37)*.1,1);
  renderer.render(scene,camera);
  // Rótulos.
@@ -1331,7 +1476,7 @@ function hud(){
   const tro=r.explorado?vivos(u=>u.casa===r.i).length:0;
   if(r.ocupar>=0&&(r.explorado||r.ocupante===S.jog)){t.className='o';t.textContent=(r.ocupante===S.jog?'ocupando ':F[r.ocupante].n+' ocupa ')+(r.ocupar*100|0)+'%';t.hidden=false;}
   else if(r.dono==='t'&&r.explorado&&r.i!==ILION){t.className='t';t.textContent='⚔ '+tro;t.hidden=false;}
-  else if(r.dono===S.jog){t.className='g';t.style.background=hexc(S.jog)+'dd';t.textContent=r.ed.length?r.ed.map(b=>b.t==='rei'?'Rei':ED[b.t].n.split(' ')[0]).join(' · '):'sua';t.hidden=false;}
+  else if(r.dono===S.jog){t.className='g';t.style.background=hexc(S.jog)+'dd';if(r.ed.length)t.innerHTML=r.ed.map(b=>ICO[ICO_ED[b.t]]).join('');else t.textContent='sua';t.hidden=false;}
   else if(r.dono&&r.dono!=='t'&&r.explorado){t.className='g';t.style.background=hexc(r.dono)+'dd';t.textContent=F[r.dono].n+(F[r.dono].estado==='guerra'?' ⚔':'');t.hidden=false;}
   else if(r.explorado&&PRODUZ[r.tipo]&&!r.dono){t.className='f';t.textContent=PRODUZ[r.tipo];t.hidden=false;}
   else t.hidden=true;});

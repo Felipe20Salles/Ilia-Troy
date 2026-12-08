@@ -224,8 +224,18 @@ terrMat.onBeforeCompile=sh=>{
 };
 const terrain=new THREE.Mesh(terrGeo,terrMat);terrain.receiveShadow=true;scene.add(terrain);
 const S={jog:null,rei:null,ano:1,est:0,tEst:0,vel:1,fim:false,atena:0,sel:-1,hover:-1,jogando:false,volta:{},cd:{},ordem:0,escudo:0,furia:0,peste:0,cena:null,vistas:{}};
+// Poderes e visão do mapa são de cada jogador. S.atena, r.explorado etc. valem sempre para S.jog; para(f,fn) olha pelo lado de outro.
+const PODER0={atena:0,ordem:0,escudo:0,furia:0,peste:0};S.pod={};
+const pod=f=>S.pod[f]||(S.pod[f]=Object.assign({},PODER0));
+for(const k in PODER0){delete S[k];Object.defineProperty(S,k,{get:()=>pod(S.jog)[k],set:v=>{pod(S.jog)[k]=v;}});}
+for(const r of REG){r.expl={};r.bate={};for(const[n,o]of[['explorado','expl'],['batedor','bate']]){delete r[n];Object.defineProperty(r,n,{get:()=>!!r[o][S.jog],set:v=>{r[o][S.jog]=v;}});}}
+// Duelo: EU é quem está nesta tela, HUM são os jogadores de verdade, NET é 'a' (anfitrião), 'c' (convidado) ou vazio.
+let DUELO=null,NET='',EU=null,HUM=[],DEST=null,recSujo=false;const EVENTOS=[];
+const humano=f=>HUM.includes(f);
+function para(f,fn){if(f===S.jog)return fn();const v=[S.jog,S.sel,S.rei,DEST,[...SELE]];S.jog=f;DEST=f===EU?null:f;SELE.clear();try{return fn();}finally{S.jog=v[0];S.sel=v[1];S.rei=v[2];DEST=v[3];SELE.clear();for(const u of v[4])SELE.add(u);}}
+const cada=fn=>{for(const f of HUM)para(f,fn);};
 const SEL_C=[1,.86,.45],LINE=[.97,.92,.78];
-function recolor(){
+function recolor(){if(DEST){recSujo=true;return;}
  const col=terrGeo.attributes.color.array;
  for(let i=0;i<NV;i++){
   let c0=BASE[i*3],c1=BASE[i*3+1],c2=BASE[i*3+2];const r=RID[i];
@@ -728,7 +738,7 @@ for(const R of REG){if(!R.camp)continue;const fc=F[R.camp].cor,cx=R.x,cz=R.z,RA=
 }
 
 // ---------- Unidades
-const U=[];
+const U=[],SELE=new Set();
 const STATS={aqueu:{hp:3,atk:0,vel:2.8},hoplita:{hp:6,atk:1,vel:3.3},chefe:{hp:16,atk:2.2,vel:3.5},ajax:{hp:22,atk:1.8,vel:3.3},aquiles:{hp:14,atk:3,vel:4},odisseu:{hp:12,atk:1.6,vel:3.6},menelau:{hp:15,atk:2,vel:3.5},troiano:{hp:5,atk:1,vel:3.1},heitor:{hp:16,atk:2,vel:3.3}};
 // Defesa: parte do golpe que a armadura segura. A vida desconta isso, então a resistência total de cada um é o hp da tabela.
 const DEF={hoplita:.15,troiano:.1,chefe:.2,ajax:.35,aquiles:.2,odisseu:.15,menelau:.2,heitor:.25};
@@ -748,8 +758,10 @@ const vivos=(f)=>U.filter(u=>!u.morto&&f(u));
 const exercito=f=>vivos(u=>u.f===f&&soldado(u));
 const meu=u=>u.f===S.jog;
 // Quem luta com quem: Troia contra todos; entre gregos, só quando você está em guerra com aquele rei.
+// No duelo há trégua entre os dois no primeiro ano, para ninguém perder antes de se armar.
+const tregua=()=>!!DUELO&&S.ano<2;
 function hostis(a,b){
- if(a===b)return false;if(a==='t'||b==='t')return true;
+ if(a===b)return false;if(a==='t'||b==='t')return true;if(DUELO)return !tregua();
  if(a===S.jog)return F[b].estado==='guerra';if(b===S.jog)return F[a].estado==='guerra';
  return false;
 }
@@ -773,7 +785,7 @@ function desvio(u,tx,tz){
 function mover(u,tx,tz,dt,vel){
  const d=Math.hypot(tx-u.x,tz-u.z);
  if(d<.25){u.mov=false;u.vx=u.vz=0;return true;}
- const vm=(vel||u.vel)*(meu(u)&&S.ordem>0?1.6:1),livre=u.fura>0,[ax,az]=livre?[tx,tz]:desvio(u,tx,tz),ex=ax-u.x,ez=az-u.z,e=Math.hypot(ex,ez)||1;
+ const vm=(vel||u.vel)*(pod(u.f).ordem>0?1.6:1),livre=u.fura>0,[ax,az]=livre?[tx,tz]:desvio(u,tx,tz),ex=ax-u.x,ez=az-u.z,e=Math.hypot(ex,ez)||1;
  // Arranca e freia aos poucos.
  const v=Math.min(vm,.6+d*2.4),k=1-Math.exp(-dt*5);u.vx=lerp(u.vx||0,ex/e*v,k);u.vz=lerp(u.vz||0,ez/e*v,k);
  if(livre)u.fura-=dt;else emVolta(u.x,u.z,(o,r)=>{const R=r+.35,ox=u.x-o.x,oz=u.z-o.z,dd=Math.hypot(ox,oz)||.01;if(dd>R+.5||Math.hypot(tx-o.x,tz-o.z)<R+.1)return;
@@ -798,8 +810,8 @@ function inimigo(u,raio){
  u.foco=best;return best;
 }
 // Ataque e defesa já com tudo o que vale agora: deuses, poderes, povo e postura. É o mesmo número que aparece na tela.
-function ataque(u){return u.atk*(meu(u)&&S.atena>0?1.5:1)*(meu(u)&&S.ordem>0?1.25:1)*(u.tipo==='aquiles'&&meu(u)&&S.furia>0?3:1)*(u.f==='fti'?1.3:1)*(u.defende?.7:1);}
-function defesa(e){let p=1-(e.def||0);if(e.defende)p*=.7;if(e.casa===PORTAO)p*=1-apoioPortao();if(meu(e)&&S.escudo>0)p*=.5;if(e.f==='sal'){const r=regiaoEm(e.x,e.z);if(r>=0&&REG[r].dono==='sal')p*=.75;}return 1-p;}
+function ataque(u){return u.atk*(pod(u.f).atena>0?1.5:1)*(pod(u.f).ordem>0?1.25:1)*(u.tipo==='aquiles'&&pod(u.f).furia>0?3:1)*(u.f==='fti'?1.3:1)*(u.defende?.7:1);}
+function defesa(e){let p=1-(e.def||0);if(e.defende)p*=.7;if(e.casa===PORTAO)p*=1-apoioPortao();if(pod(e.f).escudo>0)p*=.5;if(e.f==='sal'){const r=regiaoEm(e.x,e.z);if(r>=0&&REG[r].dono==='sal')p*=.75;}return 1-p;}
 // Quem está parado em terra do próprio povo, sem luta há alguns segundos, se recupera.
 function descansa(u){if(u.mov||u.emLuta||(u.semLuta||0)<5)return false;const r=regiaoEm(u.x,u.z);return r>=0&&REG[r].dono===u.f;}
 function ferir(e,v){
@@ -809,10 +821,10 @@ function ferir(e,v){
 }
 function morrer(e){SOM.tocar('tropa-cai',{x:e.x,z:e.z,vol:.3,int:.45,dur:1.4});
  e.morto=true;e.tm=0;e.mov=false;e.lado=(Math.random()-.5)*.8;VIDA.golpe(e.x,e.z,false);
- if(e.job&&e.job.b)e.job.b.trab=null;if(e.job&&e.job.kind==='explorar')REG[e.job.r].batedor=false;
- if(HER[e.tipo]){S.volta[e.tipo]=20;if(e.f===S.jog||F[e.f].estado!=='guerra')log(HER[e.tipo].n+' caiu ferido. Os escudeiros o levam às naus.',e.f===S.jog?'t':'');}
- if(e.tipo==='heitor')log('Heitor recua para dentro das muralhas, ferido.','g');
- if(e.f===S.jog&&!HER[e.tipo]){const v=vivos(u=>u.f===S.jog&&!HER[u.tipo]).length;if(v===0)fim(false,'Não sobrou nenhum homem seu de pé na Tróade.');}
+ if(e.job&&e.job.b)e.job.b.trab=null;if(e.job&&e.job.kind==='explorar')REG[e.job.r].bate[e.f]=false;
+ if(HER[e.tipo]){S.volta[e.tipo]=20;cada(()=>{if(e.f===S.jog||DUELO||F[e.f].estado!=='guerra')log(HER[e.tipo].n+' caiu ferido. Os escudeiros o levam às naus.',e.f===S.jog?'t':DUELO?'g':'');});}
+ if(e.tipo==='heitor')cada(()=>log('Heitor recua para dentro das muralhas, ferido.','g'));
+ if(humano(e.f)&&!HER[e.tipo]){const v=vivos(u=>u.f===e.f&&!HER[u.tipo]).length;if(v===0){if(DUELO)vencer(outroDe(e.f),'homens');else fim(false,'Não sobrou nenhum homem seu de pé na Tróade.');}}
 }
 
 // ---------- Construções: custos e produção
@@ -906,7 +918,7 @@ const pode=(c,f)=>Object.entries(c||{}).every(([k,v])=>F[f||S.jog][k]>=v);
 const pagar=(c,f)=>{for(const k in c)F[f||S.jog][k]-=c[k];};
 const txtCusto=c=>Object.entries(c||{}).map(([k,v])=>'<span class="cu">'+ICO[k]+v+'</span>').join(' ');
 const donos=f=>REG.filter(r=>r.dono===(f||S.jog));
-const custoOcupar=f=>20+10*(donos(f).length-1);
+const custoOcupar=f=>Math.round((20+10*(donos(f).length-1))*(DUELO&&f==='ita'?.6:1));// no duelo não há comércio: a vantagem de Ítaca é ocupar barato
 // Divisa: a terra toca uma terra sua. Para quem está aliado com você, as terras de um contam como passagem para o outro.
 const adjDe=(ri,f)=>{f=f||S.jog;const al=f===S.jog?(d=>d&&d!=='t'&&d!==S.jog&&F[d].estado==='alianca'):(d=>d===S.jog&&F[f].estado==='alianca');return[...ADJ[ri]].some(a=>REG[a].dono===f||al(REG[a].dono));};
 // Terras livres que você pode ocupar agora.
@@ -939,7 +951,7 @@ function formar(ex,cx,cz,dir,ri,ja){ex.sort((a,b)=>heroi(b)-heroi(a));const so=e
 
 // ---------- Estado inicial: cada povo com a tenda do rei, o herói, aqueus e hoplitas.
 function iniciar(){
- S.jog=S.jog||'ita';
+ S.jog=S.jog||'ita';EU=S.jog;HUM=DUELO?GREGOS.slice():[S.jog];
  for(const f of GREGOS){
   const c=F[f],r=REG[c.camp];
   Object.assign(c,{comida:60,madeira:40,bronze:15+(f==='mic'?40:0),gloria:0,rate:{},cresc:0,fome:0,exReg:c.camp,rel:REL0[S.jog][f]||0,estado:'paz',acordo:false,recolhido:0,aiT:rnd()*3,carT:4+rnd()*4});
@@ -951,8 +963,7 @@ function iniciar(){
   posicionarExercito(f,c.camp,true);
   r.explorado=true;
  }
- for(const a of ADJ[F[S.jog].camp])REG[a].explorado=true;
- REG[ILION].explorado=true;
+ cada(()=>{for(const f of GREGOS)REG[F[f].camp].explorado=true;for(const a of ADJ[F[S.jog].camp])REG[a].explorado=true;REG[ILION].explorado=true;});
  for(const r of REG){if(!r.tro)continue;
   const n=Math.ceil(r.tro*1.5)+(r.heitor?1:0);for(let k=0;k<n;k++){const a=k*2.4,d=k?1.6*Math.sqrt(k):0,x=r.x+Math.cos(a)*d,z=r.z+Math.sin(a)*d;
    const u=unidade(r.heitor&&k===0?'heitor':'troiano',x,z,{casa:r.i});u.posto={x,z};if(r.i===PORTAO&&u.tipo==='troiano'){vida(u,6);u.atk=1.2;}}}
@@ -963,35 +974,37 @@ function iniciar(){
 // ---------- Interface
 const LBL=REG.map(r=>{const d=document.createElement('div');d.className='lbl';d.innerHTML='<b></b><i></i>';$('#labels').append(d);return d;});
 const armyTag=document.createElement('div');armyTag.className='army';$('#labels').append(armyTag);
-function log(t,c,o){o=o||{};const d=document.createElement('div');d.className='ev '+(c||'');const ic=o.ico||icoEvento(t,c);
+function log(t,c,o){o=o||{};if(DEST){EVENTOS.push(['l',t,c||'',o.r,o.ico]);return;}const d=document.createElement('div');d.className='ev '+(c||'');const ic=o.ico||icoEvento(t,c);
  d.innerHTML='<span class="evi">'+(ICO[ic]||ICO.explorar)+'</span><span class="evt">'+t+'</span>';
  let lugar=o.r!==undefined?REG[o.r]:null;if(!lugar){const m=REG.find(r=>r.explorado&&t.includes(r.nome));if(m)lugar=m;}
  if(lugar){d.classList.add('ir');d.title='Ir até '+lugar.nome;d.addEventListener('click',()=>{cam.tx=lugar.x;cam.tz=lugar.z+4;});}
  const L=$('#log');L.prepend(d);while(L.children.length>6)L.lastChild.remove();
  setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),1000);},14000);}
-let banT=0;function banner(t){const b=$('#banner');b.textContent=t;b.classList.add('on');banT=3.2;}
+let banT=0;function banner(t){if(DEST){EVENTOS.push(['b',t]);return;}const b=$('#banner');b.textContent=t;b.classList.add('on');banT=3.2;}
 const J=()=>F[S.jog];
 function objetivo(){
  const p=$('#goal-p');if(!S.jog){p.textContent='';return;}
  const c=J(),g=donos().length,ex=exercito(S.jog).length,camp=REG[c.camp].nome;
  let t;
- if(S.fim)t='Fim da demonstração.';
+ if(S.fim)t=DUELO?'O duelo acabou.':'Fim da demonstração.';
  else if(!REG[c.camp].ed.some(b=>b.t==='pesca'))t='1. Clique em '+camp+' e construa uma Pescaria (comida).';
  else if(!REG.some(r=>r.dono===S.jog&&r.ed.some(b=>b.t==='lenha')))t='2. No seu acampamento, construa Lenhadores: é deles que vem a madeira.';
- else if(g<2)t='3. Ocupe uma terra vizinha antes que os outros reis a peguem. Terras cinzentas: mande um aqueu explorar.';
- else if(!GREGOS.some(f=>f!==S.jog&&F[f].acordo))t='4. Clique num rei na lista à esquerda. Você tem muito de '+NOMES[c.fartura]+' e pouco de '+NOMES[c.falta]+': troque e faça um acordo de comércio.';
- else if(!temQuartel())t='5. Construa um Quartel e treine hoplitas com bronze.';
+ else if(g<2)t='3. Ocupe uma terra vizinha antes que '+(DUELO?'o rival a pegue':'os outros reis a peguem')+'. Terras cinzentas: mande um aqueu explorar.';
+ else if(!DUELO&&!GREGOS.some(f=>f!==S.jog&&F[f].acordo))t='4. Clique num rei na lista à esquerda. Você tem muito de '+NOMES[c.fartura]+' e pouco de '+NOMES[c.falta]+': troque e faça um acordo de comércio.';
+ else if(!temQuartel())t=(DUELO?'4':'5')+'. Construa um Quartel e treine hoplitas com bronze.';
  else t='Enfraqueça Troia e tome as Portas Ceias. As '+terrasTroia()+' terras dela dão +'+Math.round(apoioPortao()*100)+'% de defesa ao portão. Guarde as suas: Troia toma as que ficarem sem defesa.';
+ if(DUELO&&temQuartel()&&!S.fim)t=(tregua()?'Arme-se: a trégua acaba no ano 2. ':'')+'Vença '+F[DUELO.ele].n+': tome o acampamento de '+HER[F[DUELO.ele].heroi].n+' ou as Portas Ceias. No fim do ano 10, vence quem tiver mais glória (você '+Math.floor(c.gloria)+', rival '+Math.floor(F[DUELO.ele].gloria)+').';
  const pd=REG.find(r=>r.dono===S.jog&&r.toma);if(pd&&!S.fim)t='Defenda '+pd.nome+'! Ponha o mouse sobre ela e aperte E para mandar tropas.';
- if(!S.fim&&g>=1&&!livresPerto().length&&REG.some(r=>!r.dono&&r.i!==ILION))t='Você está cercado: não há terra livre na sua divisa. Saídas: faça aliança com um rei vizinho (as terras dele viram passagem para você), tome terras de Troia com o exército, ou explore além das terras dos outros.';
+ if(!S.fim&&!DUELO&&g>=1&&!livresPerto().length&&REG.some(r=>!r.dono&&r.i!==ILION))t='Você está cercado: não há terra livre na sua divisa. Saídas: faça aliança com um rei vizinho (as terras dele viram passagem para você), tome terras de Troia com o exército, ou explore além das terras dos outros.';
  p.textContent=t+' Ano '+S.ano+' de 10.';
 }
 let painelSujo=true,painelHTML='';
 const relTxt=v=>v<=-50?'Hostil':v<-15?'Frio':v<25?'Neutro':v<60?'Amigo':'Leal';
-const estTxt=c=>c.estado==='guerra'?'Em guerra':c.estado==='alianca'?'Aliado':c.acordo?'Comércio':'Paz';
+const estTxt=c=>DUELO?(tregua()?'Trégua até o ano 2':'Em guerra'):c.estado==='guerra'?'Em guerra':c.estado==='alianca'?'Aliado':c.acordo?'Comércio':'Paz';
 function painelRei(f){
  const c=F[f],h=f==='t'?{n:'Príamo'}:HER[c.heroi],jg=J(),h2=[];
  h2.push('<div class="rei-top">'+(h.av?'<img src="assets/identidade/avatar-'+h.av+'.webp" alt="">':'<span class="sem"></span>')+'<div><h2>'+h.n+'</h2><div class="kind">'+(f==='t'?'Rei de Troia':'Rei de '+c.n)+'</div></div></div>');
+ if(DUELO&&f!=='t'){h2.push('<p>'+c.desc+'</p><div class="state">É o seu rival neste duelo. '+(tregua()?'No primeiro ano há trégua entre vocês. Depois, tome':'Tome')+' o acampamento de '+HER[c.heroi].n+' com três guerreiros ou mais, sem defensor por perto, e você vence.</div><p class="small">Glória: '+Math.floor(c.gloria)+'. Terras: '+donos(f).length+'.</p>');return h2.join('');}
  if(f==='t'){h2.push('<p>Príamo não manda arautos. Troia está em guerra com todos os gregos e manda colunas para tomar as terras na divisa dela.</p><div class="state">Terras: '+terrasTroia()+'. Cada uma ajuda a sustentar as Portas Ceias: hoje, +'+Math.round(apoioPortao()*100)+'% de defesa.</div>');return h2.join('');}
  h2.push('<p>'+c.desc+'</p>');
  h2.push('<div class="state"><div class="relbar"><i style="width:'+((c.rel+100)/2)+'%;background:'+(c.rel<-15?'#e8584a':c.rel<25?'#c9b27a':'#7fd07a')+'"></i></div>'+relTxt(c.rel)+' com você ('+Math.round(c.rel)+') · '+estTxt(c)+(c.recolhido>0?' · <b>recolhido às tendas</b>':'')+'</div>');
@@ -1011,7 +1024,7 @@ function painelRei(f){
  h2.push('<div class="acts">'+ac.join('')+'</div>');
  return h2.join('');
 }
-function painel(){
+function painel(){if(DEST)return;
  const el=$('#panel');let html;
  if(!S.rei&&!REG[S.sel]){el.hidden=true;painelHTML='';return;}el.hidden=false;
  if(S.rei){html=painelRei(S.rei);}
@@ -1036,7 +1049,7 @@ function painel(){
   h.push('<div class="state" style="border-left:4px solid #'+dono.cor.toString(16).padStart(6,'0')+'">Terra de '+dono.n+' · '+estTxt(dono)+'.'+(r.ed.length?' '+r.ed.map(b=>ED[b.t].n).join(', ')+'.':'')+'</div>');
   if(!r.camp&&dono.estado!=='guerra'){const p=precoTerra(r),k=dono.falta,ok=J()[k]>=p,aceita=dono.rel>=0,viz=adjDe(r.i);
    h.push('<div class="acts"><button data-a="comprar" data-f="'+r.dono+'" '+(ok&&aceita&&viz?'':'disabled')+'>Comprar esta terra<small>'+(!viz?'só terras na sua divisa':!aceita?HER[dono.heroi].n+' não vende a quem não é amigo':p+' de '+NOMES[k]+' · é do que '+dono.n+' precisa')+'</small></button></div>');}
-  h.push('<div class="acts"><button class="sec" data-a="verrei" data-f="'+r.dono+'">Falar com '+HER[dono.heroi].n+'</button>'+(dono.estado==='guerra'&&!r.camp?'<button data-a="mover">Atacar<small>fique lá sem guardas dele para tomar</small></button>':'')+'</div>');
+  h.push('<div class="acts">'+(DUELO?'':'<button class="sec" data-a="verrei" data-f="'+r.dono+'">Falar com '+HER[dono.heroi].n+'</button>')+(dono.estado==='guerra'&&!tregua()&&(!r.camp||DUELO)?'<button data-a="mover">Atacar<small>fique lá sem guardas dele para tomar</small></button>':'')+'</div>');
  }else if(r.dono!==S.jog){
   if(r.ocupar>=0)h.push('<div class="state">'+(r.ocupante===S.jog?'Ocupando…':F[r.ocupante].n+' está ocupando…')+' <div class="prog"><i style="width:'+(r.ocupar*100|0)+'%"></i></div></div>');
   else{const c=custoOcupar(),ok=adjDe(r.i);h.push('<div class="state">Terra livre.</div><div class="acts"><button data-a="ocupar" '+(ok&&J().comida>=c?'':'disabled')+'>Ocupar<small>'+(ok?c+' de comida':'precisa fazer divisa com uma terra sua ou de um aliado')+'</small></button>'+'</div>');}
@@ -1065,7 +1078,10 @@ function ocupar(r,f){const c=custoOcupar(f);if(F[f].comida<c||r.ocupar>=0||r.don
 function precoTerra(r){const d=F[r.dono],n=REG.filter(q=>q.dono===r.dono).length;return Math.round((70+r.ed.length*35)*(n<=3?1.6:1)*(d.rel>=40?.85:1)/5)*5;}
 function amizade(f,v){const c=F[f];c.rel=clamp(c.rel+v,-100,100);painelSujo=true;}
 $('#panel').addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b||b.disabled)return;const r=REG[S.sel],a=b.dataset.a,f=b.dataset.f,c=f&&F[f],jg=J();SOM.tocar('clique');
+ const b=e.target.closest('button');if(!b||b.disabled)return;SOM.tocar('clique');acaoPainel(b.dataset,REG[S.sel]);
+});
+function acaoPainel(d0,r){const a=d0.a,f=d0.f,c=f&&F[f],jg=J();
+ if(NET==='c'&&['explorar','ocupar','construir','treinar'].includes(a)){mandar({c:'pn',a,r:r.i,t:d0.t,s:+d0.s});return;}
  if(a==='fechar'){fecharPainel();return;}
  if(a==='explorar'){const u=ociosos().sort((p,q)=>Math.hypot(p.x-r.x,p.z-r.z)-Math.hypot(q.x-r.x,q.z-r.z))[0];if(!u)return;u.job={kind:'explorar',r:r.i};r.batedor=true;log('Um aqueu sai para explorar.','o');}
  else if(a==='ocupar'){if(ocupar(r,S.jog))for(const g of GREGOS)if(g!==S.jog&&adjDe(r.i,g)){amizade(g,-4);}}
@@ -1074,7 +1090,7 @@ $('#panel').addEventListener('click',e=>{
  else if(a==='comprar'){const d=F[f],p=precoTerra(r),k=d.falta;if(jg[k]<p||d.rel<0||r.camp)return;jg[k]-=p;d[k]+=p;r.dono=S.jog;r.explorado=true;amizade(f,-3);
   SOM.tocar('caixa',{vol:.55,dur:2});setTimeout(()=>SOM.tocar('acampamento',{vol:.3,dur:2.5}),500);
   log(HER[d.heroi].n+' vende '+r.nome+' por '+p+' de '+NOMES[k]+'.','g');banner(r.nome+' é sua');recolor();}
- else if(a==='construir'){const t=b.dataset.t,s=r.slot[+b.dataset.s];if(!pode(ED[t].custo)||s.b)return;pagar(ED[t].custo);construir(r,s,t,false);}
+ else if(a==='construir'){const t=d0.t,s=r.slot[+d0.s];if(!pode(ED[t].custo)||s.b)return;pagar(ED[t].custo);construir(r,s,t,false);}
  else if(a==='treinar'){if(treinar(S.jog))SOM.tocar('escudo',{vol:.45});}
  else if(a==='verrei'){S.rei=f;S.sel=-1;recolor();}
  else if(a==='presente'){if(jg[c.falta]<20)return;SOM.tocar('caixa',{vol:.5,dur:2});jg[c.falta]-=20;c[c.falta]+=20;amizade(f,S.jog==='mic'?18:12);log(HER[c.heroi].n+' recebe o presente com gosto.','g');}
@@ -1085,7 +1101,7 @@ $('#panel').addEventListener('click',e=>{
  else if(a==='guerra'){const conf=S.confGuerra&&S.confGuerra.f===f&&performance.now()-S.confGuerra.t<5000;if(!conf){S.confGuerra={f,t:performance.now()};painelSujo=true;painel();setTimeout(()=>{painelSujo=true;painel();},5100);return;}S.confGuerra=null;declararGuerra(f,true);}
  else if(a==='paz'){if(jg.bronze<30)return;SOM.tocar('favor',{vol:.5,dur:3});jg.bronze-=30;c.bronze+=30;if(c.rel>=-75){c.estado='paz';c.rel=Math.max(c.rel,-20);log(HER[c.heroi].n+' aceita a paz.','g');banner('Paz com '+c.n);posicionarExercito(f,c.camp,false);}else{amizade(f,10);log(HER[c.heroi].n+' fica com o bronze e recusa a paz.','t');}}
  painelSujo=true;painel();hudReis();
-});
+}
 function declararGuerra(f,porVoce){
  const c=F[f];c.estado='guerra';c.acordo=false;c.rel=Math.min(c.rel-50,-50);
  if(porVoce){for(const g of GREGOS)if(g!==f&&g!==S.jog)amizade(g,-10);log('Você declara guerra a '+c.n+'. Os outros reis não gostam de gregos contra gregos.','t');}
@@ -1095,13 +1111,15 @@ function declararGuerra(f,porVoce){
 function ordemExercito(ri){
  if(ri===ILION){banner('As muralhas não caem pela força');return;}
  if(!REG[ri].explorado){banner('Explore essa terra antes');return;}
+ if(NET==='c'){mandar({c:'ex',r:ri});return;}
  for(const u of exercito(S.jog)){u.solto=u.defende=u.marcha=false;u.mira=null;}
  posicionarExercito(S.jog,ri,false);SOM.passos();log('O exército marcha para '+REG[ri].nome+'.','g');aliadosJuntos(ri);
 }
 document.querySelectorAll('#speed button').forEach(b=>b.addEventListener('click',()=>velocidade(+b.dataset.v)));
-function velocidade(v){S.vel=v;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',+x.dataset.v===v));}
+function velocidade(v){if(DUELO)v=1;S.vel=v;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',+x.dataset.v===v));}
 $('#som').addEventListener('click',()=>SOM.alternar());
-$('#atena').addEventListener('click',()=>{const jg=J();if(jg.gloria<40||S.atena>0)return;jg.gloria-=40;S.atena=DUR;SOM.tocar('deus-atena',{vol:.6});banner('Atena luta ao seu lado');log('Bênção de Atena: seu exército fere 50% mais por uma estação.','o');});
+$('#atena').addEventListener('click',()=>pedirAtena());
+function pedirAtena(){if(NET==='c'){mandar({c:'at'});return;}const jg=J();if(jg.gloria<40||S.atena>0)return;jg.gloria-=40;S.atena=DUR;SOM.tocar('deus-atena',{vol:.6});banner('Atena luta ao seu lado');log('Bênção de Atena: seu exército fere 50% mais por uma estação.','o');}
 
 // Lista dos reis à esquerda.
 const REIS=$('#reis');
@@ -1110,16 +1128,17 @@ function montarReis(){
   return '<button type="button" class="rei" data-f="'+f+'" style="--c:#'+c.cor.toString(16).padStart(6,'0')+'">'+(h.av?'<img src="assets/identidade/avatar-'+h.av+'.webp" alt="">':'<span class="sem"></span>')+'<span class="nm"><b>'+c.n+'</b><small>'+h.n+'</small></span><span class="st"></span></button>';}).join('');
 }
 REIS.addEventListener('click',e=>{const b=e.target.closest('.rei');if(!b)return;S.rei=b.dataset.f;S.sel=-1;largarTropa();recolor();painelSujo=true;painel();});
-function hudReis(){
+function hudReis(){if(DEST)return;
  for(const b of REIS.querySelectorAll('.rei')){const f=b.dataset.f,c=F[f],st=b.querySelector('.st');
   b.classList.toggle('on',S.rei===f);
   if(f==='t'){st.textContent='Em guerra · '+terrasTroia()+' terras';st.className='st guerra';continue;}
+  if(DUELO){const n=donos(f).length;st.textContent=estTxt(c)+(tregua()?'':' · '+n+(n===1?' terra':' terras'));st.className='st '+(tregua()?'':'guerra');continue;}
   st.textContent=estTxt(c)+' · '+relTxt(c.rel);st.className='st '+(c.estado==='guerra'?'guerra':c.estado==='alianca'?'alianca':c.rel<-15?'frio':c.rel>=25?'amigo':'');}
 }
 
 // ---------- Controle das tropas: escolher guerreiros, dar ordens, ver vida, ataque e defesa.
 // Os números na tela são dez vezes os internos, para não mostrar casas decimais.
-const SELE=new Set();let INSP=null,caixaSel=null,alvoMouse=null;
+let INSP=null,caixaSel=null,alvoMouse=null;
 const N10=v=>Math.max(1,Math.round(v*10)),nomeU=u=>HER[u.tipo]?HER[u.tipo].n:u.tipo==='heitor'?'Heitor':u.tipo==='troiano'?'Troiano':u.nome||'Hoplita';
 const sele=()=>{for(const u of SELE)if(u.morto)SELE.delete(u);return[...SELE];};
 const TELA=document.createElement('canvas');TELA.id='barras';$('#labels').before(TELA);const tcx=TELA.getContext('2d');
@@ -1134,17 +1153,18 @@ function largarTropa(){SELE.clear();INSP=null;hudTropa();}
 // Marca no chão onde a ordem foi dada.
 const anelG=new THREE.RingGeometry(.62,.74,32).rotateX(-Math.PI/2),ANEIS=[],MARCAS=[];
 function anel(i){if(!ANEIS[i]){const m=new THREE.Mesh(anelG,new THREE.MeshBasicMaterial({color:0xf0d9a0,transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));m.renderOrder=2;scene.add(m);ANEIS[i]=m;}return ANEIS[i];}
-function marcar(x,z,cor){MARCAS.push({x,z,cor,t:0});}
+function marcar(x,z,cor){if(DEST)return;MARCAS.push({x,z,cor,t:0});}
 function aliadosJuntos(ri){if(REG[ri].dono==='t')for(const f of GREGOS)if(F[f].estado==='alianca'&&!F[f].recolhido&&exercito(f).length){posicionarExercito(f,ri,false);log(F[f].n+' marcha junto.','g');}}
 function ordemPonto(x,z){const l=sele();if(!l.length)return;const ri=regiaoEm(x,z);
  if(ri<0)return;if(ri===ILION){banner('As muralhas não caem pela força');return;}if(!REG[ri].explorado){banner('Explore essa terra antes');return;}
+ if(NET==='c'){mandar({c:'pt',x:+x.toFixed(2),z:+z.toFixed(2),u:l.map(u=>u.id)});marcar(x,z,0xf0d9a0);return;}
  let mx=0,mz=0;for(const u of l){mx+=u.x/l.length;mz+=u.z/l.length;u.solto=true;u.mira=null;u.marcha=true;u.foco=null;}
  const d=Math.hypot(x-mx,z-mz);formar(l,x,z,d>1.5?Math.atan2(x-mx,z-mz):l[0].face,ri);SOM.passos();marcar(x,z,0xf0d9a0);
  if(l.length===exercito(S.jog).length)aliadosJuntos(ri);}
-function ordemAlvo(e){const l=sele();if(!l.length)return;for(const u of l){u.solto=true;u.mira=e;u.marcha=false;u.defende=false;u.ritmo=0;}SOM.passos();marcar(e.x,e.z,0xd9604a);hudTropa();}
+function ordemAlvo(e){const l=sele();if(!l.length)return;if(NET==='c'){mandar({c:'al',e:e.id,u:l.map(u=>u.id)});marcar(e.x,e.z,0xd9604a);return;}for(const u of l){u.solto=true;u.mira=e;u.marcha=false;u.defende=false;u.ritmo=0;}SOM.passos();marcar(e.x,e.z,0xd9604a);hudTropa();}
 function comandoTropa(c){
  if(c==='todos'){escolherTropa(exercito(S.jog));return;}
- const l=sele();if(!l.length)return;
+ const l=sele();if(!l.length)return;if(NET==='c'){mandar({c:'cm',q:c,u:l.map(u=>u.id)});return;}
  if(c==='livre')for(const u of l){u.defende=false;u.marcha=false;}
  else if(c==='defender')for(const u of l){u.defende=true;u.mira=null;u.marcha=false;u.solto=true;u.posto={x:u.x,z:u.z,dir:u.face};}
  else if(c==='recuar'){const r=REG[J().camp],pl=PALI.find(p=>p.x===r.x&&p.z===r.z),x=pl?lerp(r.x,pl.ix,.62):r.x,z=pl?lerp(r.z,pl.iz,.62):r.z;for(const u of l){u.solto=true;u.mira=null;u.defende=false;u.marcha=true;}formar(l,x,z,pl?Math.atan2(pl.gx-r.x,pl.gz-r.z):0,J().camp);SOM.passos();}
@@ -1153,7 +1173,7 @@ function comandoTropa(c){
 }
 // Números de dano, só nas lutas do jogador e com a câmera perto.
 const DANOS=[];
-function mostrarDano(e,v){if(cam.d>48||!e.fig.root.visible||!(meu(e)||e.foco&&meu(e.foco)||SELE.size&&[...SELE].some(u=>u.foco===e)))return;const j=DANOS.find(d=>d.e&&d.e===e&&d.t<.4);if(j){j.b+=v;j.v=N10(j.b);j.t=0;return;}DANOS.push({e,b:v,x:e.x,z:e.z,v:N10(v),meu:meu(e),t:0,o:(Math.random()-.5)*22});if(DANOS.length>30)DANOS.shift();}
+function mostrarDano(e,v,certo){if(cam.d>48||!e.fig.root.visible||!(certo||meu(e)||e.foco&&meu(e.foco)||SELE.size&&[...SELE].some(u=>u.foco===e)))return;const j=DANOS.find(d=>d.e&&d.e===e&&d.t<.4);if(j){j.b+=v;j.v=N10(j.b);j.t=0;return;}DANOS.push({e,b:v,x:e.x,z:e.z,v:N10(v),meu:meu(e),t:0,o:(Math.random()-.5)*22});if(DANOS.length>30)DANOS.shift();}
 function corVida(u){return meu(u)?'#8fb574':hostis(S.jog,u.f)?'#c2543f':'#9aa6ad';}
 function desenharTropa(raw){
  const dp=Math.min(2,devicePixelRatio||1),w=innerWidth*dp|0,h=innerHeight*dp|0;if(TELA.width!==w||TELA.height!==h){TELA.width=w;TELA.height=h;}
@@ -1182,7 +1202,7 @@ function fecharCaixa(junta){const c=caixaSel;caixaSel=null;if(!c)return;const x0
 const FICHAS=$('#tropas'),QUADRO=$('#quadro');let fichasK='',quadroH='';
 const fazendo=u=>u.atkT>=0||u.emLuta?'lutando':u.marcha&&u.mov?'a caminho':u.mov?'marchando':u.defende?'defendendo':u.hp<u.max-.01&&descansa(u)?'descansando, recupera vida':'de prontidão';
 function barraV(u){return '<span class="vd"><i style="width:'+(clamp(u.hp/u.max,0,1)*100).toFixed(0)+'%;background:'+corVida(u)+'"></i></span>';}
-function hudTropa(){
+function hudTropa(){if(DEST)return;
  if(!S.jog)return;const ex=exercito(S.jog).filter(u=>!heroi(u)),k=ex.map(u=>u.id).join();
  if(k!==fichasK){fichasK=k;FICHAS.innerHTML=ex.map(u=>'<button type="button" class="ficha" data-u="'+u.id+'">'+ICO.pop+'<span class="vd"><i></i></span></button>').join('')||'<small>Treine hoplitas no quartel para ter tropa.</small>';}
  ex.forEach((u,i)=>{const b=FICHAS.children[i],v=b.querySelector('i'),q=u.hp/u.max;v.style.width=clamp(q,0,1)*100+'%';v.style.background=q<.35?'#c2543f':q<.7?'#d0a24a':'#8fb574';b.classList.toggle('on',SELE.has(u));b.classList.toggle('luta',!!u.emLuta);b.title=nomeU(u)+': vida '+N10(u.hp)+' de '+N10(u.max)+', '+fazendo(u);});
@@ -1211,15 +1231,15 @@ const guarnicao=ri=>exercito(S.jog).filter(u=>!u.mira&&regiaoEm(u.posto.x,u.post
 function vaga(ri){const r=REG[ri],pl=PALI.find(p=>p.x===r.x&&p.z===r.z),cx=pl?lerp(r.x,pl.ix,.62):r.x+1.5,cz=pl?lerp(r.z,pl.iz,.62):r.z+1.5,oc=exercito(S.jog).map(u=>u.posto);
  for(let k=0;k<60;k++){const a=k*2.4,d=1.15*Math.sqrt(k),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;let ok=regiaoEm(x,z)===ri&&!oc.some(p=>Math.hypot(p.x-x,p.z-z)<1.5);if(ok)emVolta(x,z,(o,R)=>{if(Math.hypot(x-o.x,z-o.z)<R+.5)ok=false;});if(ok)return{x,z,dir:Math.atan2(TX-x,TZ-z)};}
  return{x:cx,z:cz,dir:Math.atan2(TX-cx,TZ-cz)};}
-function avisoTerra(ri,t){const r=REG[ri];DANOS.push({x:r.x,z:r.z,txt:t,t:-.2,o:0});}
+function avisoTerra(ri,t){if(DEST){EVENTOS.push(['a',ri,t]);return;}const r=REG[ri];DANOS.push({x:r.x,z:r.z,txt:t,t:-.2,o:0});}
 function podeIr(ri){if(ri===ILION){banner('As muralhas não caem pela força');return false;}if(!REG[ri].explorado){banner('Explore essa terra antes');return false;}return true;}
-function colocar(ri,n){if(!podeIr(ri))return;const r=REG[ri],ja=new Set(guarnicao(ri));
+function colocar(ri,n){if(!podeIr(ri))return;if(NET==='c'){mandar({c:'po',r:ri,n:n||1});return;}const r=REG[ri],ja=new Set(guarnicao(ri));
  // Vem primeiro quem está livre e perto; herói, feridos e quem guarda outra terra ficam por último.
  const custo=u=>Math.hypot(u.x-r.x,u.z-r.z)+(heroi(u)?400:0)+(u.emLuta||u.mira?120:0)+(u.solto?45:0)+(u.hp<u.max*.4?60:0);
  const l=exercito(S.jog).filter(u=>!ja.has(u)).sort((a,b)=>custo(a)-custo(b)).slice(0,n||1);if(!l.length){banner('Todo o exército já está aqui');return;}
  const junto=J().exReg===ri;for(const u of l){u.mira=null;u.defende=false;u.marcha=true;u.ritmo=0;u.solto=!junto;if(!junto)u.posto=vaga(ri);}
  if(junto)posicionarExercito(S.jog,ri,false);SOM.passos();avisoTerra(ri,'+'+l.length);painelSujo=true;hudTropa();}
-function retirar(ri,n){const casa=J().camp,g=guarnicao(ri).sort((a,b)=>heroi(a)-heroi(b)||a.hp/a.max-b.hp/b.max).slice(0,n||1);if(!g.length){banner('Nenhuma tropa sua aqui');return;}
+function retirar(ri,n){if(NET==='c'){mandar({c:'ti',r:ri,n:n||1});return;}const casa=J().camp,g=guarnicao(ri).sort((a,b)=>heroi(a)-heroi(b)||a.hp/a.max-b.hp/b.max).slice(0,n||1);if(!g.length){banner('Nenhuma tropa sua aqui');return;}
  const praCasa=J().exReg===ri;if(praCasa&&ri===casa){banner('Já estão no acampamento');return;}
  for(const u of g){u.mira=null;u.defende=false;u.marcha=true;u.ritmo=0;u.solto=praCasa;if(praCasa)u.posto=vaga(casa);}
  if(!praCasa)posicionarExercito(S.jog,J().exReg,false);SOM.passos();avisoTerra(ri,'−'+g.length);painelSujo=true;hudTropa();}
@@ -1290,9 +1310,11 @@ const chuva=(()=>{const n=900,p=new Float32Array(n*6);for(let k=0;k<n;k++){const
 
 // ---------- Regras por passo
 function novaEstacao(){
- S.est=(S.est+1)%4;SOM.tocar('cronica',{vol:.3});if(S.est===0){S.ano++;if(S.ano>10){fim(false,'O décimo ano passou e Troia ainda está de pé.');return;}}
- banner(ESTACOES[S.est]+', ano '+S.ano);
- if(S.est===3){log('Chega o inverno: as fazendas rendem metade e todos comem mais.','o');gatilho('inverno',-1);}
+ S.est=(S.est+1)%4;cada(()=>SOM.tocar('cronica',{vol:.3}));
+ if(S.est===0){S.ano++;if(S.ano>10){if(DUELO){S.ano=10;const[a,b]=GREGOS,d=Math.floor(F[a].gloria)-Math.floor(F[b].gloria);vencer(d>0?a:d<0?b:null,'gloria');}else fim(false,'O décimo ano passou e Troia ainda está de pé.');return;}}
+ cada(()=>banner(ESTACOES[S.est]+', ano '+S.ano));
+ if(DUELO&&S.ano===2&&S.est===0)cada(()=>{banner('A trégua acabou');log('A trégua acabou: '+J().n+' e '+F[outroDe(S.jog)].n+' estão em guerra.','t',{ico:'guerra'});SOM.tocar('corneta',{vol:.5,dur:4});});
+ if(S.est===3){cada(()=>log('Chega o inverno: as fazendas rendem metade e todos comem mais.','o'));gatilho('inverno',-1);}
  if(S.ano===1&&S.est===2)gatilho('briseida',-1);
  if(S.est===0)reforcosTroia();
  // Ano 1: um ataque, no inverno. Ano 2: dois. Depois, um por estação; do ano 6 em diante, duas colunas no verão e no inverno.
@@ -1324,18 +1346,18 @@ function campanha(){
  if(vivos(u=>u.f==='t').length+n>80)for(const r of REG)if(r.dono==='t'&&r.i!==PORTAO&&!r.toma)velhos.push(...vivos(u=>u.casa===r.i&&!u.emLuta).slice(2));
  velhos.sort((a,b)=>Math.hypot(a.x-alvo.x,a.z-alvo.z)-Math.hypot(b.x-alvo.x,b.z-alvo.z));const cheio=velhos.length>=n;
  for(let k=0;k<n;k++){if(cheio){velhos[k].casa=-1;velhos[k].raid=raid(k);continue;}const u=unidade('troiano',TX-13+rnd()*2,TZ-1+rnd()*3,{raid:raid(k)});u.vel=2.9;}
- const teu=alvo.dono===S.jog;if(teu||alvo.explorado)log(n+' troianos marcham para tomar '+alvo.nome+(teu?'.':', terra de '+F[alvo.dono].n+'.'),'t',{r:alvo.i});
- if(teu){banner('Troia marcha contra '+alvo.nome);SOM.tocar('troianos',{vol:.45,dur:3.5});setTimeout(()=>SOM.tocar('corneta',{vol:.35,dur:3}),700);}
+ cada(()=>{const teu=alvo.dono===S.jog;if(teu||alvo.explorado)log(n+' troianos marcham para tomar '+alvo.nome+(teu?'.':', terra de '+F[alvo.dono].n+'.'),'t',{r:alvo.i});
+ if(teu){banner('Troia marcha contra '+alvo.nome);SOM.tocar('troianos',{vol:.45,dur:3.5});const j=S.jog;setTimeout(()=>para(j,()=>SOM.tocar('corneta',{vol:.35,dur:3})),700);}});
 }
 function queimar(r){const ed=r.ed.filter(b=>b.t!=='rei');if(!ed.length)return'';const b=ed[(rnd()*ed.length)|0];scene.remove(b.g);r.ed.splice(r.ed.indexOf(b),1);b.slot.b=null;return' e queimam '+({tenda:'as tendas',lenha:'os lenhadores',altar:'o altar',quartel:'o quartel'}[b.t]||'a '+ED[b.t].n.toLowerCase());}
 function soltarTrabalho(r){for(const b of r.ed)if(b.trab){b.trab.job=null;b.trab.noPosto=false;b.trab=null;}}
 // Troia fica com a terra: parte da coluna vira guarda; se sobrar gente, o resto segue para a próxima.
 function troiaToma(r){
- const de=r.dono,teu=de===S.jog;soltarTrabalho(r);const fogo=queimar(r);r.dono='t';r.tro=r.tro||2;r.ocupar=-1;
- if(teu||r.explorado)log('Os troianos tomam '+r.nome+(teu?'':' de '+F[de].n)+fogo+'.',teu?'t':'',{r:r.i});if(teu){banner('Você perdeu '+r.nome);SOM.tocar('queda',{vol:.35,dur:4});}
+ const de=r.dono;soltarTrabalho(r);const fogo=queimar(r);r.dono='t';r.tro=r.tro||2;r.ocupar=-1;
+ cada(()=>{const teu=de===S.jog;if(teu||r.explorado)log('Os troianos tomam '+r.nome+(teu?'':' de '+F[de].n)+fogo+'.',teu?'t':'',{r:r.i});if(teu){banner('Você perdeu '+r.nome);SOM.tocar('queda',{vol:.35,dur:4});}});
  const g=coluna(r.i).sort((a,b)=>a.hp-b.hp),resto=g.length>=6&&g[0].raid.n<1?g.slice(3):[],prox=resto.length&&alvoTroia(r);
  g.forEach((u,k)=>{if(prox&&resto.includes(u)){u.raid={r:prox.i,fase:'ida',t:0,n:1,lug:k};return;}if(k>=4){u.raid.fase='volta';return;}const a=k*2.4,d=k?1.6*Math.sqrt(k):0;u.raid=null;u.casa=r.i;u.posto={x:r.x+Math.cos(a)*d,z:r.z+Math.sin(a)*d};});
- if(prox&&prox.dono===S.jog){log('A coluna troiana segue para '+prox.nome+'.','t',{r:prox.i});}
+ if(prox&&humano(prox.dono))para(prox.dono,()=>log('A coluna troiana segue para '+prox.nome+'.','t',{r:prox.i}));
 }
 // Um rei controlado pelo jogo: constrói, ocupa, treina e decide para onde vai o exército.
 function pensar(f){
@@ -1388,18 +1410,18 @@ function pensar(f){
 let capT=0;
 function regras(dt){
  S.tEst+=dt;if(S.tEst>=DUR){S.tEst-=DUR;novaEstacao();}
- for(const k of['atena','ordem','escudo','furia','peste'])if(S[k]>0)S[k]=Math.max(0,S[k]-dt);
+ for(const f in S.pod){const p=S.pod[f];for(const k in PODER0)if(p[k]>0)p[k]=Math.max(0,p[k]-dt);}
  for(const h in S.cd)if(S.cd[h]>0)S.cd[h]=Math.max(0,S.cd[h]-dt);
  // Produção e consumo de cada povo.
  for(const f of GREGOS){const c=F[f],rate={comida:.25,madeira:0,bronze:0,gloria:0};rate[c.fartura]+=.2;c.rate=rate;}
  for(const r of REG){const c=F[r.dono];if(!c||r.dono==='t')continue;for(const b of r.ed){if(!b.pronto||!ED[b.t].prod||!b.trab||!b.trab.noPosto)continue;for(const k in ED[b.t].prod)c.rate[k]+=ED[b.t].prod[k]*(b.t==='fazenda'&&inverno()?.5:1)*(b.t==='mina'&&r.veio?2:1)*(k===c.falta?.6:1);}}
  for(const f of GREGOS){const c=F[f],rate=c.rate;
-  rate.comida-=pop(f)*.08*(inverno()?1.5:1)*(f===S.jog&&S.peste>0?1.7:1);
+  rate.comida-=pop(f)*.08*(inverno()?1.5:1)*(pod(f).peste>0?1.7:1);
   for(const k in rate)c[k]+=rate[k]*dt;
-  if(c.comida<0){c.comida=0;c.fome+=dt;if(c.fome>8){c.fome=0;const v=vivos(u=>u.f===f&&u.tipo==='aqueu');if(v.length){morrer(v[0]);v[0].hp=0;if(f===S.jog){log('Um aqueu morreu de fome.','t');banner('Fome no acampamento');}}}}else c.fome=0;
+  if(c.comida<0){c.comida=0;c.fome+=dt;if(c.fome>8){c.fome=0;const v=vivos(u=>u.f===f&&u.tipo==='aqueu');if(v.length){morrer(v[0]);v[0].hp=0;if(humano(f))para(f,()=>{log('Um aqueu morreu de fome.','t');banner('Fome no acampamento');});}}}else c.fome=0;
   c.cresc+=dt;if(c.cresc>10){c.cresc=0;if(c.comida>=15&&pop(f)<cap(f))unidade('aqueu',c.rei.x+2,c.rei.z+2,{f});}
   if(c.recolhido>0){c.recolhido-=dt;if(c.recolhido<=0&&f!==S.jog)log(HER[c.heroi].n+' sai das tendas e volta à guerra.','g');}
-  if(f!==S.jog){
+  if(!humano(f)){
    c.aiT-=dt;if(c.aiT<=0){c.aiT=3+rnd();pensar(f);}
    c.rel+=(REL0[S.jog][f]-(S.jog==='mic'?15:0)-c.rel)*.0015*dt;
    if(c.estado!=='guerra'&&c.rel<=-60){declararGuerra(f,false);}
@@ -1407,41 +1429,42 @@ function regras(dt){
    if(c.acordo&&c.estado!=='guerra'){c.carT-=dt;if(c.carT<=0){c.carT=12;carregador(f,S.jog,c.fartura);carregador(S.jog,f,J().fartura);}}
   }
  }
- for(const h in S.volta)if(S.volta[h]>0){S.volta[h]-=dt;if(S.volta[h]<=0){const f=HER[h].f,c=F[f];unidade(h,c.rei.x+1.5,c.rei.z+1.5);posicionarExercito(f,c.exReg,false);if(f===S.jog)log(HER[h].n+' volta à luta.','g');}}
+ for(const h in S.volta)if(S.volta[h]>0){S.volta[h]-=dt;if(S.volta[h]<=0){const f=HER[h].f,c=F[f];unidade(h,c.rei.x+1.5,c.rei.z+1.5);posicionarExercito(f,c.exReg,false);if(humano(f))para(f,()=>log(HER[h].n+' volta à luta.','g'));}}
  // Obras.
- for(const r of REG)for(const b of r.ed)if(!b.pronto){b.prog=Math.min(1,b.prog+dt/6);b.g.scale.y=.05+.95*b.prog;if(b.prog>=1){b.pronto=true;if(r.dono===S.jog)log(ED[b.t].n+' '+(ED[b.t].pr||'pronta')+': '+r.nome+'.','g');painelSujo=true;}}
+ for(const r of REG)for(const b of r.ed)if(!b.pronto){b.prog=Math.min(1,b.prog+dt/6);b.g.scale.y=.05+.95*b.prog;if(b.prog>=1){b.pronto=true;if(humano(r.dono))para(r.dono,()=>log(ED[b.t].n+' '+(ED[b.t].pr||'pronta')+': '+r.nome+'.','g'));painelSujo=true;}}
  // Trabalhadores do mesmo povo.
  for(const r of REG)for(const b of r.ed)if(b.pronto&&ED[b.t].prod&&!b.trab&&r.dono&&r.dono!=='t'){const u=ociosos(r.dono).sort((p,q)=>Math.hypot(p.x-b.slot.x,p.z-b.slot.z)-Math.hypot(q.x-b.slot.x,q.z-b.slot.z))[0];if(!u)continue;u.job={kind:'trab',b};b.trab=u;u.noPosto=false;}
  // Ocupação.
- for(const r of REG)if(r.ocupar>=0){if(r.dono){r.ocupar=-1;continue;}r.ocupar+=dt/5;if(r.ocupar>=1){r.ocupar=-1;r.dono=r.ocupante;if(r.dono===S.jog){r.explorado=true;log(r.nome+' agora é sua.','g');SOM.tocar('acampamento',{vol:.3,dur:2.5});gatilho('ocupar',r.i);}recolor();painelSujo=true;}}
+ for(const r of REG)if(r.ocupar>=0){if(r.dono){r.ocupar=-1;continue;}r.ocupar+=dt/5;if(r.ocupar>=1){r.ocupar=-1;r.dono=r.ocupante;if(humano(r.dono))para(r.dono,()=>{r.explorado=true;log(r.nome+' agora é sua.','g');SOM.tocar('acampamento',{vol:.3,dur:2.5});gatilho('ocupar',r.i);});recolor();painelSujo=true;}}
  capT+=dt;if(capT>.5){capT=0;tomadas();}
 }
 // Tomar uma terra leva tempo e aparece no mapa, como a ocupação. Só avança sem defensor por perto; se o invasor sai, o dono se recupera.
-const TOMA_S={t:9,g:6,k:8};
+const TOMA_S={t:9,g:6,k:8,c:15};
 function tomadas(){
- for(const r of REG){if(!r.dono||r.camp||r.i===ILION){r.toma=null;continue;}
+ for(const r of REG){if(!r.dono||r.camp&&!DUELO||r.i===ILION){r.toma=null;continue;}
   const troia=r.dono==='t';
-  if(r.i===PORTAO&&troia&&S.ano<6&&!vivos(u=>u.casa===r.i).length&&!vivos(u=>meu(u)&&soldado(u)&&Math.hypot(u.x-r.x,u.z-r.z)<12).length){
+  if(r.i===PORTAO&&troia&&S.ano<6&&!vivos(u=>u.casa===r.i).length&&!vivos(u=>humano(u.f)&&soldado(u)&&Math.hypot(u.x-r.x,u.z-r.z)<12).length){
    for(let k=0;k<5;k++){const a=k*2.4,d=k?1.6*Math.sqrt(k):0,x=r.x+Math.cos(a)*d,z=r.z+Math.sin(a)*d,u=unidade('troiano',x,z,{casa:r.i});u.posto={x,z};vida(u,6);u.atk=1.2;}
-   if(!S.avisoPortao||S.tEst+S.ano*999-S.avisoPortao>40){S.avisoPortao=S.tEst+S.ano*999;log('Troia manda reforços às Portas Ceias.','t');}continue;}
+   if(!S.avisoPortao||S.tEst+S.ano*999-S.avisoPortao>40){S.avisoPortao=S.tEst+S.ano*999;cada(()=>log('Troia manda reforços às Portas Ceias.','t'));}continue;}
   const cnt={},perto=vivos(u=>soldado(u)&&Math.hypot(u.x-r.x,u.z-r.z)<(troia?12:10));
   for(const u of perto)if(hostis(u.f,r.dono)&&!(u.raid&&(u.raid.fase==='volta'||u.raid.r!==r.i))&&!(u.f==='t'&&u.casa>=0))cnt[u.f]=(cnt[u.f]||0)+1;
-  let f=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+  if(r.camp)delete cnt.t;// no duelo, só o rival toma um acampamento, com três guerreiros ou mais
+  let f=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];if(r.camp&&f&&cnt[f]<3)f=null;
   if(f&&!troia&&f!=='t'&&cnt[f]<2)f=null;
   const T=r.toma,defende=f&&(perto.some(u=>hostis(u.f,f)&&Math.hypot(u.x-r.x,u.z-r.z)<(u.f==='t'&&u.casa>=0&&u.casa!==r.i?6:12))||troia&&vivos(u=>u.casa===r.i).length);
   if(!f||defende){if(T){T.parado=!!f;if(!f){T.p-=.06;if(T.p<=0)r.toma=null;}}continue;}
-  if(!T){r.toma={f,p:0};if(r.dono===S.jog){log(F[f].n+' está tomando '+r.nome+'. Mande tropas para lá!','t',{r:r.i});SOM.tocar('corneta',{vol:.3,dur:2.5,int:6});}}
+  if(!T){r.toma={f,p:0};if(humano(r.dono))para(r.dono,()=>{log(F[f].n+' está tomando '+r.nome+'. Mande tropas para lá!','t',{r:r.i});if(r.camp)banner('Seu acampamento está caindo!');SOM.tocar('corneta',{vol:.3,dur:2.5,int:6});});}
   else if(T.f!==f){T.p-=.12;if(T.p<=0)r.toma={f,p:0};continue;}
-  r.toma.parado=false;r.toma.p+=.5/TOMA_S[f==='t'?'t':troia?'g':'k']*Math.min(1.5,.7+cnt[f]*.1);
+  r.toma.parado=false;r.toma.p+=.5/TOMA_S[r.camp?'c':f==='t'?'t':troia?'g':'k']*Math.min(1.5,.7+cnt[f]*.1);
   if(r.toma.p<1)continue;
-  r.toma=null;
+  r.toma=null;if(r.camp){vencer(f,'campo');return;}
   if(f==='t')troiaToma(r);
   else if(troia){const c=F[f],pri=!r.gloriaDada;r.gloriaDada=true;r.dono=f;const gl=pri?15:5;c.gloria+=gl;c.bronze+=pri?10:4;
-   if(f===S.jog){r.explorado=true;log(r.nome+' foi tomada: +'+gl+' de glória e '+(pri?10:4)+' de bronze saqueado.','g');SOM.tocar('feito',{vol:.55});banner(r.nome+' é sua');gatilho('tomar',r.i);}
-   else{log(c.n+' toma '+r.nome+' e fica com a glória.','o');if(r.explorado)banner(r.nome+' cai para '+c.n);}
-   for(const g of GREGOS)if(F[g].exReg===r.i&&g!==S.jog)posicionarExercito(g,F[g].camp,false);}
-  else{const de=r.dono;soltarTrabalho(r);r.dono=f;log(F[f].n+' toma '+r.nome+' de '+F[de].n+'.',de===S.jog?'t':'g');if(f===S.jog)r.explorado=true;}
-  recolor();painelSujo=true;if(r.i===PORTAO&&f!=='t')fim(true,f);
+   cada(()=>{if(f===S.jog){r.explorado=true;log(r.nome+' foi tomada: +'+gl+' de glória e '+(pri?10:4)+' de bronze saqueado.','g');SOM.tocar('feito',{vol:.55});banner(r.nome+' é sua');gatilho('tomar',r.i);}
+   else{log(c.n+' toma '+r.nome+' e fica com a glória.','o');if(r.explorado)banner(r.nome+' cai para '+c.n);}});
+   for(const g of GREGOS)if(F[g].exReg===r.i&&!humano(g))posicionarExercito(g,F[g].camp,false);}
+  else{const de=r.dono;soltarTrabalho(r);r.dono=f;cada(()=>{log(F[f].n+' toma '+r.nome+' de '+F[de].n+'.',de===S.jog?'t':'g');if(f===S.jog)r.explorado=true;});}
+  recolor();painelSujo=true;if(r.i===PORTAO&&f!=='t'){if(DUELO)vencer(f,'portao');else fim(true,f);}
  }
 }
 // Terra em disputa: a divisa pulsa na cor de quem está tomando (ou ocupando).
@@ -1482,9 +1505,9 @@ function passo(u,dt){
     if(u.job.para===S.jog)log('Chegam '+u.job.n+' de '+NOMES[u.job.res]+' de '+F[u.f].n+'.','g');
     morrerSem(u);return;}}
   else if(u.job&&u.job.kind==='trab'){const b=u.job.b;if(!b.g.parent||b.r.dono!==u.f){u.job=null;u.noPosto=false;if(b.trab===u)b.trab=null;}else if(mover(u,b.slot.x+1.3,b.slot.z+1.1,dt,2.8)||Math.hypot(u.x-b.slot.x-1.3,u.z-b.slot.z-1.1)<.9){u.mov=false;u.noPosto=true;girar(u,Math.atan2(b.slot.x-u.x,b.slot.z-u.z),dt,4);}else u.noPosto=false;}
-  else if(u.job&&u.job.kind==='explorar'){const r=REG[u.job.r];if(r.explorado){r.batedor=false;u.job={kind:'voltar'};}else if(mover(u,r.x,r.z,dt,4.2)||Math.hypot(r.x-u.x,r.z-u.z)<6){r.explorado=true;r.batedor=false;u.job={kind:'voltar'};log(r.nome+' explorada.','o');if(u.f===S.jog)SOM.tocar('descoberta',{vol:.5});recolor();painelSujo=true;gatilho('explorar',r.i);}}
+  else if(u.job&&u.job.kind==='explorar')para(u.f,()=>{const r=REG[u.job.r];if(r.explorado){r.batedor=false;u.job={kind:'voltar'};}else if(mover(u,r.x,r.z,dt,4.2)||Math.hypot(r.x-u.x,r.z-u.z)<6){r.explorado=true;r.batedor=false;u.job={kind:'voltar'};log(r.nome+' explorada.','o');SOM.tocar('descoberta',{vol:.5});recolor();painelSujo=true;gatilho('explorar',r.i);}});
   else if(u.job&&u.job.kind==='voltar'){if(mover(u,casa.x+2,casa.z+2,dt,4.2)||Math.hypot(casa.x-u.x,casa.z-u.z)<6)u.job=null;}
-  else if(u.job&&u.job.kind==='treinar'){const b=u.job.b;if(mover(u,b.slot.x,b.slot.z+1.4,dt)||Math.hypot(u.x-b.slot.x,u.z-b.slot.z-1.4)<1.2){u.mov=false;u.job.t+=dt;if(u.job.t>2.5){morrerSem(u);unidade('hoplita',u.x,u.z,{f:u.f});posicionarExercito(u.f,F[u.f].exReg,false);if(meu(u)){log('Um novo hoplita se junta ao exército.','g');painelSujo=true;}return;}}}
+  else if(u.job&&u.job.kind==='treinar'){const b=u.job.b;if(mover(u,b.slot.x,b.slot.z+1.4,dt)||Math.hypot(u.x-b.slot.x,u.z-b.slot.z-1.4)<1.2){u.mov=false;u.job.t+=dt;if(u.job.t>2.5){morrerSem(u);unidade('hoplita',u.x,u.z,{f:u.f});posicionarExercito(u.f,F[u.f].exReg,false);if(humano(u.f)){para(u.f,()=>log('Um novo hoplita se junta ao exército.','g'));painelSujo=true;}return;}}}
   else{u.vagar-=dt;if(!u.dest||u.vagar<0){u.vagar=3+rnd()*5;const a=rnd()*6.3,d=3.4+rnd()*4;let x=casa.x+Math.cos(a)*d,z=casa.z+Math.sin(a)*d;if(altura(x,z)<.3){x=casa.x*2-x;z=casa.z*2-z;}u.dest={x,z};u.vagar=4+rnd()*9;}if(mover(u,u.dest.x,u.dest.z,dt,1.4))u.mov=false;}
  }else if(u.raid){
   const R=u.raid,r=REG[R.r];
@@ -1495,7 +1518,7 @@ function passo(u,dt){
  }else{const d=Math.hypot(u.x-u.posto.x,u.z-u.posto.z);if(d>(u.indo?.3:.9)){u.indo=true;mover(u,u.posto.x,u.posto.z,dt,u.ritmo);}else{u.indo=false;u.mov=false;if(u.posto.dir!==undefined)girar(u,u.posto.dir,dt,2.5);}}
  if(!u.mov)u.vx=u.vz=0;
  // Golpe de lança: recua, estoca, volta. O dano entra no meio.
- if(u.atkT>=0){u.atkT+=dt/.55;if(!u.hit&&u.atkT>.5){u.hit=true;const a=u.alvo;if(a&&!a.morto&&Math.hypot(a.x-u.x,a.z-u.z)<(u.defende?2.8:2.6)){SOM.tocar(u.f==='t'?(rnd()<.5?'espada':'escudo'):(rnd()<.55?'lanca':'espada'),{x:u.x,z:u.z,vol:.32,int:.07});VIDA.golpe(a.x,a.z,soldado(u));{const dx=a.x-u.x,dz=a.z-u.z,d=Math.hypot(dx,dz)||1;const kb=a.defende?.6:1.9;a.kx=dx/d*kb;a.kz=dz/d*kb;a.flash=.18;a.levou=.4;}ferir(a,ataque(u)*(.8+rnd()*.4));}}if(u.atkT>=1){u.atkT=-1;u.cd=(.45+rnd()*.5)*(meu(u)&&S.ordem>0?.6:1);}}
+ if(u.atkT>=0){u.atkT+=dt/.55;if(!u.hit&&u.atkT>.5){u.hit=true;const a=u.alvo;if(a&&!a.morto&&Math.hypot(a.x-u.x,a.z-u.z)<(u.defende?2.8:2.6)){SOM.tocar(u.f==='t'?(rnd()<.5?'espada':'escudo'):(rnd()<.55?'lanca':'espada'),{x:u.x,z:u.z,vol:.32,int:.07});VIDA.golpe(a.x,a.z,soldado(u));{const dx=a.x-u.x,dz=a.z-u.z,d=Math.hypot(dx,dz)||1;const kb=a.defende?.6:1.9;a.kx=dx/d*kb;a.kz=dz/d*kb;a.flash=.18;a.levou=.4;}ferir(a,ataque(u)*(.8+rnd()*.4));}}if(u.atkT>=1){u.atkT=-1;u.cd=(.45+rnd()*.5)*(pod(u.f).ordem>0?.6:1);}}
 }
 // Sai do mapa sem animação de morte (treino, entrega, volta para Troia).
 function morrerSem(u){u.morto=true;scene.remove(u.fig.root);U.splice(U.indexOf(u),1);}
@@ -1550,7 +1573,7 @@ function montarHeroi(){
 BAR.addEventListener('click',e=>{const d=e.target.closest('.heroi');if(!d)return;const h=d.dataset.h,u=vivos(x=>x.tipo===h)[0];
  if(e.target.closest('.rosto')){if(u){const t=performance.now();if(t-(d._t||0)<350){cam.tx=u.x;cam.tz=u.z;cam.td=Math.min(cam.td,34);}d._t=t;escolherTropa([u],e.shiftKey);}return;}
  if(e.target.closest('.poder'))poder(h);});
-function poder(h){SOM.tocar({odisseu:'revelar',ajax:'escudo',aquiles:'espada',menelau:'lanca',chefe:'escudo'}[h]||'escudo',{vol:.6,dur:3});
+function poder(h){if(HER[h].f!==S.jog)return;if(NET==='c'){mandar({c:'pd'});return;}if(S.cd[h]>0)return;SOM.tocar({odisseu:'revelar',ajax:'escudo',aquiles:'espada',menelau:'lanca',chefe:'escudo'}[h]||'escudo',{vol:.6,dur:3});
  const u=vivos(x=>x.tipo===h)[0];if(!u||S.cd[h]>0||!S.jogando||S.cena)return;
  if(h==='chefe'){S.ordem=10;banner('Agamêmnon: avante!');}
  else if(h==='ajax'){S.escudo=10;banner('Ájax ergue o escudo de sete couros');}
@@ -1559,7 +1582,7 @@ function poder(h){SOM.tocar({odisseu:'revelar',ajax:'escudo',aquiles:'espada',me
  else if(h==='menelau'){exercito(S.jog).forEach(x=>x.hp=x.max);banner('Por Helena!');log('Menelau reanima o exército: todos curados.','g');}
  S.cd[h]=HER[h].cd;hudHerois();
 }
-function hudHerois(){
+function hudHerois(){if(DEST)return;
  for(const d of BAR.children){const h=d.dataset.h,u=vivos(x=>x.tipo===h)[0],b=d.querySelector('.poder'),sm=b.querySelector('small');
   d.classList.toggle('caido',!u);d.querySelector('.vida i').style.width=(u?u.hp/u.max*100:0)+'%';
   const ativo={chefe:S.ordem,ajax:S.escudo,aquiles:S.furia}[h]>0;d.classList.toggle('ativo',ativo);
@@ -1605,7 +1628,7 @@ const CENAS=[
 ];
 const fila=[];
 const val=v=>typeof v==='function'?v():v;
-function gatilho(q,ri){for(const c of CENAS)if(c.quando===q&&c.r===ri&&!S.vistas[c.t]){S.vistas[c.t]=1;fila.push(c);}if(!S.cena)abrirCena();}
+function gatilho(q,ri){if(DUELO)return;for(const c of CENAS)if(c.quando===q&&c.r===ri&&!S.vistas[c.t]){S.vistas[c.t]=1;fila.push(c);}if(!S.cena)abrirCena();}
 function abrirCena(){if(fila.length&&!S.cena)SOM.tocar('encontro',{vol:.5});
  const c=fila.shift();if(!c)return;S.cena=c;const el=$('#cena'),q=HER[J().heroi];
  el.querySelector('img.arte').src='assets/'+c.art+'.webp';
@@ -1644,7 +1667,7 @@ const SOM=(()=>{
  const _p=new THREE.Vector3();
  function perto(x,z){if(x===undefined)return 1;_p.set(x,Math.max(0,altura(x,z)),z).project(camera);const m=Math.max(Math.abs(_p.x),Math.abs(_p.y));if(_p.z>1||m>1.05)return 0;
   return (1-.45*m*m)*Math.max(.35,Math.min(1,46/cam.d));}
- function tocar(n,o={}){try{tocar0(n,o);}catch(e){}}
+ function tocar(n,o={}){if(DEST){if(o.x===undefined)EVENTOS.push(['s',n,o.vol??.6,o.dur,o.int??.15]);return;}try{tocar0(n,o);}catch(e){}}
  function tocar0(n,o){if(!ctx||!ligado)return;const g0=(o.vol??.6)*perto(o.x,o.z);if(g0<.03)return;
   const agora=ctx.currentTime;if(ultimo[n]&&agora-ultimo[n]<(o.int??.15))return;ultimo[n]=agora;
   if(SINT[n])return SINT[n](g0);const b=buf[n];if(!b)return;
@@ -1696,7 +1719,7 @@ const SOM=(()=>{
  // O navegador só libera áudio depois de um gesto do jogador.
  addEventListener('pointerdown',()=>abrir(),{once:true});addEventListener('keydown',()=>abrir(),{once:true});
  // Ordem de andar: só passos na terra, com o tinido de metal da gravação filtrado.
- const passos=()=>tocar('marcha',{vol:.5,dur:3.2,int:2.5,corte:700});
+ const passos=()=>DEST?DUELO&&EVENTOS.push(['p']):tocar('marcha',{vol:.5,dur:3.2,int:2.5,corte:700});
  return{tocar,passos,quadro,alternar,botao,abrir};
 })();
 SOM.botao();
@@ -1756,9 +1779,11 @@ const VIDA=(()=>{
 // ---------- Laço
 let last=performance.now(),hudT=0;
 const tmpV=new THREE.Vector3();
+const correndo=()=>S.jogando&&!S.cena&&!S.espera&&!(S.manual&&!DUELO);
+function simular(dt){regras(dt);for(const u of U.slice())passo(u,dt);separar(dt);}
 function frame(now){
  requestAnimationFrame(frame);
- const raw=Math.min(.05,(now-last)/1000);last=now;const dt=S.jogando&&!S.cena?raw*S.vel:0;
+ const passou=Math.max(0,(now-last)/1000),raw=Math.min(.05,passou);last=Math.max(last,now);const dt=correndo()?raw*S.vel:0;if(recSujo){recSujo=false;recolor();}
  // Câmera.
  const pan=cam.d*.9*raw;if(keys.has('w')||keys.has('arrowup'))cam.tz-=pan;if(keys.has('s')||keys.has('arrowdown'))cam.tz+=pan;if(keys.has('a')||keys.has('arrowleft'))cam.tx-=pan;if(keys.has('d')||keys.has('arrowright'))cam.tx+=pan;
  cam.tx=clamp(cam.tx,-104,98);cam.tz=clamp(cam.tz,-72,76);
@@ -1767,7 +1792,7 @@ function frame(now){
  sun.position.set(cam.x-40,85,cam.z+30);sun.target.position.set(cam.x,0,cam.z);const sc=clamp(cam.d*1.15,40,110);Object.assign(sun.shadow.camera,{left:-sc,right:sc,top:sc*.8,bottom:-sc*.8});sun.shadow.camera.updateProjectionMatrix();
  scene.fog.near=cam.d*1.25;scene.fog.far=cam.d*3.4;
  // Regras e gente.
- if(dt>0){regras(dt);for(const u of U.slice())passo(u,dt);separar(dt);}
+ if(dt>0){if(NET==='c')quadroConvidado(dt);else if(NET==='a'){for(let r=Math.min(.3,passou);r>.001&&correndo();r-=.05)simular(Math.min(.05,r));}else simular(dt);}
  quadroN++;for(const u of U)animar(u,dt);
  for(const gd of GUARDAS){gd.ph+=raw;if(gd.fig.mix){gd.fig.mix.update(raw);gd.fig.root.rotation.y=-Math.PI/2+Math.sin(gd.ph*.25)*.5;continue;}gd.fig.armR.rotation.x=-.35;gd.fig.hand.rotation.x=.35;gd.fig.body.rotation.y=Math.sin(gd.ph*.4)*.3;}
  for(const u of U){if(u.f!==S.jog){const r=regiaoEm(u.x,u.z);u.fig.root.visible=u.morto||r<0||REG[r].explorado;}}
@@ -1818,11 +1843,141 @@ function hud(){
 // ---------- Escolha do povo
 const ESC=$('#escolha');
 ESC.innerHTML=GREGOS.map(f=>{const c=F[f],h=HER[c.heroi];return '<button type="button" class="povo" data-f="'+f+'" style="--c:'+hexc(f)+'"><img src="assets/identidade/card-'+h.av+'.webp" alt=""><span class="pv"><b>'+c.n+'</b><small>'+h.n+'</small><span class="forca">'+c.forca+'</span><span class="fraq">'+c.fraq+'</span></span></button>';}).join('');
-ESC.addEventListener('click',e=>{const b=e.target.closest('.povo');if(!b)return;
- S.jog=b.dataset.f;iniciar();montarReis();montarHeroi();
+ESC.addEventListener('click',e=>{const b=e.target.closest('.povo');if(!b||b.disabled)return;if(salaSt==='escolha'){escolherPovo(b.dataset.f);return;}
+ S.jog=b.dataset.f;iniciar();entrarNoJogo();});
+function entrarNoJogo(){montarReis();montarHeroi();
  $('#over').hidden=true;$('#reis').hidden=false;$('#base').hidden=false;S.jogando=true;painelSujo=true;hud();
  log('Ano 1 da guerra. '+HER[J().heroi].n+' desembarca com o povo de '+J().n+'.','o');
- SOM.abrir();SOM.tocar('corneta',{vol:.45,dur:4});setTimeout(()=>SOM.tocar('acampamento',{vol:.3,dur:3}),900);});
+ SOM.abrir();SOM.tocar('corneta',{vol:.45,dur:4});setTimeout(()=>SOM.tocar('acampamento',{vol:.3,dur:3}),900);}
+// ---------- Duelo online: dois jogadores, cada um no seu computador (a ligação está em duelo-rede.js).
+// O anfitrião roda a partida e manda, dez vezes por segundo, só o que mudou. O convidado desenha e manda as ordens,
+// que o anfitrião confere e executa do ponto de vista dele, com as mesmas funções do jogo de um só.
+const FI=['mic','esp','sal','fti','ita','t'],TI=Object.keys(STATS),EI=Object.keys(ED),JI=['','trab','explorar','voltar','treinar','levar'];
+const int=v=>Math.round(v),num0=(v,a,b)=>clamp(Number.isFinite(+v)?+v:0,a,b),escT=t=>String(t).slice(0,300).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mandar=o=>REDE.enviar(Object.assign({k:'o'},o));
+function comecarDuelo(eu,ele){
+ const conv=REDE.papel==='convidado';DUELO={eu,ele,conv};NET=conv?'c':'a';GREGOS.splice(0,GREGOS.length,...(conv?[ele,eu]:[eu,ele]));
+ for(const r of REG)if(r.camp&&!GREGOS.includes(r.camp))r.camp=null;
+ S.jog=eu;iniciar();for(const f of GREGOS)Object.assign(F[f],{estado:'guerra',rel:-100});
+ if(conv){for(const u of U)scene.remove(u.fig.root);U.length=0;}
+ $('#speed').hidden=true;velocidade(1);entrarNoJogo();banner(F[eu].n+' contra '+F[ele].n);
+ log('Duelo: tome o acampamento de '+HER[F[ele].heroi].n+' ou as Portas Ceias. Há trégua entre vocês no primeiro ano.','t',{r:F[ele].camp,ico:'guerra'});
+ if(!conv){relogioEscondido();setInterval(mandarQuadro,100);}
+}
+// ---- Anfitrião
+const ENV={u:new Map(),r:[],t:0};
+function serU(u){const j=u.job;return[u.id,TI.indexOf(u.tipo),FI.indexOf(u.f),int(u.x*100),int(u.z*100),int(u.face*50),int(u.hp*100),int(u.max*100),int(u.atk*100),
+ (u.mov?1:0)|(u.emLuta?2:0)|(u.defende?4:0)|(u.morto?8:0)|(u.noPosto?16:0)|(u.marcha?32:0)|(u.solto?64:0)|(u.atkT>=0?128:0)|(u.levou>0?256:0)|(u.mira?512:0)|(u.raid&&u.raid.fase!=='volta'?1024:0)|(u.lado>0?2048:0),
+ u.foco&&!u.foco.morto?u.foco.id:0,int(u.posto.x*10),int(u.posto.z*10),u.casa,u.raid?u.raid.r:-1,j?JI.indexOf(j.kind):0,j&&j.b?EI.indexOf(j.b.t):-1,u.nome?NOMESH.indexOf(u.nome):-1];}
+function serR(r,f){return[r.i,FI.indexOf(r.dono),r.ocupar<0?-1:int(r.ocupar*50),FI.indexOf(r.ocupante),r.toma?[FI.indexOf(r.toma.f),int(r.toma.p*50),r.toma.parado?1:0]:0,
+ r.ed.map(b=>[r.slot.indexOf(b.slot),EI.indexOf(b.t),int(b.prog*25),b.pronto?1:0,b.trab&&b.trab.noPosto?1:0]),r.expl[f]?1:0,r.bate[f]?1:0];}
+function mandarQuadro(){
+ if(!DUELO||S.fim||!REDE.aberto||REDE.cheio())return;ENV.t=performance.now();const f=DUELO.ele,c=F[f],us=[],rs=[],x=[],tem=new Set();
+ for(const u of U){tem.add(u.id);const a=serU(u),s=a.join();if(ENV.u.get(u.id)!==s){ENV.u.set(u.id,s);us.push(a);}}
+ for(const id of ENV.u.keys())if(!tem.has(id)){ENV.u.delete(id);x.push(id);}
+ REG.forEach((r,i)=>{const a=serR(r,f),s=JSON.stringify(a);if(ENV.r[i]!==s){ENV.r[i]=s;rs.push(a);}});
+ const d1=v=>Math.round(v*100)/100;
+ REDE.enviar({k:'q',s:[S.ano,S.est,d1(S.tEst)],j:['comida','madeira','bronze','gloria'].map(k=>[d1(c[k]),d1((c.rate&&c.rate[k])||0)]),x:c.exReg,g:d1(F[DUELO.eu].gloria),p:pod(f),h:[d1(S.cd[c.heroi]||0),d1(S.volta[c.heroi]||0)],u:us,m:x,r:rs,e:EVENTOS.splice(0)});
+}
+// Com a aba escondida ou coberta o navegador quase para de desenhar; um relógio à parte mantém a partida andando para o outro.
+function relogioEscondido(){try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));
+ w.onmessage=()=>{const n=performance.now(),d=(n-last)/1000;if(d<.12)return;last=n;if(!correndo())return;for(let r=Math.min(1,d);r>.001&&correndo();r-=.05)simular(Math.min(.05,r));if(n-ENV.t>=90)mandarQuadro();};}catch(e){}}
+// Ordens do convidado: só aceita o que ele poderia fazer na própria tela.
+function ordemRecebida(o){if(!correndo())return;const R=Number.isInteger(o.r)&&REG[o.r]||null;para(DUELO.ele,()=>{
+ if(Array.isArray(o.u)){const ids=new Set(o.u.slice(0,300));for(const u of U)if(ids.has(u.id)&&!u.morto&&u.f===S.jog&&soldado(u))SELE.add(u);}
+ if(o.c==='pt'){if(Number.isFinite(o.x)&&Number.isFinite(o.z))ordemPonto(o.x,o.z);}
+ else if(o.c==='al'){const e=U.find(u=>u.id===o.e&&!u.morto&&soldado(u)&&hostis(S.jog,u.f));if(e)ordemAlvo(e);}
+ else if(o.c==='cm'){if(['livre','defender','recuar','juntar'].includes(o.q))comandoTropa(o.q);}
+ else if(o.c==='po'&&R)colocar(R.i,int(num0(o.n,1,999)));
+ else if(o.c==='ti'&&R)retirar(R.i,int(num0(o.n,1,999)));
+ else if(o.c==='ex'&&R)ordemExercito(R.i);
+ else if(o.c==='pd')poder(J().heroi);
+ else if(o.c==='at')pedirAtena();
+ else if(o.c==='pn'&&R){
+  if(o.a==='explorar'){if(!R.explorado&&!R.batedor&&[...ADJ[R.i]].some(a=>REG[a].explorado))acaoPainel({a:'explorar'},R);}
+  else if(o.a==='ocupar'){if(R.explorado&&R.i!==ILION&&adjDe(R.i))acaoPainel({a:'ocupar'},R);}
+  else if(o.a==='treinar'){if(pop()<=cap())acaoPainel({a:'treinar'},R);}
+  else if(o.a==='construir'){if(R.dono===S.jog&&edsDe(R).includes(o.t)&&R.slot[o.s]&&(o.t!=='quartel'||!temQuartel()))acaoPainel({a:'construir',t:o.t,s:o.s},R);}}
+});}
+// ---- Convidado
+const PASSO_REDE=115;
+function quadroRecebido(q){const agora=performance.now(),c=J();
+ S.ano=num0(q.s[0],1,10)|0;S.est=num0(q.s[1],0,3)|0;S.tEst=num0(q.s[2],0,DUR);['comida','madeira','bronze','gloria'].forEach((k,i)=>{c[k]=+q.j[i][0]||0;c.rate[k]=+q.j[i][1]||0;});c.exReg=num0(q.x,0,REG.length-1)|0;F[DUELO.ele].gloria=+q.g||0;
+ for(const k in PODER0)pod(S.jog)[k]=+q.p[k]||0;S.cd[c.heroi]=+q.h[0]||0;S.volta[c.heroi]=+q.h[1]||0;
+ let cor=false;for(const a of q.r)cor=terraRecebida(a)||cor;
+ const por=new Map(U.map(u=>[u.id,u])),lidos=[];
+ for(const a of q.u){const tipo=TI[a[1]],f=FI[a[2]],x=a[3]/100,z=a[4]/100,b=a[9];if(!tipo||!f||!Number.isFinite(x+z))continue;let u=por.get(a[0]);
+  if(!u){if(b&8)continue;u=unidade(tipo,x,z,{f});u.id=+a[0];u.nome=NOMESH[a[17]]||u.nome;u.face=u.a1=u.a0=a[5]/50;u.x0=u.x1=x;u.z0=u.z1=z;u.t0=agora;por.set(u.id,u);u.hp=a[6]/100;}
+  if(u.morto)continue;
+  if(Math.hypot(x-u.x,z-u.z)>8){u.x=x;u.z=z;}u.x0=u.x;u.z0=u.z;u.a0=u.face;u.x1=x;u.z1=z;u.a1=a[5]/50;u.t0=agora;
+  const hp=+a[6]/100;u.max=+a[7]/100;u.atk=+a[8]/100;u.mov=!!(b&1);u.emLuta=!!(b&2);u.defende=!!(b&4);u.noPosto=!!(b&16);u.marcha=!!(b&32);u.solto=!!(b&64);if(b&256)u.levou=.3;
+  if(b&128){if(!u.bt){u.atkT=0;u.hit=false;}u.bt=true;}else u.bt=false;
+  u.posto={x:a[11]/10,z:a[12]/10};u.casa=+a[13];u.raid=b&1024&&REG[a[14]]?{r:a[14],fase:'ida'}:null;const jk=JI[a[15]];u.job=jk?{kind:jk,b:EI[a[16]]?{t:EI[a[16]]}:null}:null;
+  if(hp<u.hp-.01)u.perdeu=u.hp-hp;u.hp=hp;lidos.push([u,a[10],b&512]);
+  if(b&8){u.morto=true;u.tm=0;u.mov=false;u.lado=b&2048?.3:-.3;SOM.tocar('tropa-cai',{x:u.x,z:u.z,vol:.3,int:.45,dur:1.4});VIDA.golpe(u.x,u.z,false);}}
+ for(const[u,id,mira]of lidos){u.foco=id?por.get(id)||null:null;u.mira=mira?u.foco:null;}
+ for(const[u]of lidos)if(u.perdeu){if(meu(u)||U.some(o=>o.foco===u&&meu(o)&&!o.morto))mostrarDano(u,u.perdeu,true);u.perdeu=0;}
+ for(const id of q.m){const u=por.get(id);if(u&&!u.morto){u.morto=true;scene.remove(u.fig.root);const i=U.indexOf(u);if(i>=0)U.splice(i,1);}}
+ for(const e of q.e){if(e[0]==='l')log(escT(e[1]),['t','g','o'].includes(e[2])?e[2]:'',{r:REG[e[3]]?e[3]:undefined,ico:typeof ICO[e[4]]==='string'?e[4]:undefined});
+  else if(e[0]==='b')banner(String(e[1]).slice(0,120));
+  else if(e[0]==='s')SOM.tocar(String(e[1]),{vol:num0(e[2],0,1),dur:e[3]?num0(e[3],.1,10):undefined,int:num0(e[4],0,10)});
+  else if(e[0]==='p')SOM.passos();
+  else if(e[0]==='a'&&REG[e[1]])avisoTerra(e[1],String(e[2]).slice(0,6));}
+ if(cor)recolor();painelSujo=true;
+}
+function terraRecebida(a){const r=REG[a[0]];if(!r)return false;const dono=FI[a[1]]||null,ex=!!a[6],trocou=dono!==r.dono,mudou=trocou||ex!==r.explorado;r.dono=dono;r.explorado=ex;r.batedor=!!a[7];r.ocupar=a[2]<0?-1:a[2]/50;r.ocupante=FI[a[3]]||null;r.toma=a[4]&&FI[a[4][0]]?{f:FI[a[4][0]],p:a[4][1]/50,parado:!!a[4][2]}:null;
+ const quer=new Map(a[5].map(e=>[e[0],e]));
+ r.slot.forEach((s,k)=>{const e=quer.get(k),t=e&&EI[e[1]];if(s.b&&(s.b.t!==t||trocou)){scene.remove(s.b.g);r.ed.splice(r.ed.indexOf(s.b),1);s.b=null;}
+  if(!t)return;const b=s.b||construir(r,s,t,!!e[3]);if(!b.pronto)b.g.scale.y=.05+.95*(e[2]/25);b.prog=e[2]/25;b.pronto=!!e[3];b.trab=e[4]?{noPosto:true}:null;});
+ return mudou;}
+function quadroConvidado(dt){const agora=performance.now();S.tEst=Math.min(DUR,S.tEst+dt);
+ for(const u of U.slice()){if(u.morto){passo(u,dt);continue;}const k=Math.min(1,(agora-u.t0)/PASSO_REDE);u.x=lerp(u.x0,u.x1,k);u.z=lerp(u.z0,u.z1,k);u.face=angLerp(u.a0,u.a1,k);u.semLuta=u.emLuta?0:(u.semLuta||0)+dt;
+  if(u.atkT>=0){u.atkT+=dt/.55;const a=u.foco;if(!u.hit&&u.atkT>.5){u.hit=true;if(a){SOM.tocar(Math.random()<.5?'espada':u.f==='t'?'escudo':'lanca',{x:u.x,z:u.z,vol:.32,int:.07});VIDA.golpe(a.x,a.z,true);}}if(u.atkT>=1)u.atkT=-1;}}}
+// ---- Fim do duelo
+const outroDe=f=>GREGOS.find(g=>g!==f);
+function vencer(f,motivo){if(S.fim)return;if(NET==='a'){mandarQuadro();REDE.enviar({k:'fim',v:f,m:motivo});}fimDuelo(f,motivo);}
+function fimDuelo(v,m){if(S.fim)return;S.fim=true;S.jogando=false;S.espera=false;$('#espera').hidden=true;const eu=EU,ele=DUELO.ele,ganhei=v===eu,q=v&&F[v].n,p=v&&F[outroDe(v)];SOM.tocar(ganhei?'vitoria':'queda',{vol:.6,dur:8});
+ const t={campo:()=>q+' tomou o acampamento de '+HER[p.heroi].n+'.',portao:()=>q+' tomou as Portas Ceias no ano '+S.ano+'.',homens:()=>'Não sobrou nenhum homem de '+p.n+' de pé na Tróade.',gloria:()=>v?'O décimo ano passou, e '+q+' tem mais glória.':'O décimo ano passou com a mesma glória para os dois.',saiu:()=>'O outro jogador saiu da partida.'}[m];
+ const rank=[eu,ele].map(f=>[f,Math.floor(F[f].gloria)]).sort((a,b)=>(b[0]===v)-(a[0]===v)||b[1]-a[1]);$('#over').hidden=false;
+ $('#over').firstElementChild.innerHTML='<h1>'+(!v?'Empate':ganhei?'Vitória':'Derrota')+'</h1><p>'+(t?t():'')+'</p><ol class="rank">'+rank.map(([f,g])=>'<li'+(f===eu?' class="eu"':'')+'><b>'+F[f].n+'</b> · '+HER[F[f].heroi].n+'<span>'+g+' de glória · '+donos(f).length+(donos(f).length===1?' terra':' terras')+'</span></li>').join('')+'</ol><button id="go" type="button">Voltar ao início</button>';
+ $('#go').onclick=()=>{location.href=location.pathname;};objetivo();}
+// ---- Sala: criar, entrar com o código, cada um escolhe o povo
+const SALA=$('#sala'),PK={eu:null,ele:null};let salaSt='';
+function sala(st,x){salaSt=st;const ini=st==='',esc=st==='escolha';ESC.hidden=!ini&&!esc;for(const el of document.querySelectorAll('#over .soinicio'))el.hidden=!ini;$('#over h1').textContent=ini?'A Tróade':esc?'Escolha o seu povo':'Duelo online';
+ SALA.innerHTML=ini?'<div class="ini"><button type="button" class="dl sec" data-manual>Manual<small>o que é e o que faz cada coisa do jogo</small></button><button type="button" class="dl" data-s="menu">Duelo online<small>você contra outra pessoa, cada um no seu computador</small></button></div>'
+  :st==='menu'?'<p>Cada um joga com um povo, e Troia ataca os dois. No primeiro ano há trégua entre vocês; depois, guerra. Vence quem tomar o acampamento do outro ou as Portas Ceias. No fim do ano 10, vence quem tiver mais glória.</p><div class="ops2"><div><h2>Criar sala</h2><p>Você recebe um código e um link para mandar.</p><button type="button" class="dl" data-s="criar">Criar sala</button></div><form><h2>Entrar numa sala</h2><label>Código<input id="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="submit" class="dl">Entrar</button></form></div><p class="erro" role="alert"></p><button type="button" class="vt" data-s="inicio">← Voltar</button>'
+  :st==='abrindo'?'<p role="status">'+x+'</p><button type="button" class="vt" data-s="cancelar">Cancelar</button>'
+  :st==='espera'?'<p>Mande o link ou o código para a outra pessoa. A sala vale por 30 minutos.</p><div class="cod">'+escT(x)+'</div><button type="button" class="dl" data-s="copiar">Copiar o link</button><p role="status">Esperando a outra pessoa entrar…</p><button type="button" class="vt" data-s="cancelar">Cancelar</button>'
+  :'<p role="status" id="pk"></p><button type="button" class="vt" data-manual>Abrir o manual</button>';
+ if(st==='menu'&&x)SALA.querySelector('.erro').textContent=x;textoPovos(esc);if(esc)marcarPovos();else for(const b of ESC.children){b.classList.remove('meu');b.disabled=false;}}
+// Sem comércio nem amizade no duelo, estes povos têm outro texto no cartão.
+const TXD={mic:['Tesouro: começa com muito mais bronze.','Pouca comida para tanta gente.'],sal:[0,'Pouca comida.'],fti:[0,'Pouca madeira para construir.'],ita:['Astúcia: ocupar terras custa 40% menos.',0]};
+function textoPovos(d){for(const b of ESC.querySelectorAll('.povo')){const f=b.dataset.f,t=d&&TXD[f]||[];b.querySelector('.forca').textContent=t[0]||F[f].forca;b.querySelector('.fraq').textContent=t[1]||F[f].fraq;}}
+function marcarPovos(m){for(const b of ESC.querySelectorAll('.povo')){const f=b.dataset.f;b.classList.toggle('meu',PK.eu===f);b.disabled=PK.ele===f;}const p=$('#pk');if(p)p.textContent=m||(PK.eu?'Você joga com '+F[PK.eu].n+'. ':'')+(PK.ele?'A outra pessoa escolheu '+F[PK.ele].n+'. ':'')+(!PK.eu?'Escolha o seu povo.':!PK.ele?'Esperando a outra pessoa escolher…':'');}
+function escolherPovo(f){if(PK.ele===f)return;PK.eu=f;REDE.enviar({k:'p',f});marcarPovos();talvezComecar();}
+function talvezComecar(){if(REDE.papel!=='anfitriao'||DUELO||!PK.eu||!PK.ele||PK.eu===PK.ele)return;REDE.enviar({k:'ini',a:PK.eu,b:PK.ele});comecarDuelo(PK.eu,PK.ele);}
+async function entrarSala(c){c=String(c).trim().toUpperCase();if(!/^[A-Z2-9]{5}$/.test(c)){sala('menu','O código tem cinco letras ou números.');return;}sala('abrindo','Entrando na sala '+c+'…');try{await REDE.entrar(c);}catch(e){if(salaSt==='abrindo'){REDE.fechar();sala('menu',e.message);}}}
+SALA.addEventListener('submit',e=>{e.preventDefault();entrarSala($('#cod').value);});
+SALA.addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;
+ if(s==='menu')sala('menu');else if(s==='inicio')sala('');else if(s==='cancelar'){REDE.fechar();sala('menu');}
+ else if(s==='criar'){sala('abrindo','Abrindo a sala…');try{await REDE.criar(c=>{SALA.dataset.cod=c;sala('espera',c);});}catch(x){if(salaSt==='abrindo'||salaSt==='espera'){REDE.fechar();sala('menu',x.message);}}}
+ else if(s==='copiar'){const l=location.origin+location.pathname+'?sala='+SALA.dataset.cod;try{await navigator.clipboard.writeText(l);b.textContent='Link copiado';}catch(x){b.textContent=l;}}});
+REDE.aoAbrir=()=>{PK.eu=PK.ele=null;sala('escolha');SOM.tocar('encontro',{vol:.4});};
+REDE.aoReceber=d=>{
+ if(!DUELO){if(d.k==='p'&&FI.includes(d.f)&&d.f!=='t'){if(d.f===PK.eu){if(REDE.papel==='anfitriao')REDE.enviar({k:'np'});return;}PK.ele=d.f;marcarPovos();talvezComecar();}
+  else if(d.k==='np'&&REDE.papel==='convidado'){PK.eu=null;marcarPovos('A outra pessoa pegou esse povo primeiro. Escolha outro.');}
+  else if(d.k==='ini'&&REDE.papel==='convidado'&&d.a!==d.b&&[d.a,d.b].every(f=>f!=='t'&&FI.includes(f)))comecarDuelo(d.b,d.a);return;}
+ if(NET==='a'){if(d.k==='o')ordemRecebida(d);}
+ else if(d.k==='q'&&!S.fim){try{quadroRecebido(d);}catch(e){console.error(e);}}
+ else if(d.k==='fim')fimDuelo(GREGOS.includes(d.v)?d.v:null,String(d.m));};
+REDE.aoCair=()=>{if(DUELO&&!S.fim){S.espera=true;$('#espera').hidden=false;}};REDE.aoVoltar=()=>{S.espera=false;$('#espera').hidden=true;};
+REDE.aoPerder=m=>{if(DUELO){if(!S.fim)fimDuelo(EU,'saiu');}else sala('menu',m);};
+addEventListener('beforeunload',e=>{if(DUELO&&!S.fim){e.preventDefault();e.returnValue='';}});addEventListener('pagehide',()=>REDE.fechar());
+sala('');{const c=new URLSearchParams(location.search).get('sala');if(c)entrarSala(c);}
+// Manual: abre na tela inicial, no botão do alto ou com H. Sozinho, o jogo pausa; no duelo, a partida segue.
+const LIVRO=MANUAL({ED,ICO,TIPO,HER,F,STATS,DEF,txtCusto,NOMES,GREGOS,DUR,POV:['mic','esp','sal','fti','ita'],aoMudar:v=>{S.manual=v;keys.clear();}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-manual]'))LIVRO.abrir();});
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!S.cena&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.closest('input')){e.preventDefault();LIVRO.abrir();}});
 recolor();painel();requestAnimationFrame(frame);
-window.TERR={guarnicao,colocar,retirar,campanha,terrasTroia,coluna,SELE,naTela,tropaEm,ordemPonto,ordemAlvo,comandoTropa,escolherTropa,ataque,defesa,separar,SOM,construir,PALI,posicionarExercito,S,F,REG,U,ADJ,cam,regras,passo,hud,recolor,poder,gatilho,pensar,declararGuerra,escolher:f=>{ESC.querySelector('[data-f="'+f+'"]').click();}};
+window.TERR={vencer,mandarQuadro,duelo:()=>DUELO,humanos:()=>HUM,simular,pod,guarnicao,colocar,retirar,campanha,terrasTroia,coluna,SELE,naTela,tropaEm,ordemPonto,ordemAlvo,comandoTropa,escolherTropa,ataque,defesa,separar,SOM,construir,PALI,posicionarExercito,S,F,REG,U,ADJ,cam,regras,passo,hud,recolor,poder,gatilho,pensar,declararGuerra,escolher:f=>{ESC.querySelector('[data-f="'+f+'"]').click();}};
 })();

@@ -1,0 +1,12 @@
+const test=require('node:test'),assert=require('node:assert/strict');const {tratar}=require('../netlify/functions/sinal.js');
+const novo=()=>{const m=new Map();return{get:async k=>m.get(k)||null,set:async(k,v)=>{m.set(k,v);},del:async k=>{m.delete(k);}};};const sdp='v=0\r\n'+'x'.repeat(50);
+test('cria, entra e recebe a resposta',async()=>{const s=novo(),[st,c]=await tratar(s,{acao:'criar',sdp});assert.equal(st,200);assert.match(c.codigo,/^[A-Z2-9]{5}$/);
+ assert.deepEqual((await tratar(s,{acao:'esperar',codigo:c.codigo,chave:c.chave}))[1],{espera:true});
+ assert.equal((await tratar(s,{acao:'oferta',codigo:c.codigo.toLowerCase()}))[1].sdp,sdp);
+ assert.equal((await tratar(s,{acao:'responder',codigo:c.codigo,sdp}))[0],200);
+ assert.equal((await tratar(s,{acao:'esperar',codigo:c.codigo,chave:c.chave}))[1].sdp,sdp);
+ assert.equal((await tratar(s,{acao:'oferta',codigo:c.codigo}))[0],409);assert.equal((await tratar(s,{acao:'responder',codigo:c.codigo,sdp}))[0],409);});
+test('recusa código errado, vencido, chave alheia e pedido inválido',async()=>{const s=novo(),[,c]=await tratar(s,{acao:'criar',sdp},0);
+ assert.equal((await tratar(s,{acao:'oferta',codigo:'../..'}))[0],400);assert.equal((await tratar(s,{acao:'oferta',codigo:'AAAAA'}))[0],404);
+ assert.equal((await tratar(s,{acao:'oferta',codigo:c.codigo},31*60000))[0],404);assert.equal((await tratar(s,{acao:'fechar',codigo:c.codigo,chave:'x'},1))[0],403);
+ assert.equal((await tratar(s,{acao:'criar',sdp:'x'}))[0],400);assert.equal((await tratar(s,null))[0],400);});

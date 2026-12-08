@@ -35,7 +35,7 @@
  #speed{display:flex;gap:4px;padding-left:8px;border-left:1px solid #c29a5255}
  #speed button,#atena,#som{min-width:36px;min-height:32px;border:1px solid #c29a5266;border-radius:7px;background:#2a251e;color:var(--ink);font:700 13px var(--body);cursor:pointer}
  #speed button.on{background:var(--gold);color:var(--on-gold)}
- #atena,#som{padding:0 10px}#som{margin-right:6px;opacity:.6}#som.on{opacity:1}#atena:disabled{opacity:.45;cursor:default}#atena.on{background:#e9dcb4;color:#1a1408}
+ #atena,#som{padding:0 10px}#ajuda{float:right;min-height:28px;margin:-4px -4px 4px 8px;padding:0 10px;border:1px solid #c29a5266;border-radius:7px;background:#2a251e;color:var(--ink);font:600 12.5px var(--body);cursor:pointer;pointer-events:auto}#som{margin-right:6px;opacity:.6}#som.on{opacity:1}#atena:disabled{opacity:.45;cursor:default}#atena.on{background:#e9dcb4;color:#1a1408}
  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
  #esq{position:fixed;left:12px;top:12px;display:grid;gap:8px;width:236px;max-height:calc(100% - 150px);overflow:auto}
  #goal{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
@@ -133,10 +133,20 @@
  .povo .pv{display:grid;gap:4px;padding:9px 10px 11px;align-content:start}.povo b{font:400 19px var(--display)}.povo small{color:var(--gold);font-size:12px}
  .povo .forca{font-size:12px;line-height:1.35;color:#cfe8c0}.povo .fraq{font-size:12px;line-height:1.35;color:#f0bfae}
  #over>div.larga{max-width:1060px}
+ #sala{display:grid;gap:12px;justify-items:center;width:100%}#sala .dl{min-height:46px;padding:6px 26px;border:0;border-radius:9px;background:var(--gold);color:var(--on-gold);font:700 15px var(--body);cursor:pointer}#sala .dl small{display:block;font-weight:400;font-size:12px}
+ #sala .vt{min-height:36px;padding:0 14px;border:0;background:none;color:var(--muted);font:14px var(--body);text-decoration:underline;cursor:pointer}
+ #sala .ops2{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:640px}#sala .ops2>*{display:grid;gap:10px;justify-items:center;align-content:space-between;padding:18px;border:1px solid #c29a5255;border-radius:11px;background:#2a251e}#sala h2{margin:0;font:400 20px var(--display)}
+ #sala label{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}#cod{width:170px;padding:8px;border:1px solid #c29a5288;border-radius:8px;background:#17130f;color:var(--ink);font:600 24px var(--body);letter-spacing:.18em;text-align:center;text-transform:uppercase}
+ #sala .cod{padding:8px 26px;border:1px solid var(--line);border-radius:11px;background:#17130f;font:600 42px var(--body);letter-spacing:.2em;user-select:all}#sala .erro{color:#ff9a8a}#sala .erro:empty{display:none}
+ .povo.meu{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.povo:disabled{opacity:.35;cursor:default;transform:none}
+ #espera{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);display:grid;gap:6px;max-width:420px;padding:18px 26px;border:1px solid var(--line);border-radius:12px;background:#1f1c18;text-align:center;z-index:18}#espera b{font:400 22px var(--display)}
+ @media (max-width:640px){#sala .ops2{grid-template-columns:1fr}}
  .rank{margin:0;padding:0 0 0 22px;text-align:left;width:100%;max-width:380px}.rank li{padding:3px 0}.rank li span{float:right;color:var(--muted)}.rank li.eu{color:var(--gold)}
  @media (max-width:900px){#escolha{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ #sala .ini{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#sala .dl.sec{border:1px solid var(--line);background:#2f2921;color:var(--ink)}
  [hidden]{display:none!important}
 </style>
+<link rel="stylesheet" href="territorios-manual.css">
 <canvas id="gl" aria-label="Mapa da Tróade"></canvas>
 <div id="vin"></div>
 <div id="labels"></div>
@@ -150,15 +160,18 @@
  <button id="atena" type="button" title="Gaste 40 de glória: o exército luta 50% mais forte por uma estação">Atena</button>
  <button type="button" id="som" class="on" title="Liga e desliga o som" aria-pressed="true">♪ Som</button><div id="speed"><button type="button" data-v="0" title="Pausa (Espaço)">II</button><button type="button" data-v="1" class="on">1×</button><button type="button" data-v="3">3×</button></div>
 </div>
-<div id="esq"><aside id="goal"><h2>Objetivo</h2><p id="goal-p"></p></aside><aside id="reis" aria-label="Os reis" hidden></aside></div>
+<div id="esq"><aside id="goal"><button type="button" id="ajuda" data-manual title="Abrir o manual (H)">Manual</button><h2>Objetivo</h2><p id="goal-p"></p></aside><aside id="reis" aria-label="Os reis" hidden></aside></div>
 <aside id="panel" aria-live="polite" hidden></aside>
 <canvas id="mini" aria-label="Minimapa"></canvas>
 <div id="log"></div>
 <div id="base" hidden><div id="quadro" aria-label="Tropa escolhida" hidden></div><div id="fila"><div id="herois" aria-label="Herói"></div><div id="tp"><div class="tit"><span>Tropa</span><button type="button" id="todos" title="Escolher todo o exército (Q)">Todos <kbd>Q</kbd></button></div><div id="tropas"></div></div></div></div>
 <div id="cena" hidden role="dialog" aria-modal="true" aria-label="Cena"><div><img class="arte" alt=""><div class="txt"><div class="olho"></div><h2></h2><p></p><div class="quem"><img alt=""><span></span></div><div class="ops"></div></div></div></div>
 <div id="banner" role="status"></div>
-<div id="over"><div class="larga"><h1>A Tróade</h1><p>Cinco reis gregos acampam lado a lado na praia. Cada um tem seu povo, o que lhe sobra e o que lhe falta. Escolha quem você vai ser: os outros jogam sozinhos, crescem, negociam e às vezes brigam.</p><div id="escolha"></div><p style="font-size:13px;color:var(--muted)">Clique num território para agir · botão direito manda o exército · clique num guerreiro para comandar só ele, Shift + arrastar escolhe vários · arraste um guerreiro para levá-lo a outra terra · com o mouse sobre uma terra, E põe e C tira uma tropa · arraste o chão ou WASD move a câmera · roda dá zoom · minimapa no canto · Esc fecha o painel</p><a href="../troia.html" style="color:var(--muted);font-size:13px">← Voltar aos modos</a><p style="font-size:12px;color:var(--muted)">Guerreiros 3D: modelo adaptado de <a style="color:inherit" href="https://sketchfab.com/3d-models/aegis-sentinel-ancient-blue-hoplite-warrior-v1-a2619fc3c48a420e9b6fe6091031a401" target="_blank" rel="noopener">Aegis Sentinel Ancient Blue Hoplite Warrior V1</a>, de <a style="color:inherit" href="https://sketchfab.com/solofreedead" target="_blank" rel="noopener">PixForge</a>, <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></div></div>
+<div id="espera" role="status" hidden><b>A ligação falhou</b>Esperando o outro jogador voltar. A partida continua de onde parou.</div>
+<div id="over"><div class="larga"><h1>A Tróade</h1><p class="soinicio">Cinco reis gregos acampam lado a lado na praia. Cada um tem seu povo, o que lhe sobra e o que lhe falta. Escolha quem você vai ser: os outros jogam sozinhos, crescem, negociam e às vezes brigam.</p><div id="escolha"></div><div id="sala"></div><a href="../troia.html" style="color:var(--muted);font-size:13px">← Voltar aos modos</a><p style="font-size:12px;color:var(--muted)">Guerreiros 3D: modelo adaptado de <a style="color:inherit" href="https://sketchfab.com/3d-models/aegis-sentinel-ancient-blue-hoplite-warrior-v1-a2619fc3c48a420e9b6fe6091031a401" target="_blank" rel="noopener">Aegis Sentinel Ancient Blue Hoplite Warrior V1</a>, de <a style="color:inherit" href="https://sketchfab.com/solofreedead" target="_blank" rel="noopener">PixForge</a>, <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></div></div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="vendor/GLTFLoader-r128.js"></script>
 <script src="vendor/SkeletonUtils-r128.js"></script>
+<script src="duelo-rede.js"></script>
+<script src="territorios-manual.js"></script>
 <script src="territorios.js"></script>

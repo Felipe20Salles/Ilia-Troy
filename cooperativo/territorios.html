@@ -30,6 +30,7 @@
  #panel .ttl{display:flex;align-items:center;gap:8px}#panel .ttl .ico{width:26px;height:26px}
  .res div{display:grid;line-height:1.1}.res strong{font-size:16px}.res small{font-size:11px;color:var(--muted)}
  .res small.neg{color:#ff9a8a}
+ @media (max-width:1480px){#top{left:260px;right:12px;transform:none;justify-content:space-between}}
  #season{display:grid;gap:3px;padding:2px 12px;border-left:1px solid #c29a5255;min-width:150px}
  #season strong{font:400 16px var(--display)}#season .bar{height:5px;border-radius:3px;background:#3a352d;overflow:hidden}#season .bar i{display:block;height:100%;background:var(--gold)}
  #speed{display:flex;gap:4px;padding-left:8px;border-left:1px solid #c29a5255}
@@ -121,6 +122,7 @@
  .rei img,.rei .sem{grid-row:1/3;width:32px;height:32px;border-radius:50%;object-fit:cover;border:1px solid #c29a5266;background:#5a1712}
  .rei .nm{display:flex;gap:6px;align-items:baseline}.rei .nm b{font:400 15px var(--display)}.rei .nm small{color:var(--muted);font-size:11.5px}
  .rei .st{font-size:11.5px;color:var(--muted)}.rei .st.guerra{color:#ff9a8a;font-weight:700}.rei .st.alianca{color:#9fe09a;font-weight:700}.rei .st.amigo{color:#c9e8b0}.rei .st.frio{color:#f0b9a0}
+ .rei{position:relative;grid-template-columns:32px minmax(0,1fr) auto}.rei .nm{min-width:0}.rei .nm small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media (min-width:1481px){#esq{width:270px}}.rei .st{grid-column:2/4}.rei .gl{display:flex;gap:4px;align-items:center}.rei .gl svg{width:16px;height:16px}.rei .gl b{font:700 16px var(--body);font-variant-numeric:tabular-nums}.rei .bg{position:absolute;left:0;bottom:0;height:3px;border-radius:0 3px 3px 0;background:var(--gold);transition:width .4s}.rei.eu{background:#e3bd7226}.rei.eu .nm small{color:var(--gold);font-weight:700}#reis .como{margin:0 4px 3px;font-size:11.5px;line-height:1.35;color:var(--muted)}
  .rei-top{display:flex;gap:12px;align-items:center;margin-bottom:8px}.rei-top img,.rei-top .sem{width:60px;height:60px;border-radius:50%;border:2px solid var(--line);object-fit:cover;background:#5a1712}
  #panel p.small{font-size:13px;color:#e6dcc4}
  .relbar{height:7px;border-radius:4px;background:#3a352d;overflow:hidden;margin-bottom:6px}.relbar i{display:block;height:100%}
@@ -147,6 +149,10 @@
  [hidden]{display:none!important}
 /* A barra que o Netlify põe nas prévias cobria os botões e o comando do jogo. */
 [data-netlify-deploy-id]{display:none!important}
+ #esq,#reis{grid-template-columns:minmax(0,1fr);scrollbar-width:thin}#esq{overflow-x:hidden}.rei{box-sizing:border-box;min-width:0}
+ /* Tela baixa (notebook): placar em uma linha por rei e menos avisos, para um não cobrir o outro. */
+ @media (max-height:860px){#reis{gap:3px;padding:8px}#reis .como,.rei .nm small{display:none}.rei.eu .nm small{display:inline}.rei.eu .st{display:none}.rei{grid-template-columns:24px auto minmax(0,1fr) auto;grid-template-rows:auto;column-gap:7px;padding:4px 7px 5px}.rei img,.rei .sem{grid-row:1;width:24px;height:24px}.rei .st{grid-column:3;grid-row:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rei .gl{grid-column:4;grid-row:1}#log div.ev:nth-child(n+4){display:none}}
+ @media (max-height:860px) and (max-width:1290px){#log div.ev:nth-child(n+2){display:none}}
 </style>
 <link rel="stylesheet" href="territorios-manual.css">
 <canvas id="gl" aria-label="Mapa da Tróade"></canvas>
@@ -170,7 +176,7 @@
 <div id="cena" hidden role="dialog" aria-modal="true" aria-label="Cena"><div><img class="arte" alt=""><div class="txt"><div class="olho"></div><h2></h2><p></p><div class="quem"><img alt=""><span></span></div><div class="ops"></div></div></div></div>
 <div id="banner" role="status"></div>
 <div id="espera" role="status" hidden><b>A ligação falhou</b>Esperando o outro jogador voltar. A partida continua de onde parou.</div>
-<div id="over"><div class="larga"><h1>A Tróade</h1><p class="soinicio">Cinco reis gregos acampam lado a lado na praia. Cada um tem seu povo, o que lhe sobra e o que lhe falta. Escolha quem você vai ser: os outros jogam sozinhos, crescem, negociam e às vezes brigam.</p><div id="escolha"></div><div id="sala"></div><a href="../troia.html" style="color:var(--muted);font-size:13px">← Voltar aos modos</a><p style="font-size:12px;color:var(--muted)">Guerreiros 3D: modelo adaptado de <a style="color:inherit" href="https://sketchfab.com/3d-models/aegis-sentinel-ancient-blue-hoplite-warrior-v1-a2619fc3c48a420e9b6fe6091031a401" target="_blank" rel="noopener">Aegis Sentinel Ancient Blue Hoplite Warrior V1</a>, de <a style="color:inherit" href="https://sketchfab.com/solofreedead" target="_blank" rel="noopener">PixForge</a>, <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></div></div>
+<div id="over"><div class="larga"><h1>A Tróade</h1><p class="soinicio">Cinco reis gregos acampam lado a lado na praia. Cada um tem seu povo, o que lhe sobra e o que lhe falta. Vence em honra quem juntar mais glória diante de Troia.</p><div id="sala"></div><p class="soinicio">Ou jogue sozinho: clique num rei para começar.</p><div id="escolha"></div><a href="../troia.html" style="color:var(--muted);font-size:13px">← Voltar aos modos</a><p style="font-size:12px;color:var(--muted)">Guerreiros 3D: modelo adaptado de <a style="color:inherit" href="https://sketchfab.com/3d-models/aegis-sentinel-ancient-blue-hoplite-warrior-v1-a2619fc3c48a420e9b6fe6091031a401" target="_blank" rel="noopener">Aegis Sentinel Ancient Blue Hoplite Warrior V1</a>, de <a style="color:inherit" href="https://sketchfab.com/solofreedead" target="_blank" rel="noopener">PixForge</a>, <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></div></div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="vendor/GLTFLoader-r128.js"></script>
 <script src="vendor/SkeletonUtils-r128.js"></script>

@@ -1123,16 +1123,29 @@ function pedirAtena(){if(NET==='c'){mandar({c:'at'});return;}const jg=J();if(jg.
 
 // Lista dos reis à esquerda.
 const REIS=$('#reis');
-function montarReis(){
- REIS.innerHTML='<h2>Os reis</h2>'+[...GREGOS.filter(f=>f!==S.jog),'t'].map(f=>{const c=F[f],h=f==='t'?{n:'Príamo',av:null}:HER[c.heroi];
-  return '<button type="button" class="rei" data-f="'+f+'" style="--c:#'+c.cor.toString(16).padStart(6,'0')+'">'+(h.av?'<img src="assets/identidade/avatar-'+h.av+'.webp" alt="">':'<span class="sem"></span>')+'<span class="nm"><b>'+c.n+'</b><small>'+h.n+'</small></span><span class="st"></span></button>';}).join('');
+// Placar: todos os reis em ordem de glória, você incluído; Troia fica por último, sem pontos.
+let LIDER=null;
+function montarReis(){LIDER=null;
+ REIS.innerHTML='<h2>Placar de glória</h2><p class="como">Terra tomada de Troia: +15. Altar: +0,15 por segundo.</p>'+[...GREGOS,'t'].map(f=>{const c=F[f],h=f==='t'?{n:'Príamo',av:null}:HER[c.heroi],eu=f===S.jog;
+  return '<button type="button" class="rei'+(eu?' eu':'')+'" data-f="'+f+'"'+(eu?' title="Ir ao seu acampamento"':'')+' style="--c:#'+c.cor.toString(16).padStart(6,'0')+'">'+(h.av?'<img src="assets/identidade/avatar-'+h.av+'.webp" alt="">':'<span class="sem"></span>')+'<span class="nm"><b>'+c.n+'</b><small>'+(eu?'você':h.n)+'</small></span>'+(f==='t'?'':'<span class="gl">'+ICO.gloria+'<b></b></span>')+'<span class="st"></span>'+(f==='t'?'':'<i class="bg"></i>')+'</button>';}).join('');
 }
-REIS.addEventListener('click',e=>{const b=e.target.closest('.rei');if(!b)return;S.rei=b.dataset.f;S.sel=-1;largarTropa();recolor();painelSujo=true;painel();});
+REIS.addEventListener('click',e=>{const b=e.target.closest('.rei');if(!b)return;const f=b.dataset.f;
+ if(f===S.jog){const r=REG[F[f].camp];cam.tx=r.x;cam.tz=r.z+4;return;}
+ S.rei=f;S.sel=-1;largarTropa();recolor();painelSujo=true;painel();});
 function hudReis(){if(DEST)return;
- for(const b of REIS.querySelectorAll('.rei')){const f=b.dataset.f,c=F[f],st=b.querySelector('.st');
+ const g=f=>Math.floor(F[f].gloria),ord=[...GREGOS].sort((a,b)=>g(b)-g(a)),max=Math.max(1,g(ord[0]));
+ // A lista muda de ordem só quando a posição muda, para não atrapalhar o clique nem o teclado.
+ const quer=[...ord,'t'],bs=[...REIS.querySelectorAll('.rei')];
+ if(bs.some((b,i)=>b.dataset.f!==quer[i])){const foco=document.activeElement;for(const f of quer)REIS.append(bs.find(b=>b.dataset.f===f));if(foco&&REIS.contains(foco))foco.focus({preventScroll:true});}
+ // Avisa quando outro rei passa à frente; empate não troca o líder.
+ if(!S.fim&&g(ord[0])>0&&(!LIDER||g(ord[0])>g(LIDER))&&LIDER!==ord[0]){LIDER=ord[0];log(LIDER===S.jog?'Você lidera em glória.':F[LIDER].n+' lidera em glória.',LIDER===S.jog?'g':'o');}
+ for(const b of bs){const f=b.dataset.f,c=F[f],st=b.querySelector('.st');
   b.classList.toggle('on',S.rei===f);
   if(f==='t'){st.textContent='Em guerra · '+terrasTroia()+' terras';st.className='st guerra';continue;}
-  if(DUELO){const n=donos(f).length;st.textContent=estTxt(c)+(tregua()?'':' · '+n+(n===1?' terra':' terras'));st.className='st '+(tregua()?'':'guerra');continue;}
+  b.querySelector('.gl b').textContent=g(f);b.querySelector('.gl').title=g(f)+' de glória';b.querySelector('.bg').style.width=g(f)/max*100+'%';
+  const n=donos(f).length,terras=n+(n===1?' terra':' terras');
+  if(f===S.jog){const p=1+GREGOS.filter(q=>g(q)>g(f)).length;st.textContent=(g(ord[0])?p+'º lugar · ':'')+terras;st.className='st';continue;}
+  if(DUELO){st.textContent=estTxt(c)+(tregua()?'':' · '+terras);st.className='st '+(tregua()?'':'guerra');continue;}
   st.textContent=estTxt(c)+' · '+relTxt(c.rel);st.className='st '+(c.estado==='guerra'?'guerra':c.estado==='alianca'?'alianca':c.rel<-15?'frio':c.rel>=25?'amigo':'');}
 }
 
@@ -1944,7 +1957,7 @@ function fimDuelo(v,m){if(S.fim)return;S.fim=true;S.jogando=false;S.espera=false
 // ---- Sala: criar, entrar com o código, cada um escolhe o povo
 const SALA=$('#sala'),PK={eu:null,ele:null};let salaSt='';
 function sala(st,x){salaSt=st;const ini=st==='',esc=st==='escolha';ESC.hidden=!ini&&!esc;for(const el of document.querySelectorAll('#over .soinicio'))el.hidden=!ini;$('#over h1').textContent=ini?'A Tróade':esc?'Escolha o seu povo':'Duelo online';
- SALA.innerHTML=ini?'<div class="ini"><button type="button" class="dl sec" data-manual>Manual<small>o que é e o que faz cada coisa do jogo</small></button><button type="button" class="dl" data-s="menu">Duelo online<small>você contra outra pessoa, cada um no seu computador</small></button></div>'
+ SALA.innerHTML=ini?'<div class="ini"><button type="button" class="dl sec" data-manual>Manual<small>o que é e o que faz cada coisa do jogo</small></button><button type="button" class="dl" data-s="menu">Jogar com um amigo<small>duelo online: crie a sala e mande o link</small></button></div>'
   :st==='menu'?'<p>Cada um joga com um povo, e Troia ataca os dois. No primeiro ano há trégua entre vocês; depois, guerra. Vence quem tomar o acampamento do outro ou as Portas Ceias. No fim do ano 10, vence quem tiver mais glória.</p><div class="ops2"><div><h2>Criar sala</h2><p>Você recebe um código e um link para mandar.</p><button type="button" class="dl" data-s="criar">Criar sala</button></div><form><h2>Entrar numa sala</h2><label>Código<input id="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="submit" class="dl">Entrar</button></form></div><p class="erro" role="alert"></p><button type="button" class="vt" data-s="inicio">← Voltar</button>'
   :st==='abrindo'?'<p role="status">'+x+'</p><button type="button" class="vt" data-s="cancelar">Cancelar</button>'
   :st==='espera'?'<p>Mande o link ou o código para a outra pessoa. A sala vale por 30 minutos.</p><div class="cod">'+escT(x)+'</div><button type="button" class="dl" data-s="copiar">Copiar o link</button><p role="status">Esperando a outra pessoa entrar…</p><button type="button" class="vt" data-s="cancelar">Cancelar</button>'
@@ -1973,6 +1986,7 @@ REDE.aoReceber=d=>{
 REDE.aoCair=()=>{if(DUELO&&!S.fim){S.espera=true;$('#espera').hidden=false;}};REDE.aoVoltar=()=>{S.espera=false;$('#espera').hidden=true;};
 REDE.aoPerder=m=>{if(DUELO){if(!S.fim)fimDuelo(EU,'saiu');}else sala('menu',m);};
 addEventListener('beforeunload',e=>{if(DUELO&&!S.fim){e.preventDefault();e.returnValue='';}});addEventListener('pagehide',()=>REDE.fechar());
+// O convite vem antes dos reis: clicar num rei já começa a partida sozinho.
 sala('');{const c=new URLSearchParams(location.search).get('sala');if(c)entrarSala(c);}
 // Manual: abre na tela inicial, no botão do alto ou com H. Sozinho, o jogo pausa; no duelo, a partida segue.
 const LIVRO=MANUAL({ED,ICO,TIPO,HER,F,STATS,DEF,txtCusto,NOMES,GREGOS,DUR,POV:['mic','esp','sal','fti','ita'],aoMudar:v=>{S.manual=v;keys.clear();}});

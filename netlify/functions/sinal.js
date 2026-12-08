@@ -10,8 +10,8 @@ async function tratar(store, corpo, agora = Date.now()) {
   const { acao } = corpo || {}, codigo = String((corpo && corpo.codigo) || '').toUpperCase();
   if (acao === 'criar') {
     if (!sdpOk(corpo.sdp)) return [400, { erro: 'Pedido inválido.' }];
-    let c; for (let i = 0; i < 5; i++) { c = novoCodigo(); if (!await store.get('o-' + c) && !await store.get('r-' + c)) break; }
-    const chave = segredo();
+    // Não consulta antes de gravar: o Netlify guarda o "não existe" por uns 10 s e o convidado não acharia a sala.
+    const c = novoCodigo(), chave = segredo();
     await store.set('o-' + c, { sdp: corpo.sdp, chave, em: agora });
     return [200, { codigo: c, chave }];
   }

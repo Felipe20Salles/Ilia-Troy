@@ -5,7 +5,7 @@ window.REDE=(()=>{
  const API='/.netlify/functions/sinal',PARTE=15000,ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
  let pc=null,canal=null,chave='',codigo='',vivo=0,bate=0,fora=0,partes=[];const R={papel:null,aberto:false,aoAbrir(){},aoReceber(){},aoCair(){},aoVoltar(){},aoPerder(){}};
  async function pedir(o){let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});}catch(e){throw Error('Sem ligação com o servidor das salas.');}
-  let d={};try{d=await r.json();}catch(e){}if(!r.ok)throw Error(d.erro||'O servidor das salas não respondeu.');return d;}
+  let d={};try{d=await r.json();}catch(e){}if(!r.ok)throw Object.assign(Error(d.erro||'O servidor das salas não respondeu.'),{status:r.status});return d;}
  // Espera juntar os endereços, para mandar o convite de uma vez só.
  const juntar=()=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();const t=setTimeout(ok,3500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);ok();}});});
  function nova(){fechar();pc=new RTCPeerConnection({iceServers:ICE});const meu=pc;
@@ -23,8 +23,10 @@ window.REDE=(()=>{
   const d=await pedir({acao:'criar',sdp:pc.localDescription.sdp});if(meu!==pc)return;codigo=d.codigo;chave=d.chave;aoCodigo(codigo);
   let falhas=0;while(meu===pc&&!R.aberto){await new Promise(k=>setTimeout(k,1500));if(meu!==pc)return;let r;try{r=await pedir({acao:'esperar',codigo,chave});falhas=0;}catch(e){if(++falhas>4)throw e;continue;}
    if(r.sdp){await pc.setRemoteDescription({type:'answer',sdp:r.sdp});return;}}};
- R.entrar=async c=>{nova();R.papel='convidado';const meu=pc;codigo=String(c).trim().toUpperCase();pc.ondatachannel=e=>ligar(e.channel);const o=await pedir({acao:'oferta',codigo});
+ R.entrar=async c=>{nova();R.papel='convidado';const meu=pc;codigo=String(c).trim().toUpperCase();pc.ondatachannel=e=>ligar(e.channel);let o;
+  // Uma sala recém-criada pode demorar alguns segundos para aparecer no servidor.
+  for(let i=0;!o;i++){try{o=await pedir({acao:'oferta',codigo});}catch(e){if(e.status!==404||i>=6)throw e;await new Promise(k=>setTimeout(k,2000));}if(meu!==pc)return;}
   await pc.setRemoteDescription({type:'offer',sdp:o.sdp});await pc.setLocalDescription(await pc.createAnswer());await juntar();await pedir({acao:'responder',codigo,sdp:pc.localDescription.sdp});
-  setTimeout(()=>{if(meu===pc&&!R.aberto)perder('Não deu para se ligar ao outro computador. Peça uma sala nova ou tente outra rede.');},25000);};
+  setTimeout(()=>{if(meu===pc&&!R.aberto)perder('Não deu para se ligar ao outro computador. Peça uma sala nova ou tente outra rede.');},40000);};
  R.fechar=fechar;return R;
 })();

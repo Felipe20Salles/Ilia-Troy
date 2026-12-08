@@ -145,6 +145,8 @@
  @media (max-width:900px){#escolha{grid-template-columns:repeat(2,minmax(0,1fr))}}
  #sala .ini{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#sala .dl.sec{border:1px solid var(--line);background:#2f2921;color:var(--ink)}
  [hidden]{display:none!important}
+/* A barra que o Netlify põe nas prévias cobria os botões e o comando do jogo. */
+[data-netlify-deploy-id]{display:none!important}
 </style>
 <link rel="stylesheet" href="territorios-manual.css">
 <canvas id="gl" aria-label="Mapa da Tróade"></canvas>

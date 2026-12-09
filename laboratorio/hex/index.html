@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratório hexagonal · Ilia</title>
+<style>
+:root{--bg:#1d1a15;--panel:#2a251d;--ink:#f1e6cf;--muted:#b7a888;--line:#4a4031;--gold:#e0b44c;--greek:#4f8fd6;--troy:#c8483b;--ok:#6fbf6a;--warn:#e39a3b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,Segoe UI,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:#16130f}
+header h1{font-size:17px;margin:0;color:var(--gold)}
+header .tag{font-size:12px;padding:2px 8px;border:1px solid var(--warn);color:var(--warn);border-radius:99px}
+.stat{font-size:13px;color:var(--muted)}.stat b{color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px;max-width:1400px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.board{background:#120f0b;border:1px solid var(--line);border-radius:10px;padding:8px}
+.board svg{width:100%;height:auto;display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.panel h2{font-size:16px;margin:0;color:var(--gold)}.panel h3{font-size:14px;margin:4px 0 0;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.panel p{margin:0}
+button{font:inherit;background:#3b3326;color:var(--ink);border:1px solid #6b5c43;border-radius:7px;padding:7px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--gold)}button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--gold);color:#1d1a15;border-color:var(--gold);font-weight:600}
+select{font:inherit;background:#1d1a15;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px;max-width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hero{display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.hero.sel{border-color:var(--gold);background:#3a311f}.hero.down{opacity:.5}
+.hero img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.pips{letter-spacing:1px;color:var(--ok)}.pips i{color:#5a4a3a;font-style:normal}
+.small{font-size:12.5px;color:var(--muted)}
+.rules li{margin:2px 0}.rules{margin:0;padding-left:18px;font-size:13px}
+.log{max-height:220px;overflow:auto;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.log div{margin:2px 0}
+.cell{cursor:pointer;stroke:#120f0b;stroke-width:2}
+.hl-move{stroke:var(--ok);stroke-width:4}.hl-atk{stroke:var(--troy);stroke-width:4}.hl-sel{stroke:var(--gold);stroke-width:4}
+.mhex{cursor:pointer}
+.unit{pointer-events:none}
+.body,.hop,.shd{transform-box:view-box;transform-origin:0 22px}
+.face{transform-box:fill-box;transform-origin:50% 100%;transition:transform .25s ease-in-out}
+.idle{transform-box:fill-box;transform-origin:50% 100%;animation:bob 2.6s ease-in-out infinite}
+.down .idle{animation:none;transform:rotate(-78deg) translate(10px,0);opacity:.55}
+@keyframes bob{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,1.035) translateY(-1px)}}
+.sel-ring{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}
+#fx,#units{pointer-events:none}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--gold);border-radius:12px;max-width:520px;width:calc(100% - 32px);padding:18px}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 4px;color:var(--gold);font-size:18px}
+dialog ul{padding-left:18px;margin:6px 0}dialog li{margin:3px 0}
+.table{background:#1d1a15;border:1px dashed var(--warn);border-radius:8px;padding:8px 10px;margin-top:8px}
+.table b{color:var(--warn)}
+</style>
+</head>
+<body>
+<header><h1>Laboratório hexagonal</h1><span class="tag">mundo paralelo · não altera o jogo</span><span class="stat" id="hud"></span></header>
+<main><div class="board" id="board"></div><aside class="panel" id="panel"></aside></main>
+<dialog id="dlg"></dialog>
+<script src="../../cooperativo/heroes.js"></script>
+<script src="../../cooperativo/troops.js"></script>
+<script>
+'use strict';
+const HEROES=TroyHeroes,TT=TroyTroops.types,ART='../../cooperativo/assets/';
+const MAP=[['M3',472,205],['M4',680,205],['M1',888,205],['M5',1096,205],['M2',1304,205],
+['P3',368,385],['P7',576,385],['P4',784,385],['B5',992,385],['B3',1200,385],
+['P1',264,565],['P6',472,565],['C2',680,565],['C1',888,565],['B1',1096,565],['B4',1304,565],
+['A1',368,745],['A2',576,745],['P2',784,745],['P5',992,745],['B2',1200,745],
+['N1',472,925],['N2',680,925],['N3',888,925],['N4',1096,925],['N5',1304,925]];
+const XY=Object.fromEntries(MAP.map(([id,x,y])=>[id,[x,y]]));
+const NB=Object.fromEntries(MAP.map(([a,ax,ay])=>[a,MAP.filter(([b,bx,by])=>b!==a&&Math.hypot(ax-bx,ay-by)<215).map(m=>m[0])]));
+const TERRAIN=id=>id==='P5'?'bosque':{M:'portoes',P:'planicie',B:'bosque',C:'colina',A:'acampamento',N:'navios'}[id[0]];
+const TNAME={portoes:'Muralha',planicie:'Planície',bosque:'Bosque',colina:'Colina',acampamento:'Acampamento',navios:'Navios'};
+const TCOLOR={portoes:'#c8b48d',planicie:'#e2c874',bosque:'#3f7a3a',colina:'#a7aa9b',acampamento:'#e8d9ab',navios:'#3180c2'};
+const GARRISON={P1:['explorador','explorador'],P6:['explorador','lanceiro'],P2:['explorador','lanceiro'],
+ C2:['arqueiro','lanceiro'],C1:['arqueiro','lanceiro','explorador'],P3:['lanceiro','explorador'],P7:['lanceiro','lanceiro'],
+ P4:['lanceiro','arqueiro','explorador'],P5:['explorador','arqueiro'],B1:['explorador','arqueiro','lanceiro'],B2:['explorador','arqueiro'],
+ B3:['arqueiro','lanceiro','explorador'],B4:['explorador','arqueiro'],B5:['arqueiro','lanceiro','lanceiro'],
+ M3:['guarda','arqueiro','lanceiro'],M4:['guarda','arqueiro','lanceiro'],M5:['guarda','arqueiro','lanceiro'],M2:['guarda','arqueiro','lanceiro'],
+ M1:['guarda','heitor','paris','lanceiro','arqueiro']};
+const RULES={planicie:['Campo aberto: rochas bloqueiam passagem.'],
+ bosque:['Mata (♣): quem está nela sofre 1 a menos de ataques à distância.'],
+ colina:['Alto (▲): quem está no alto causa +1 corpo a corpo contra quem está embaixo e alcança 1 casa a mais à distância.'],
+ portoes:['Muro bloqueia. Quem está no portão tem +1 de Armadura.','Alto (▲) atrás do muro: +1 corpo a corpo contra quem está embaixo, +1 alcance.']};
+const LAYOUT={planicie:{rocha:['2,-1','-2,1']},
+ bosque:{mata:['1,-1','-1,0','0,1','2,-2','-2,2','0,-2','1,1']},
+ colina:{alto:['0,0','1,-1','0,-1','-1,0'],rocha:['-2,0']},
+ portoes:{muro:['-1,-1','1,-1','2,-1'],portao:['0,-1'],alto:['0,-2','1,-2','2,-2']}};
+const DIRS=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]],S3=Math.sqrt(3);
+const K=(q,r)=>q+','+r,P=k=>k.split(',').map(Number);
+const dist=(a,b)=>{const[aq,ar]=P(a),[bq,br]=P(b);return(Math.abs(aq-bq)+Math.abs(ar-br)+Math.abs(aq+ar-bq-br))/2;};
+const CELLS=[];for(let q=-2;q<=2;q++)for(let r=Math.max(-2,-q-2);r<=Math.min(2,-q+2);r++)CELLS.push(K(q,r));
+const adj=k=>{const[q,r]=P(k);return DIRS.map(([dq,dr])=>K(q+dq,r+dr)).filter(c=>CELLS.includes(c));};
+const angOf=k=>{const[q,r]=P(k);return Math.atan2(1.5*r,S3*(q+r/2));};
+const angDiff=(a,b)=>{let d=Math.abs(a-b)%(2*Math.PI);return d>Math.PI?2*Math.PI-d:d;};
+const macroAng=(from,to)=>Math.atan2(XY[from][1]-XY[to][1],XY[from][0]-XY[to][0]);
+const hname=id=>HEROES.find(h=>h.id===id).name;
+const tname=t=>TT[t.type].short;
+
+let S;
+function fresh(){const control={},garrison={};for(const[id]of MAP){const g=/^[AN]/.test(id);control[id]=g?'grego':'troia';garrison[id]=g?[]:[...(GARRISON[id]||[])];}
+ return{phase:'team',round:1,armazem:4,control,garrison,heroes:[],target:null,plan:{},battle:null,log:[]};}
+S=fresh();
+const log=(m)=>{(S.battle?S.battle.log:S.log).unshift(m);};
+
+// ---------- montagem da equipe ----------
+function makeHero(id){const st=HEROES.stats({id,level:1});return{id,max:st.maxHp,hp:st.maxHp,atk:st.attack,armor:st.armor,acts:st.actions,ap:st.actions,ready:true,survivor:false,provoke:false};}
+
+// ---------- mapa macro ----------
+const greekNb=id=>NB[id].filter(n=>S.control[n]==='grego');
+const troyNb=id=>NB[id].filter(n=>S.control[n]==='troia');
+const attackable=id=>S.control[id]==='troia'&&greekNb(id).length>0;
+const frontier=()=>MAP.map(m=>m[0]).filter(id=>S.control[id]==='grego'&&!/^[AN]/.test(id));
+const delayed=id=>NB[id].some(n=>S.control[n]==='grego'&&TERRAIN(n)==='colina');
+
+function hexPts(x,y,s){return[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-30);return(x+s*Math.cos(a)).toFixed(1)+','+(y+s*Math.sin(a)).toFixed(1);}).join(' ');}
+function renderMacro(){let o=`<svg viewBox="140 60 1290 1000"><defs>${texDefs('mt',260)}</defs>`;
+ for(const[id,x,y]of MAP){const t=TERRAIN(id),c=S.control[id],tg=S.target===id,can=S.phase==='macro'&&attackable(id);
+  o+=`<g class="mhex" data-hex="${id}"><polygon points="${hexPts(x,y,118)}" fill="url(#mt-${t})" stroke="#16130f" stroke-width="5"/><polygon points="${hexPts(x,y,118)}" fill="${c==='troia'?'#3a0a0640':'#4f8fd62e'}"/>`;
+  if(c==='troia')o+=`<polygon points="${hexPts(x,y,104)}" fill="none" stroke="${tg?'#e0b44c':can?'#ff8a70':'#8e2f26'}" stroke-width="${tg?10:can?7:4}" stroke-dasharray="${can||tg?'0':'14 8'}"/>`;
+  else o+=`<polygon points="${hexPts(x,y,104)}" fill="none" stroke="#4f8fd6" stroke-width="6"/>`;
+  o+=`<text x="${x}" y="${y-30}" text-anchor="middle" font-size="40" font-weight="800" fill="#fff8e6" stroke="#16100a" stroke-width="7" paint-order="stroke">${id}</text>`;
+  if(c==='troia'){const g=S.garrison[id];o+=`<text x="${x}" y="${y+28}" text-anchor="middle" font-size="27" font-weight="700" fill="#ffb3a6" stroke="#16100a" stroke-width="6" paint-order="stroke">⚔ ${g.length}</text>`;}
+  else if(Object.values(S.plan).some(p=>p.kind==='guard'&&p.hex===id))o+=`<text x="${x}" y="${y+30}" text-anchor="middle" font-size="26" fill="#123">🛡</text>`;
+  else o+=`<text x="${x}" y="${y+30}" text-anchor="middle" font-size="24" font-weight="700" fill="#cfe4ff" stroke="#0c1a2b" stroke-width="6" paint-order="stroke">grego</text>`;
+  o+='</g>';}
+ board.innerHTML=o+'</svg>';
+ board.querySelectorAll('.mhex').forEach(g=>g.onclick=()=>{const id=g.dataset.hex;if(S.phase==='macro'&&attackable(id)){S.target=id;defaultPlan();render();}});}
+
+function defaultPlan(){const gn=greekNb(S.target);S.plan={};S.heroes.forEach(h=>{S.plan[h.id]=h.hp>0?{kind:'attack',hex:gn[0]}:{kind:'rest'};});}
+function planOptions(h){const o=[];greekNb(S.target).forEach(n=>o.push([`attack:${n}`,`Atacar entrando por ${n}`]));frontier().forEach(n=>o.push([`guard:${n}`,`Guardar ${n}`]));o.push(['rest','Descansar (+1 vida, 1 comida do armazém)']);return o;}
+
+function panelMacro(){const t=S.target;let o=`<h2>Rodada de campanha ${S.round}</h2><p class="small">Escolha um território troiano com contorno claro (vizinho de território grego). Cada vizinho grego é um lado por onde dá para entrar na batalha; cada vizinho troiano manda reforços.</p>`;
+ o+=heroList(false);
+ if(!t)return o+'<p>Toque num território para planejar o ataque.</p>'+logBox(S.log);
+ const terr=TERRAIN(t),tn=troyNb(t);
+ o+=`<h3>Alvo: ${t} · ${TNAME[terr]}</h3><ul class="rules">${(RULES[terr]||[]).map(r=>`<li>${r}</li>`).join('')}</ul>`;
+ o+=`<p><b>Guarnição:</b> ${S.garrison[t].map(x=>TT[x].short).join(', ')||'vazia'}</p>`;
+ o+=`<p><b>Reforços:</b> ${tn.length?tn.map(n=>`${n} (${S.garrison[n][0]?TT[S.garrison[n][0]].short:'nenhum'})`).join(', '):'nenhum: território isolado'}<br><span class="small">${delayed(t)?'Uma colina grega vizinha vigia a área: os reforços só chegam ao fim da rodada 4.':'Chegam ao fim da rodada 2, pelo lado de onde vêm. Cada reforço sai da guarnição do vizinho.'}</span></p>`;
+ o+=`<h3>Ordens</h3>`;
+ S.heroes.forEach(h=>{const p=S.plan[h.id],v=p.kind==='rest'?'rest':`${p.kind}:${p.hex}`;
+  o+=`<div class="row"><b style="min-width:86px">${hname(h.id)}</b><select data-plan="${h.id}" ${h.hp>0?'':'disabled'}>${planOptions(h).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select></div>`;});
+ const n=Object.values(S.plan).filter(p=>p.kind==='attack').length;
+ o+=`<div class="row"><button class="primary" id="go" ${n?'':'disabled'}>Iniciar batalha em ${t}</button><button id="cancel">Cancelar</button></div>`;
+ return o+logBox(S.log);}
+
+// ---------- batalha ----------
+function startBattle(){FX=[];const t=S.target,terr=TERRAIN(t),lay=LAYOUT[terr]||{};const cell={};CELLS.forEach(c=>cell[c]='aberto');
+ for(const[kind,list]of Object.entries(lay))list.forEach(c=>cell[c]=kind);
+ const B=S.battle={hex:t,terr,cell,round:1,pos:{},troops:[],sel:null,mode:null,log:[],reinf:delayed(t)?[4]:[2],uid:0,entries:{}};
+ const attackers=S.heroes.filter(h=>S.plan[h.id].kind==='attack'&&h.hp>0);
+ attackers.forEach(h=>{h.ap=h.acts;h.ready=true;h.provoke=false;h.survivor=false;const from=S.plan[h.id].hex;B.entries[h.id]=from;
+  const c=edgeCells(macroAng(from,t)).find(c=>!occupied(c));if(c)B.pos[h.id]=c;});
+ const heroCells=Object.values(B.pos);
+ S.garrison[t].forEach(type=>{const ranged=TT[type].range>0;const free=CELLS.filter(c=>!blocked(c)&&!occupied(c));
+  const score=c=>{const md=Math.min(...heroCells.map(h=>dist(h,c)));let s=ranged?md*2:md-dist(c,'0,0');if(type==='guarda'&&cell[c]==='portao')s+=50;if(cell[c]==='alto')s+=ranged?3:1;if(cell[c]==='mata'&&ranged)s+=1;return s;};
+  free.sort((a,b)=>score(b)-score(a));if(free[0])addTroop(type,free[0],null);});
+ S.garrison[t]=[];S.phase='battle';log(`Batalha em ${t} (${TNAME[terr]}). Heróis entram pelos lados ${[...new Set(Object.values(B.entries))].join(' e ')}.`);}
+function addTroop(type,c,from){const d=TT[type];S.battle.troops.push({uid:++S.battle.uid,type,hp:d.hp,max:d.hp,atk:d.attack,armor:d.armor,range:d.range>0?3:1,cell:c,stun:false,broken:false,from});}
+function edgeCells(a){const sc=c=>c==='0,0'?99:angDiff(angOf(c),a)*2+(2-dist(c,'0,0'))*0.6;return CELLS.filter(c=>!blocked(c)).sort((x,y)=>sc(x)-sc(y));}
+const blocked=c=>['rocha','muro'].includes(S.battle.cell[c]);
+const heroAt=c=>S.heroes.find(h=>S.battle.pos[h.id]===c);
+const troopAt=c=>S.battle.troops.find(t=>t.hp>0&&t.cell===c);
+const occupied=c=>!!(heroAt(c)||troopAt(c));
+const alto=c=>S.battle.cell[c]==='alto';
+const standing=()=>S.heroes.filter(h=>S.battle.pos[h.id]&&h.hp>0);
+const liveTroops=()=>S.battle.troops.filter(t=>t.hp>0);
+function troopArmor(t){if(t.broken)return 0;let a=t.armor;if(S.battle.cell[t.cell]==='portao')a++;if(t.type==='lanceiro'&&adj(t.cell).some(c=>{const o=troopAt(c);return o&&o.type==='lanceiro';}))a++;return a;}
+const heroesAdj=(c,except)=>standing().filter(h=>h.id!==except&&adj(c).includes(S.battle.pos[h.id]));
+function heroRange(h){return h.id==='odisseu'?2+(alto(S.battle.pos[h.id])?1:0):1;}
+
+let TABLE=null; // fichas a retirar, agrupadas
+function hurtHero(h,amount,ignoreArmor,why){const arm=ignoreArmor?0:h.armor+(h.provoke?1:0);const d=Math.max(0,amount-arm);h.hp=Math.max(0,h.hp-d);FX.push({k:'hit',who:'h:'+h.id,n:d});
+ if(TABLE&&d)TABLE[h.id]=(TABLE[h.id]||0)+d;
+ log(`${why}: ${hname(h.id)} sofre ${d}${d?` (retirem ${d} ficha${d>1?'s':''})`:''}.`);
+ if(h.hp===0&&h.id==='ajax'&&!h.survivor){h.survivor=true;h.hp=1;if(TABLE)TABLE.ajax=(TABLE.ajax||0)-1;log('Sobrevivente: Ájax volta com 1 de vida.');}
+ if(h.hp===0){h.ap=0;log(`${hname(h.id)} caiu.`);}return d;}
+function hurtTroop(t,amount,ignoreArmor){const d=Math.max(0,amount-(ignoreArmor?0:troopArmor(t)));t.hp=Math.max(0,t.hp-d);if(!t.hp)t.fx=true;FX.push({k:'hit',who:'t:'+t.uid,n:d,fell:!t.hp});return d;}
+
+function heroStrike(h,t,base,o={}){const hc=S.battle.pos[h.id],ranged=dist(hc,t.cell)>1;let bonus=0,notes=[];
+ if(!ranged){const f=Math.min(2,heroesAdj(t.cell,h.id).length);if(f){bonus+=f;notes.push(`+${f} cerco`);}if(alto(hc)&&!alto(t.cell)){bonus++;notes.push('+1 alto');}}
+ else if(S.battle.cell[t.cell]==='mata'){bonus--;notes.push('-1 mata');}
+ FX.push({k:ranged?'shot':'lunge',who:'h:'+h.id,to:t.cell});const arm=o.ignoreArmor?0:troopArmor(t);const d=hurtTroop(t,base+bonus,o.ignoreArmor);
+ log(`${o.label||hname(h.id)} → ${tname(t)}: ${base}${notes.length?' '+notes.join(' '):''}${arm?` − ${arm} armadura`:''} = ${d}.${t.hp?'':' Derrotado.'}`);
+ if(o.after)o.after(t);
+ if(t.hp>0&&!ranged&&!o.noRebote&&!t.stun){if(heroesAdj(t.cell).length>=3)log(`${tname(t)} está cercado: sem rebote.`);else hurtHero(h,Math.floor(t.atk/2),false,`Rebote de ${tname(t)}`);}}
+
+function spend(h){h.ap--;checkEnd();render();}
+function canAct(h){return h&&h.hp>0&&h.ap>0&&S.phase==='battle'&&!S.battle.result&&!BUSY;}
+
+function stepTo(h,c){const from=S.battle.pos[h.id];const left=adj(from).map(troopAt).filter(t=>t&&!t.stun&&!adj(c).includes(t.cell));
+ S.battle.pos[h.id]=c;if(left.length){const w=left.sort((a,b)=>a.atk-b.atk)[0];hurtHero(h,Math.floor(w.atk/2),true,`Golpe de fuga de ${tname(w)}`);}}
+
+function cellClick(c){const B=S.battle;if(S.phase!=='battle'||BUSY||B.result)return;const h=S.heroes.find(x=>x.id===B.sel);const m=B.mode;
+ if(m){return modeClick(m,h,c);}
+ const hh=heroAt(c);if(hh){B.sel=hh.id;render();return;}
+ if(!canAct(h))return;const t=troopAt(c),hc=B.pos[h.id];
+ if(t&&dist(hc,c)<=heroRange(h)){heroStrike(h,t,h.atk,{ignoreArmor:h.id==='odisseu'});spend(h);return;}
+ if(!t&&!blocked(c)&&adj(hc).includes(c)&&!occupied(c)){stepTo(h,c);spend(h);}}
+
+function useAbility(){const B=S.battle,h=S.heroes.find(x=>x.id===B.sel);if(!canAct(h)||!h.ready)return;
+ if(h.id==='agamemnon'){h.provoke=true;h.ready=false;log('Provocação: até o fim da resposta de Troia, tropas a até 3 casas atacam Agamêmnon, que ganha Armadura +1.');spend(h);return;}
+ B.mode={id:h.id,hits:[]};render();}
+function modeClick(m,h,c){const B=S.battle,hc=B.pos[h.id],t=troopAt(c);
+ const done=()=>{B.mode=null;h.ready=false;spend(h);};
+ if(h.id==='ajax'){if(t&&adj(hc).includes(c)){heroStrike(h,t,2,{label:'Golpe de Escudo',noRebote:true,after:x=>{x.broken=true;if(x.hp)x.stun=true;}});done();}return;}
+ if(h.id==='aquiles'){if(!t)return;const spots=CELLS.filter(s=>adj(t.cell).includes(s)&&(s===hc||!occupied(s)&&!blocked(s))&&pathLen(hc,s)<=2);if(!spots.length)return;spots.sort((a,b)=>pathLen(hc,a)-pathLen(hc,b));B.pos[h.id]=spots[0];heroStrike(h,t,3,{label:'Investida de Aquiles'});done();return;}
+ if(h.id==='odisseu'){if(!t||dist(hc,c)>3||m.hits.includes(t.uid))return;m.hits.push(t.uid);
+  const shoot=x=>{FX.push({k:'shot',who:'h:odisseu',to:x.cell});const d=hurtTroop(x,2-(B.cell[x.cell]==='mata'?1:0),true);log(`Disparo Duplo → ${tname(x)}: ${d}.${x.hp?'':' Derrotado.'}`);};
+  shoot(t);if(m.hits.length>=2)done();else render();return;}
+ if(h.id==='menelau'){if(!m.ally){const a=heroAt(c);if(a&&a.id!=='menelau'&&a.hp>0&&adj(hc).includes(c)){m.ally=a.id;render();}return;}
+  const a=S.heroes.find(x=>x.id===m.ally);if(!occupied(c)&&!blocked(c)&&dist(B.pos[a.id],c)<=2){B.pos[a.id]=c;log(`Abrir Caminho: Menelau leva ${hname(a.id)} sem golpe de fuga.`);done();}}}
+function pathLen(a,b){if(a===b)return 0;const seen=new Set([a]);let fr=[a],n=0;while(fr.length&&n<4){n++;const nx=[];for(const c of fr)for(const d of adj(c)){if(seen.has(d)||blocked(d))continue;if(d===b)return n;if(occupied(d))continue;seen.add(d);nx.push(d);}fr=nx;}return 99;}
+function prepare(){const h=S.heroes.find(x=>x.id===S.battle.sel);if(!canAct(h)||h.ready)return;h.ready=true;log(`${hname(h.id)} prepara a habilidade.`);spend(h);}
+function rescue(){const B=S.battle,h=S.heroes.find(x=>x.id===B.sel);if(!h||h.hp<2)return;const f=S.heroes.find(x=>B.pos[x.id]&&x.hp===0&&adj(B.pos[h.id]).includes(B.pos[x.id]));if(!f)return;h.hp--;f.hp=1;f.ap=0;log(`Socorro: ${hname(h.id)} passa 1 ficha a ${hname(f.id)}, que volta com 1.`);render();}
+
+function bfsStep(from,goals){const seen=new Set([from]);let fr=[[from,null]];while(fr.length){const nx=[];for(const[c,first]of fr)for(const d of adj(c)){if(seen.has(d)||blocked(d))continue;seen.add(d);const f=first||d;if(occupied(d))continue;if(goals.includes(d))return f;nx.push([d,f]);}fr=nx;}return null;}
+
+async function troyPhase(){if(BUSY)return;const B=S.battle;BUSY=true;TABLE={};const acts=[],reinf=[];const before=B.log.length;B.sel=null;render();
+ for(const t of B.troops){await FXP;await sleep(180);if(t.hp<=0)continue;const st=standing();if(!st.length)break;render();
+  if(t.stun){t.stun=false;acts.push(`${tname(t)} está atordoado e perde a ativação.`);continue;}
+  const prov=st.find(h=>h.provoke&&dist(t.cell,B.pos[h.id])<=3);
+  const pick=list=>prov&&list.includes(prov)?prov:list.sort((a,b)=>a.hp-b.hp)[0];
+  if(t.range>1){const rng=t.range+(alto(t.cell)?1:0);const inR=st.filter(h=>dist(t.cell,B.pos[h.id])<=rng);
+   if(inR.length){const h=pick(inR),hc=B.pos[h.id],far=dist(t.cell,hc)>1;const dmg=t.atk-(far?1:0)-(B.cell[hc]==='mata'?1:0);acts.push(`${tname(t)} atira em ${hname(h.id)}.`);FX.push({k:'shot',who:'t:'+t.uid,to:hc});hurtHero(h,dmg,false,`Tiro de ${tname(t)}${far?' (de longe, −1)':''}${B.cell[hc]==='mata'?' (mata, −1)':''}`);}
+   else{const goal=prov||st.sort((a,b)=>dist(t.cell,B.pos[a.id])-dist(t.cell,B.pos[b.id]))[0];const s=bfsStep(t.cell,adj(B.pos[goal.id]));if(s&&!occupied(s)){t.cell=s;acts.push(`${tname(t)} avança.`);}}
+   continue;}
+  let near=st.filter(h=>adj(t.cell).includes(B.pos[h.id]));
+  if(!near.length||prov&&!near.includes(prov)){const goal=prov||st.sort((a,b)=>dist(t.cell,B.pos[a.id])-dist(t.cell,B.pos[b.id]))[0];const s=bfsStep(t.cell,adj(B.pos[goal.id]));if(s&&!occupied(s)){t.cell=s;acts.push(`${tname(t)} avança.`);}near=st.filter(h=>adj(t.cell).includes(B.pos[h.id]));}
+  if(near.length){const h=pick(near),hc=B.pos[h.id];const bonus=alto(t.cell)&&!alto(hc)?1:0;acts.push(`${tname(t)} ataca ${hname(h.id)}.`);FX.push({k:'lunge',who:'t:'+t.uid,to:hc});
+   hurtHero(h,t.atk+bonus,false,`Ataque de ${tname(t)}${bonus?' (do alto, +1)':''}`);
+   if(h.hp>0){const d=hurtTroop(t,Math.floor(h.atk/2),false);log(`Rebote de ${hname(h.id)} → ${tname(t)}: ${d}.${t.hp?'':' Derrotado.'}`);}}}
+ if(B.reinf.includes(B.round)&&liveTroops().length&&standing().length){for(const n of troyNb(B.hex)){const type=S.garrison[n].shift();if(!type)continue;const c=edgeCells(macroAng(n,B.hex)).find(c=>!occupied(c));if(!c){S.garrison[n].unshift(type);continue;}addTroop(type,c,n);FX.push({k:'enter',who:'t:'+S.battle.uid});reinf.push(`${TT[type].name} chega de ${n}.`);}}
+ render();await FXP;await sleep(250);BUSY=false;
+ S.heroes.forEach(h=>{h.provoke=false;if(B.pos[h.id]&&h.hp>0)h.ap=h.acts;});
+ const detail=B.log.slice(0,B.log.length-before).reverse();const table=TABLE;TABLE=null;
+ B.round++;const end=checkEnd(true);
+ showReport(`Resposta de Troia · rodada ${B.round-1}`,acts,reinf,table,detail,end);}
+
+function checkEnd(fromTroy){const B=S.battle;if(!B||S.phase!=='battle')return null;
+ let r=null;if(!liveTroops().length)r='win';else if(!standing().length)r='lose';else if(fromTroy&&B.round>6)r='hold';
+ if(r){B.result=r;if(!fromTroy)FXP.then(()=>sleep(500)).then(finishBattle);}return r;}
+function finishBattle(){const B=S.battle,r=B.result;S.phase='after';
+ if(r==='win'){S.control[B.hex]='grego';S.held=B.hex;log(`${B.hex} conquistado.`);}
+ else{S.garrison[B.hex]=liveTroops().map(t=>t.type);}
+ const msgs=[r==='win'?`${B.hex} agora é grego.`:r==='lose'?'Todos os heróis caíram. Troia mantém o território.':`Seis rodadas sem vencer: os heróis recuam. Troia mantém ${B.hex} com ${liveTroops().length} tropa(s).`];
+ S.heroes.filter(h=>B.pos[h.id]&&h.hp===0).forEach(h=>{h.hp=1;msgs.push(`${hname(h.id)} é carregado de volta e fica com 1 de vida (coloquem 1 ficha).`);});
+ S.log.unshift(...B.log.slice(0,8));S.battle=null;endCampaignRound(msgs);}
+
+function endCampaignRound(msgs){const lines=[...msgs];
+ for(const h of S.heroes){const p=S.plan[h.id];if(p&&p.kind==='rest'&&h.hp<h.max&&S.armazem>0){S.armazem--;h.hp++;lines.push(`${hname(h.id)} descansa: +1 vida (1 comida do armazém).`);}}
+ const prod=MAP.map(m=>m[0]).filter(id=>S.control[id]==='grego'&&['planicie','bosque'].includes(TERRAIN(id)));
+ if(prod.length){S.armazem+=prod.length;lines.push(`Produção: +${prod.length} comida (${prod.join(', ')}).`);}
+ const guards=Object.fromEntries(S.heroes.filter(h=>S.plan[h.id]?.kind==='guard').map(h=>[S.plan[h.id].hex,h]));const held=S.held;S.held=null;
+ const cand=frontier().filter(id=>id!==held&&troyNb(id).length>=2).sort((a,b)=>troyNb(b).length-troyNb(a).length||a.localeCompare(b));
+ if(cand.length){const id=cand[0],g=guards[id];
+  if(g){TABLE={};hurtHero(g,1,false,`Contra-ataque em ${id}`);const d=TABLE[g.id]||0;TABLE=null;lines.push(`Troia contra-ataca ${id}; ${hname(g.id)} segura a posição${d?` e perde ${d} ficha`:''}.`);}
+  else{S.control[id]='troia';S.garrison[id]=['explorador','lanceiro'];lines.push(`Troia contra-ataca ${id}, sem guarda: o território volta para Troia (batedores e lanceiros).`);}}
+ if(S.round%2===0){const front=MAP.map(m=>m[0]).filter(id=>S.control[id]==='troia'&&greekNb(id).length&&S.garrison[id].length<4);front.forEach(id=>S.garrison[id].push('explorador'));if(front.length)lines.push(`Troia reforça a fronteira: +1 batedor em ${front.join(', ')}.`);}
+ S.round++;S.target=null;S.plan={};S.phase='macro';
+ if(S.control.M1==='grego'){S.phase='over';lines.unshift('O portão M1 caiu. Vitória do laboratório.');}
+ else if(S.round>12){S.phase='over';lines.unshift('Doze rodadas sem tomar o portão. Troia resiste.');}
+ lines.forEach(l=>log(l));showDialog('Fim da rodada de campanha',`<ul>${lines.map(l=>`<li>${l}</li>`).join('')}</ul>`,'Seguir');}
+
+function showReport(title,acts,reinf,table,detail,end){const tb=Object.entries(table).filter(([,n])=>n>0);
+ let o=`<p class="small">Tudo o que Troia fez nesta fase, num aviso só.</p><h3>Movimentos e ataques</h3><ul>${acts.map(a=>`<li>${a}</li>`).join('')||'<li>Nenhuma tropa agiu.</li>'}</ul>`;
+ if(reinf.length)o+=`<h3>Reforços</h3><ul>${reinf.map(a=>`<li>${a}</li>`).join('')}</ul>`;
+ o+=`<div class="table"><b>Na mesa:</b> ${tb.length?tb.map(([id,n])=>`retirem ${n} ficha${n>1?'s':''} de ${hname(id)}`).join('; '):'nenhuma ficha a retirar'}.${reinf.length?' Coloquem os reforços nas casas indicadas.':''}</div>`;
+ o+=`<details><summary class="small">Contas</summary><ul class="small">${detail.map(d=>`<li>${d}</li>`).join('')}</ul></details>`;
+ showDialog(title,o,end?'Ver resultado':'Feito na mesa',()=>{if(end)finishBattle();else render();});}
+
+function showDialog(title,html,btn,cb){dlg.innerHTML=`<h2>${title}</h2>${html}<div class="row" style="margin-top:12px"><button class="primary" id="dok">${btn}</button></div>`;dlg.showModal();dok.onclick=()=>{dlg.close();(cb||render)();};}
+
+// ---------- render ----------
+function heroList(battle){return S.heroes.map(h=>{const sel=battle&&S.battle.sel===h.id,inb=!battle||S.battle.pos[h.id];if(!inb)return'';
+ return`<div class="hero ${sel?'sel':''} ${h.hp?'':'down'}" data-hero="${h.id}"><img src="${ART}identidade/avatar-${h.id}.webp" alt=""><div><b>${hname(h.id)}</b> <span class="pips">${'●'.repeat(h.hp)}<i>${'●'.repeat(h.max-h.hp)}</i></span><br><span class="small">Ataque ${h.atk}${h.armor?` · Armadura ${h.armor}`:''}${battle?` · ações ${h.ap} · habilidade ${h.ready?'pronta':'usada'}`:''}${h.provoke?' · provocando':''}</span></div></div>`;}).join('');}
+const ABIL={aquiles:'Investida: anda até 2 casas e ataca com 3.',ajax:'Golpe de Escudo: 2 de dano, quebra a armadura e atordoa (sem rebote).',odisseu:'Disparo Duplo: 2 de dano em até 2 inimigos a até 3 casas, ignorando armadura.',menelau:'Abrir Caminho: escolha um aliado vizinho e leve-o até 2 casas, sem golpe de fuga.',agamemnon:'Provocação: tropas a até 3 casas atacam você; +1 de Armadura.'};
+function panelBattle(){const B=S.battle,h=S.heroes.find(x=>x.id===B.sel);
+ let o=`<h2>${B.hex} · ${TNAME[B.terr]} · rodada ${B.round} de 6</h2><ul class="rules"><li>Cerco: +1 de dano para cada outro herói vizinho do alvo (máx. +2). Com 3 heróis em volta, o alvo não dá rebote.</li><li>Falange: lanceiros vizinhos de outros lanceiros têm +1 de Armadura.</li><li>Sair de uma casa vizinha a inimigo: golpe de fuga (metade do ataque, ignora armadura).</li>${(RULES[B.terr]||[]).map(r=>`<li>${r}</li>`).join('')}</ul>`;
+ o+=heroList(true);
+ if(h){const fallen=S.heroes.find(x=>B.pos[x.id]&&x.hp===0&&adj(B.pos[h.id]).includes(B.pos[x.id]));
+  o+=`<p class="small">${B.mode?modeHint(B.mode,h):'Toque numa casa verde para mover, num inimigo com contorno vermelho para atacar.'}</p><p class="small"><b>${hname(h.id)}</b> · ${ABIL[h.id]}</p>`;
+  o+=`<div class="row"><button id="abil" ${canAct(h)&&h.ready&&!B.mode?'':'disabled'}>Habilidade</button><button id="prep" ${canAct(h)&&!h.ready?'':'disabled'}>Preparar</button>${fallen?`<button id="resc" ${h.hp>1?'':'disabled'}>Socorrer ${hname(fallen.id)}</button>`:''}${B.mode?'<button id="cmode">'+(B.mode.hits&&B.mode.hits.length?'Encerrar disparo':'Cancelar')+'</button>':''}</div>`;}
+ else o+='<p class="small">Toque num herói no mapa ou na lista.</p>';
+ o+=`<button class="primary" id="troy" ${B.mode||BUSY||B.result?'disabled':''}>Encerrar fase dos heróis</button>`;
+ return o+logBox(B.log);}
+function modeHint(m,h){return{ajax:'Golpe de Escudo: toque num inimigo vizinho.',aquiles:'Investida: toque num inimigo alcançável em até 2 passos.',odisseu:`Disparo Duplo: toque nos alvos (${m.hits.length}/2).`,menelau:m.ally?'Toque na casa de destino (até 2 casas).':'Toque num aliado vizinho.'}[h.id];}
+const logBox=l=>`<div class="log">${l.slice(0,40).map(x=>`<div>${x}</div>`).join('')}</div>`;
+
+const SZ=50,TILT={D:1000,s:.6,c:.8};
+const proj=(x,y)=>{const k=TILT.D/(TILT.D-y*TILT.s);return[x*k,y*TILT.c*k,k];};
+const fxy=c=>{const[q,r]=P(c);return[S3*(q+r/2)*SZ,1.5*r*SZ];},cxy=c=>proj(...fxy(c));
+const ppts=(x,y,s,a0=-30)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i+a0),[X,Y]=proj(x+s*Math.cos(a),y+s*Math.sin(a));return X.toFixed(1)+','+Y.toFixed(1);}).join(' ');
+const IMG=k=>k.startsWith('h:')?`img/heroi-${k.slice(2)}.webp`:`${ART}tropas/${S.battle.troops.find(t=>'t:'+t.uid===k).type}.webp`;
+const SVGNS='http://www.w3.org/2000/svg',mk=(tag,at)=>{const e=document.createElementNS(SVGNS,tag);for(const a in at)e.setAttribute(a,at[a]);return e;};
+let FX=[],FXP=Promise.resolve(),BUSY=false;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const STEP=300;
+function hexLine(a,b){const[q1,r1]=P(a),[q2,r2]=P(b),n=dist(a,b),out=[];
+ for(let i=0;i<=n;i++){const t=n?i/n:0,q=q1+(q2-q1)*t+1e-6,r=r1+(r2-r1)*t+1e-6,s=-q-r;let rq=Math.round(q),rr=Math.round(r);const rs=Math.round(s),dq=Math.abs(rq-q),dr=Math.abs(rr-r),ds=Math.abs(rs-s);
+  if(dq>dr&&dq>ds)rq=-rr-rs;else if(dr>ds)rr=-rq-rs;out.push(K(rq,rr));}return out;}
+function texDefs(prefix,size){return['bosque','colina','planicie','portoes','acampamento','navios'].map(t=>`<pattern id="${prefix}-${t}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="img/terreno-${t}.webp" width="1" height="1" preserveAspectRatio="xMidYMid slice"/></pattern>`).join('');}
+function renderBattle(){const B=S.battle;let svg=document.getElementById('bsvg');
+ if(!svg||svg.dataset.b!==String(B.id)){B.id=B.id||Date.now();const rim=2*S3*SZ+SZ*1.3;
+  board.innerHTML=`<svg id="bsvg" data-b="${B.id}" viewBox="-345 -235 690 470"><defs>${texDefs('bt',200)}<radialGradient id="vig" cx="50%" cy="45%" r="65%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".55"/></radialGradient></defs><g id="cam"><polygon points="${ppts(0,18,rim,0)}" fill="#120b05"/><polygon points="${ppts(0,0,rim,0)}" fill="#3a2614" stroke="#6b4723" stroke-width="5"/><g id="cells"></g><g id="labels"></g><g id="units"></g><g id="fx"></g></g><rect x="-345" y="-235" width="690" height="470" fill="url(#vig)" pointer-events="none"/></svg>`;svg=document.getElementById('bsvg');
+  svg.querySelector('#labels').innerHTML=NB[B.hex].map(n=>{const a=macroAng(n,B.hex),g=S.control[n]==='grego',[X,Y]=proj(Math.cos(a)*262,Math.sin(a)*240);return`<text x="${X.toFixed(0)}" y="${(Y+6).toFixed(0)}" text-anchor="middle" font-size="17" font-weight="700" fill="${g?'#7fb6ff':'#ff8a70'}" stroke="#120f0b" stroke-width="4" paint-order="stroke">${n} ${g?'grego':'Troia'}</text>`;}).join('');}
+ const h=S.heroes.find(x=>x.id===B.sel),hc=h&&B.pos[h.id];
+ const base={mata:'bosque',alto:'colina',muro:'portoes',portao:'portoes'};
+ const over={aberto:'#0000',mata:'#0b2a0b66',alto:'#ffffff26',rocha:'#1d1a17d9',muro:'#120c06c0',portao:'#6b3a1480'};
+ let o='';for(const c of CELLS){const[x,y]=fxy(c),t=troopAt(c),hh=heroAt(c),k=B.cell[c];let hl='';
+  if(h&&canAct(h)&&!B.mode){if(!t&&!hh&&!blocked(c)&&adj(hc).includes(c))hl='hl-move';if(t&&dist(hc,c)<=heroRange(h))hl='hl-atk';}
+  if(B.mode&&t)hl='hl-atk';
+  const pts=ppts(x,y,SZ-1);o+=`<g data-c="${c}"><polygon points="${pts}" fill="url(#bt-${base[k]||B.terr})"/><polygon class="cell ${hl}" points="${pts}" fill="${over[k]}"/>`;
+  const g={mata:'♣',alto:'▲',rocha:'◆',muro:'▬',portao:'⛩'}[k];if(g){const[gx,gy]=proj(x+SZ*.55,y-SZ*.45);o+=`<text x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" text-anchor="middle" font-size="15" fill="#fffc" stroke="#0008" stroke-width="3" paint-order="stroke" pointer-events="none">${g}</text>`;}
+  o+='</g>';}
+ svg.querySelector('#cells').innerHTML=o;svg.querySelectorAll('[data-c]').forEach(g=>g.onclick=()=>cellClick(g.dataset.c));
+ renderUnits(svg);playFx();}
+const place=(x,y,k)=>`translate(${x}px,${y}px) scale(${k})`;
+function setFace(n,right){n.dataset.flip=right?'1':'';n.querySelector('.face').style.transform=right?'scaleX(-1)':'scaleX(1)';}
+function dust(x,y,k){const fx=document.querySelector('#bsvg #fx');if(!fx)return;
+ for(const s of[-1,1]){const p=mk('ellipse',{cx:0,cy:0,rx:9,ry:4,fill:'#d8c49a'});fx.appendChild(p);
+  p.animate([{transform:`translate(${x}px,${y+20*k}px) scale(.4)`,opacity:.7},{transform:`translate(${x+s*22*k}px,${y+14*k}px) scale(1.5)`,opacity:0}],{duration:520,easing:'ease-out',fill:'forwards'}).finished.then(()=>p.remove());}}
+function walk(n,path){const pts=path.map(cxy),steps=pts.length-1,dur=steps*STEP;
+ n.animate(pts.map(([x,y,k],i)=>({offset:i/steps,transform:place(x,y,k),easing:'ease-in-out'})),{duration:dur});
+ const hop=[],shd=[];for(let i=0;i<steps;i++){const tilt=Math.sign(pts[i+1][0]-pts[i][0]||1)*8;
+  hop.push({offset:i/steps,transform:'translate(0,0) rotate(0deg) scale(1,1)'},{offset:(i+.45)/steps,transform:`translate(0,-12px) rotate(${tilt}deg) scale(.96,1.05)`},{offset:(i+.85)/steps,transform:`translate(0,0) rotate(${tilt*.3}deg) scale(1.08,.9)`});
+  shd.push({offset:i/steps,transform:'scale(1)'},{offset:(i+.45)/steps,transform:'scale(.75)'},{offset:(i+.85)/steps,transform:'scale(1)'});
+  setTimeout(()=>dust(...pts[i+1]),(i+.85)*STEP);}
+ hop.push({offset:1,transform:'translate(0,0) rotate(0deg) scale(1,1)'});shd.push({offset:1,transform:'scale(1)'});
+ n.querySelector('.hop').animate(hop,{duration:dur});n.querySelector('.shd').animate(shd,{duration:dur});
+ const dx=pts[steps][0]-pts[0][0];if(Math.abs(dx)>1)setFace(n,dx>0);
+ return dur;}
+function renderUnits(svg){const B=S.battle,layer=svg.querySelector('#units'),want=new Map();let moveDur=0;
+ S.heroes.filter(x=>B.pos[x.id]).forEach(x=>want.set('h:'+x.id,{cell:B.pos[x.id],hp:x.hp,max:x.max,name:hname(x.id).slice(0,7),greek:true,down:!x.hp,sel:B.sel===x.id,stun:false}));
+ B.troops.filter(t=>t.hp>0).forEach(t=>want.set('t:'+t.uid,{cell:t.cell,hp:t.hp,max:t.max,name:tname(t),greek:false,arm:troopArmor(t),stun:t.stun}));
+ for(const[k,u]of want){let n=layer.querySelector(`[data-u="${k}"]`);const[x,y,s]=cxy(u.cell);let walked=0;
+  if(!n){n=mk('g',{class:'unit'});n.dataset.u=k;
+   n.innerHTML=`<g class="body"><ellipse class="shd" cx="0" cy="22" rx="25" ry="8" fill="#000a"/><ellipse class="ring" cx="0" cy="22" rx="27" ry="9.5" fill="none" stroke-width="3"/><g class="hop"><g class="face"><g class="idle" style="animation-delay:-${(Math.random()*2.6).toFixed(2)}s"><image href="${IMG(k)}" x="-30" y="-58" width="60" height="82" preserveAspectRatio="xMidYMax meet"/></g></g></g></g><g class="badge"></g>`;
+   layer.appendChild(n);}
+  else if(n.dataset.c&&n.dataset.c!==u.cell){walked=walk(n,hexLine(n.dataset.c,u.cell));moveDur=Math.max(moveDur,walked);}
+  n.style.transform=place(x,y,s);n.dataset.c=u.cell;n.dataset.x=x;n.dataset.y=y;n.dataset.k=s;n.classList.toggle('down',!!u.down);
+  const ring=n.querySelector('.ring');ring.setAttribute('stroke',u.sel||u.stun?'#e0b44c':u.greek?'#4f8fd6':'#c8483b');ring.classList.toggle('sel-ring',!!u.sel);
+  const foes=u.greek?B.troops.filter(t=>t.hp>0).map(t=>t.cell):standing().map(z=>B.pos[z.id]);
+  if(foes.length){const near=foes.sort((a,b)=>dist(u.cell,a)-dist(u.cell,b))[0],fx=cxy(near)[0];if(Math.abs(fx-x)>1){const nn=n;setTimeout(()=>setFace(nn,fx>x),walked);}}
+  n.querySelector('.badge').innerHTML=`<rect x="-30" y="27" width="60" height="16" rx="5" fill="${u.greek?'#0f2238':'#3a0d08'}" opacity=".92"/><text y="39.5" text-anchor="middle" font-size="11.5" font-weight="600" fill="${u.greek?'#d8ecff':'#ffd6cc'}">${u.name} ${u.hp}${u.arm?' 🛡'+u.arm:''}${u.stun?' 💫':''}</text>`;}
+ layer.querySelectorAll('.unit').forEach(n=>{const t=B.troops.find(x=>'t:'+x.uid===n.dataset.u);if(!want.has(n.dataset.u)&&!n.dataset.dying&&!(t&&t.fx))n.remove();});
+ const order=[...layer.children].sort((a,b)=>a.dataset.y-b.dataset.y);if(order.some((e,i)=>layer.children[i]!==e))order.forEach(e=>layer.appendChild(e));
+ if(moveDur)FXP=Promise.all([FXP,sleep(moveDur)]);}
+function shake(px){const cam=document.querySelector('#bsvg #cam');if(!cam)return;
+ cam.animate([0,1,2,3,4,5].map(i=>({transform:i===5?'translate(0,0)':`translate(${(Math.random()*2-1)*px}px,${(Math.random()*2-1)*px}px)`})),{duration:300});}
+function sparks(x,y,col,n){const fx=document.querySelector('#bsvg #fx');
+ for(let i=0;i<n;i++){const a=Math.PI*2*i/n+Math.random()*.5,l=mk('line',{x1:0,y1:0,x2:7,y2:0,stroke:col,'stroke-width':2.5,'stroke-linecap':'round'});fx.appendChild(l);const d=a*180/Math.PI;
+  l.animate([{transform:`translate(${x}px,${y}px) rotate(${d}deg) translate(4px,0)`,opacity:1},{transform:`translate(${x}px,${y}px) rotate(${d}deg) translate(26px,0) scale(.4,1)`,opacity:0}],{duration:340,easing:'ease-out',fill:'forwards'}).finished.then(()=>l.remove());}}
+function playFx(){const q=FX;FX=[];if(!q.length)return FXP;
+ FXP=FXP.then(async()=>{await sleep(60);const svg=document.getElementById('bsvg');if(!svg)return;
+  const node=k=>svg.querySelector(`[data-u="${k}"]`),fx=svg.querySelector('#fx');
+  for(const e of q){const n=node(e.who);
+   if(e.k==='lunge'&&n){const[tx,ty]=cxy(e.to),dx=(tx-n.dataset.x)/n.dataset.k,dy=(ty-n.dataset.y)/n.dataset.k;if(Math.abs(dx)>1)setFace(n,dx>0);
+    await n.querySelector('.body').animate([{transform:'translate(0,0) scale(1,1)'},{transform:`translate(${-dx*.12}px,${-dy*.12}px) scale(1.05,.94)`,offset:.35,easing:'ease-in'},{transform:`translate(${dx*.5}px,${dy*.5}px) scale(.95,1.06)`,offset:.55,easing:'ease-out'},{transform:'translate(0,0) scale(1,1)'}],{duration:520}).finished;}
+   else if(e.k==='shot'&&n){const[tx,ty0]=cxy(e.to),ty=ty0-20,x0=+n.dataset.x,y0=+n.dataset.y-20,len=Math.hypot(tx-x0,ty-y0),hgt=Math.min(70,len*.35),dur=280+len*.9;
+    const ny=+n.dataset.y+18;if(Math.abs(tx-x0)>1)setFace(n,tx>x0);
+    const ar=mk('g',{});ar.innerHTML='<line x1="-12" y1="0" x2="10" y2="0" stroke="#f3e2b0" stroke-width="2.5"/><path d="M10,-4 L17,0 L10,4 Z" fill="#f3e2b0"/><path d="M-12,0 L-17,-4 M-12,0 L-17,4" stroke="#c9a46a" stroke-width="2"/>';
+    const sh=mk('ellipse',{rx:9,ry:2.5,fill:'#0007'});fx.appendChild(sh);fx.appendChild(ar);
+    const fr=[],fs=[];for(let i=0;i<=14;i++){const t=i/14,x=x0+(tx-x0)*t,y=y0+(ty-y0)*t-hgt*4*t*(1-t),vx=tx-x0,vy=(ty-y0)-hgt*4*(1-2*t),a=Math.atan2(vy,vx)*180/Math.PI;
+     fr.push({transform:`translate(${x}px,${y}px) rotate(${a}deg)`});fs.push({transform:`translate(${x}px,${ny+(ty0+18-ny)*t}px)`,opacity:.3+.5*t});}
+    sh.animate(fs,{duration:dur,fill:'forwards'});await ar.animate(fr,{duration:dur,fill:'forwards'}).finished;ar.remove();sh.remove();}
+   else if(e.k==='hit'&&n){const t=mk('text',{'text-anchor':'middle','font-size':24,'font-weight':800,stroke:'#000','stroke-width':4,'paint-order':'stroke',fill:e.n?'#ff5a4a':'#cfd6dd'});t.textContent=e.n?'−'+e.n:'🛡 0';fx.appendChild(t);
+    const x=+n.dataset.x,y=+n.dataset.y-40*n.dataset.k;
+    t.animate([{transform:`translate(${x}px,${y}px) scale(.6)`,opacity:1},{transform:`translate(${x}px,${y-10}px) scale(1.25)`,opacity:1,offset:.15},{transform:`translate(${x}px,${y-42}px) scale(1)`,opacity:0}],{duration:950,easing:'ease-out',fill:'forwards'}).finished.then(()=>t.remove());
+    if(e.n){sparks(x,y+12,'#ffcf6a',7);if(e.n>=3||e.fell)shake(e.fell?7:5);
+     n.querySelector('.body').animate([{transform:'translate(0,0)',filter:'brightness(1)'},{transform:'translate(-6px,0)',filter:'brightness(2.2)',offset:.15},{transform:'translate(5px,0)'},{transform:'translate(-3px,0)'},{transform:'translate(0,0)',filter:'brightness(1)'}],{duration:300});}
+    else{const r=mk('circle',{r:16,fill:'none',stroke:'#d8e4ee','stroke-width':3});fx.appendChild(r);sparks(x,y+12,'#dfe8f0',5);
+     r.animate([{transform:`translate(${x}px,${y+14}px) scale(.6)`,opacity:1},{transform:`translate(${x}px,${y+14}px) scale(1.6)`,opacity:0}],{duration:380,easing:'ease-out',fill:'forwards'}).finished.then(()=>r.remove());
+     n.querySelector('.body').animate([{transform:'translate(0,0)'},{transform:'translate(0,3px) scale(1.04,.95)',offset:.3},{transform:'translate(0,0)'}],{duration:280});}
+    if(e.fell){n.dataset.dying=1;await sleep(200);const fl=n.dataset.flip?'scaleX(-1) ':'';
+     await n.querySelector('.face').animate([{transform:fl+'rotate(0)',opacity:1},{transform:fl+'rotate(-20deg)',opacity:1,offset:.3},{transform:fl+'rotate(-88deg) translate(0,10px)',opacity:0}],{duration:700,easing:'ease-in',fill:'forwards'}).finished;
+     dust(+n.dataset.x,+n.dataset.y,+n.dataset.k);n.remove();const dt=S.battle&&S.battle.troops.find(x=>'t:'+x.uid===e.who);if(dt)dt.fx=false;}
+    else await sleep(160);}
+   else if(e.k==='enter'&&n){await n.querySelector('.hop').animate([{transform:'translate(0,-70px)',opacity:0},{transform:'translate(0,0) scale(1,1)',opacity:1,offset:.7,easing:'ease-in'},{transform:'translate(0,0) scale(1.12,.86)',offset:.85},{transform:'translate(0,0) scale(1,1)'}],{duration:520,easing:'ease-in'}).finished;dust(+n.dataset.x,+n.dataset.y,+n.dataset.k);}}});
+ return FXP;}
+
+function panelTeam(){return`<h2>Monte a equipe</h2><p class="small">Odisseu e Agamêmnon são obrigatórios. Escolha de 3 a 5 heróis, todos em N1.</p>${HEROES.map(h=>{const fixed=['odisseu','agamemnon'].includes(h.id);return`<label class="row"><input type="checkbox" data-team="${h.id}" ${fixed?'checked disabled':''}> ${h.name} <span class="small">${h.role}</span></label>`;}).join('')}<button class="primary" id="begin">Começar</button>
+ <h3>Como funciona</h3><ul class="rules"><li><b>Mapa macro:</b> cada território troiano vizinho de um grego pode ser atacado. Planície e bosque gregos produzem +1 comida por rodada.</li><li><b>Lados da batalha:</b> os 6 lados do mini-mapa são os 6 vizinhos do território. Entrar por dois vizinhos gregos = atacar por dois flancos.</li><li><b>Reforços:</b> cada vizinho troiano manda tropas durante a batalha, tiradas da guarnição dele. Isolar um território antes de atacar facilita.</li><li><b>Contra-ataque:</b> ao fim da rodada, Troia retoma o território grego mais exposto, a menos que um herói o guarde. O território recém-conquistado está seguro nessa rodada, porque os heróis estão nele.</li><li><b>Objetivo:</b> tomar o portão M1 em até 12 rodadas.</li></ul>`;}
+
+function render(){hud.innerHTML=S.phase==='team'?'':`<span>Rodada <b>${S.round}</b>/12</span> · <span>Armazém <b>${S.armazem}</b> comida</span> · <span>Territórios gregos <b>${Object.values(S.control).filter(c=>c==='grego').length}</b>/26</span>`;
+ if(S.phase==='battle'){renderBattle();panel.innerHTML=panelBattle();}
+ else{renderMacro();panel.innerHTML=S.phase==='team'?panelTeam():S.phase==='over'?`<h2>Fim do laboratório</h2>${logBox(S.log)}<button class="primary" id="again">Recomeçar</button>`:panelMacro();}
+ const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f;};
+ on('begin',()=>{const ids=[...panel.querySelectorAll('[data-team]')].filter(i=>i.checked).map(i=>i.dataset.team);if(ids.length<3)return alert('Escolha pelo menos 3 heróis.');S.heroes=ids.map(makeHero);S.phase='macro';render();});
+ on('again',()=>{S=fresh();render();});
+ on('go',()=>{startBattle();render();});on('cancel',()=>{S.target=null;render();});
+ on('abil',useAbility);on('prep',prepare);on('resc',rescue);on('troy',troyPhase);
+ on('cmode',()=>{const B=S.battle;if(B.mode.hits&&B.mode.hits.length){const h=S.heroes.find(x=>x.id===B.mode.id);B.mode=null;h.ready=false;spend(h);}else{B.mode=null;render();}});
+ panel.querySelectorAll('[data-plan]').forEach(s=>s.onchange=()=>{const[kind,hex]=s.value.split(':');S.plan[s.dataset.plan]={kind,hex};render();});
+ panel.querySelectorAll('[data-hero]').forEach(d=>d.onclick=()=>{if(S.phase==='battle'&&!S.battle.mode){S.battle.sel=d.dataset.hero;render();}});}
+render();
+</script>
+</body>
+</html>

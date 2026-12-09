@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ilia · Missão 1 no molde novo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#22170f;--panel:#2f2218;--panel2:#3a2a1d;--line:#4f3e31;--ink:#f1ecde;--muted:#b9a68a;--gold:#e4bd77;--teal:#92c6b6;--greek:#5b95d6;--troy:#cf5a45;--danger:#e0705c}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 'DM Sans',system-ui,sans-serif}
+h1,h2,h3{font-family:Marcellus,serif;font-weight:400;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:1100px;margin:0 auto;padding:12px 16px 24px}
+/* HUD */
+.hud{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.round{font-family:Marcellus,serif;font-size:18px;white-space:nowrap}
+.round small{display:block;font:12px 'DM Sans';color:var(--muted)}
+.dots{display:flex;gap:4px;margin-top:4px}.dots i{width:14px;height:5px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--gold)}.dots i.tw{outline:1px solid var(--troy)}
+.goal{font-size:14px}.goal b{color:var(--gold);font-weight:700}
+.alarm{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:4px}
+.alarm .bar{flex:1;max-width:260px;height:8px;border-radius:5px;background:#1a110b;overflow:hidden;border:1px solid var(--line)}
+.alarm .bar span{display:block;height:100%;background:linear-gradient(90deg,#d99a4a,var(--troy));transition:width .6s}
+.hud-btns{display:flex;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:6px 12px;font-size:13px}
+.chip:disabled{opacity:.45;cursor:default}
+.chip.god{border-color:#8a7347}
+/* Board */
+.board{position:relative;margin:12px auto;width:min(100%,calc((100vh - 240px)*1.667));min-width:min(100%,560px);aspect-ratio:1000/600;border-radius:14px;border:1px solid var(--line);overflow:hidden;
+ background:radial-gradient(ellipse at 50% 120%,#24506a 0,#173548 35%,transparent 60%),radial-gradient(ellipse at 50% 30%,#6b5537,#3d2c1c 70%)}
+.tile{position:absolute;width:26%;height:36%;transform:translate(-50%,-50%);transition:filter .5s,opacity .5s}
+.tile img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 8px #0008);pointer-events:none}
+.tile.hidden img{filter:brightness(.18) saturate(0) blur(1px) drop-shadow(0 6px 8px #0008);opacity:.7}
+.tile.hidden::after{content:'?';position:absolute;inset:0;display:grid;place-items:center;font:28px Marcellus,serif;color:#b9a68a88}
+.tile.revealing{animation:reveal .9s ease-out}
+@keyframes reveal{0%{transform:translate(-50%,-50%) scale(.85);filter:brightness(2.2)}100%{transform:translate(-50%,-50%) scale(1)}}
+.tile.can-move{cursor:pointer}
+.tile.can-move img{filter:drop-shadow(0 0 10px #e4bd77) drop-shadow(0 6px 8px #0008)}
+.tile.can-move::before{content:'Mover';position:absolute;left:80%;top:30%;transform:translateX(-50%);background:#e4bd77;color:#22170f;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;z-index:2}
+.tag{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font-size:11px;background:#120c08d0;border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap;pointer-events:none}
+.tag.token{border-color:var(--gold);color:var(--gold)}
+.tag.camp{border-color:var(--teal);color:var(--teal)}
+.unit{position:absolute;transform:translate(-50%,-80%);transition:left .55s cubic-bezier(.5,0,.3,1),top .55s cubic-bezier(.5,0,.3,1),opacity .4s;pointer-events:none;z-index:3}
+.unit .pic{width:46px;height:46px;border-radius:50%;border:3px solid var(--greek);background:#111 center/cover;box-shadow:0 4px 8px #0009}
+.unit.troop .pic{border-radius:10px;border-color:var(--troy);width:44px;height:52px;background-size:cover;background-position:center top}
+.unit.sel .pic{border-color:var(--gold);box-shadow:0 0 0 3px #e4bd7755,0 4px 8px #0009}
+.unit.down{opacity:.45;filter:grayscale(1)}
+.unit .hp{position:absolute;right:-8px;bottom:-4px;background:#120c08;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:700;padding:0 5px}
+.unit.troop .hp{color:#ffc9bd}
+.unit.hit{animation:hit .45s}
+@keyframes hit{20%{transform:translate(-56%,-80%)}40%{transform:translate(-44%,-80%)}60%{transform:translate(-53%,-80%)}}
+.float{position:absolute;z-index:5;font:800 20px 'DM Sans';color:#ff6a55;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none;animation:float 1s ease-out forwards}
+.float.good{color:#9be3c8}
+@keyframes float{from{transform:translate(-50%,-60px);opacity:1}to{transform:translate(-50%,-110px);opacity:0}}
+/* Dock */
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:42px;margin-bottom:10px}
+.actions .hint{color:var(--muted);font-size:13px}
+.act{border:1px solid #8a7347;background:linear-gradient(#5a4127,#3e2c1b);border-radius:10px;padding:8px 14px;font-weight:600}
+.act.main{background:linear-gradient(#e9c784,#c99b52);color:#22170f;border-color:#e4bd77}
+.act.ab{border-color:var(--teal)}
+.act:disabled{opacity:.4;cursor:default}
+.end-turn{margin-left:auto}
+.dock{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.hero{display:flex;gap:10px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+.hero.sel{border-color:var(--gold);background:var(--panel2)}
+.hero.down{opacity:.5}
+.hero img{width:46px;height:46px;border-radius:50%}
+.hero b{font-family:Marcellus,serif;font-weight:400;font-size:16px;display:block}
+.hero small{color:var(--muted);font-size:12px;display:block}
+.pips{display:flex;gap:3px;margin-top:3px}.pips i{width:8px;height:8px;border-radius:50%;background:var(--gold)}.pips i.off{background:var(--line)}
+/* Card */
+.veil{position:fixed;inset:0;background:#0b0705c4;display:none;place-items:center;padding:16px;z-index:20}
+.veil.show{display:grid;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.card{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:14px;overflow:hidden;box-shadow:0 20px 50px #000a;animation:rise .35s ease-out}
+@keyframes rise{from{transform:translateY(16px);opacity:0}}
+.card[data-v=escolha]{border-top-color:var(--teal)}
+.card[data-v=reviravolta],.card[data-v=troia]{border-top-color:var(--troy)}
+.card[data-v=recompensa]{border-top-color:#9be3c8}
+.card .img{aspect-ratio:16/9;background:#000 center/cover}
+.card .body{padding:16px 18px 18px}
+.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.card[data-v=troia] .eyebrow,.card[data-v=reviravolta] .eyebrow{color:#f08f7c}
+.card[data-v=escolha] .eyebrow{color:var(--teal)}
+.card h2{font-size:24px;margin-bottom:6px}
+.card p{margin:0 0 12px;font:500 19px/1.35 'Cormorant Garamond',serif;color:#efe6d2}
+.lines{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+.lines li{display:flex;gap:8px;font-size:14px;background:#00000026;border-radius:8px;padding:6px 10px}
+.lines li .ic{width:18px;text-align:center}
+.lines li.bad{color:#ffc4b8}.lines li.good{color:#bdeed9}
+.choices{display:grid;gap:8px}
+.choices button{text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:10px 12px}
+.choices button b{display:block}
+.choices button small{color:var(--muted)}
+.choices button.main{background:linear-gradient(#e9c784,#c99b52);color:#22170f;border-color:#e4bd77;text-align:center;font-weight:700}
+/* Setup & end */
+.screen{max-width:760px;margin:24px auto;padding:0 0 24px}
+.screen h1{font-size:34px;line-height:1.1;margin-bottom:6px}
+.screen .lead{color:var(--muted);margin:0 0 18px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0 18px}
+.pick button{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px;text-align:center}
+.pick button.on{border-color:var(--gold);background:var(--panel2)}
+.pick img{width:64px;height:64px;border-radius:50%;display:block;margin:0 auto 6px}
+.pick small{display:block;color:var(--muted);font-size:12px}
+.label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.stars{display:flex;gap:10px;justify-content:center;margin:12px 0}
+.star{flex:1;max-width:200px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.star span{font-size:34px;display:block;color:#5a4a3a}.star.on span{color:var(--gold);text-shadow:0 0 14px #e4bd7788;animation:pop .5s backwards}
+.star small{color:var(--muted)}
+@keyframes pop{from{transform:scale(0)}}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:640px){.hud{grid-template-columns:1fr}.hud-btns{flex-wrap:wrap}.unit .pic{width:30px;height:30px;border-width:2px}.unit.troop .pic{width:28px;height:34px}.tag{font-size:9px}.end-turn{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="veil" id="veil"><div class="card" id="card"></div></div>
+<script>
+'use strict';
+const ART='../../cooperativo/assets/';
+const MAX_ROUNDS=6,TWIST_ROUND=3;
+// Mapa da Missão 1 (mesmas peças e ligações do jogo atual).
+const LAYOUT=[['P1','P6','C2','C1'],['A1','A2','P2'],['N1','N2','N3','N4']];
+const LINKS={P1:['P6','A1','A2'],P6:['P1','A2','C2'],C2:['P6','A2','P2'],C1:['P2'],A1:['P1','A2','N1'],A2:['A1','P1','P6','C2','P2','N1','N2'],P2:['A2','C2','C1','N2','N3','N4'],N1:['A1','A2','N2'],N2:['N1','A2','P2','N3'],N3:['N2','P2','N4'],N4:['N3','P2']};
+const POS={};LAYOUT.forEach((row,y)=>row.forEach((id,x)=>{POS[id]={x:12.5+25*x+(y===1?12.5:0),y:[19,50,81][y]};}));
+const NAMES={P1:'Mirante',P6:'Trilha',C2:'Colina',C1:'Círculo de pedras',A1:'Clareira',A2:'Dunas',P2:'Planície',N1:'Praia',N2:'Rochas',N3:'Enseada',N4:'Navio tombado'};
+// Cada ficha explorada revela as áreas para onde a pista aponta.
+const CLUES={N1:['A2','N2'],A2:['A1'],N2:['N3','P2'],N3:['N4'],P2:['C2','C1'],C2:['P6'],P6:['P1']};
+const HEROES={
+ aquiles:{name:'Aquiles',hp:6,atk:3,armor:0,range:0,ab:'Golpe Poderoso',abText:'5 de dano em um inimigo na área, ignorando armadura.'},
+ ajax:{name:'Ájax',hp:7,atk:2,armor:1,range:0,ab:'Escudo de Bronze',abText:'Ninguém na área de Ájax sofre dano na próxima resposta de Troia.'},
+ odisseu:{name:'Odisseu',hp:5,atk:2,armor:0,range:1,ab:'Disparo Duplo',abText:'2 de dano em até dois inimigos, na área ou vizinhas. Ataca à distância.'},
+ menelau:{name:'Menelau',hp:6,atk:2,armor:0,range:0,ab:'Contingente',abText:'+3 vida ao herói mais ferido da área, mesmo caído.'},
+ agamemnon:{name:'Agamêmnon',hp:7,atk:2,armor:0,range:0,ab:'Intimidação',abText:'1 de dano em cada inimigo da área; eles não atacam na próxima resposta.'}
+};
+const TROOPS={
+ explorador:{name:'Batedores',hp:3,atk:1,armor:0,range:0},
+ vigia:{name:'Vigia',hp:3,atk:2,armor:0,range:0},
+ lanceiro:{name:'Lanceiros',hp:5,atk:2,armor:1,range:0},
+ arqueiro:{name:'Arqueiros',hp:4,atk:2,armor:0,range:1}
+};
+const GODS={
+ atena:{name:'Atena',power:'Olhos de Atena',text:'Revela todas as áreas vizinhas às que vocês já veem.'},
+ ares:{name:'Ares',power:'Fúria de Ares',text:'Nesta rodada, todo ataque causa +2 de dano.'},
+ apolo:{name:'Apolo',power:'Luz de Apolo',text:'Todos os heróis recuperam 3 de vida, até os caídos.'},
+ poseidon:{name:'Poseidon',power:'Onda de Poseidon',text:'Toda tropa nas praias sofre 3 de dano.'}
+};
+// Evento de destino: um sorteado por rodada (a rodada 3 é a reviravolta).
+const EVENTS=[
+ {id:'vento',title:'Vento a favor',text:'O vento do mar empurra os homens morro acima. Cada herói tem 3 ações nesta rodada.'},
+ {id:'nevoa',title:'Névoa do mar',text:'Uma névoa espessa cobre a costa. Nesta rodada, os batedores não conseguem avisar a cidade.'},
+ {id:'zeus',title:'Presságio de Zeus',text:'Uma águia cruza o céu pela direita. Todos os heróis recuperam 1 de vida.'},
+ {id:'patrulha',title:'Patrulha extra',text:'Troia mandou mais olhos para a praia. Batedores aparecem na área mais distante de vocês.'},
+ {id:'sesta',title:'Sol a pino',text:'O calor do meio-dia esvazia as trilhas. Nesta rodada, o Alarme não sobe sozinho.'},
+ {id:'gritos',title:'Gritos na costa',text:'Um remador ferido grita alto demais. O Alarme sobe 1 agora.'}
+];
+const SAVE='ilia-lab-m1';
+const load=()=>{try{return JSON.parse(localStorage.getItem(SAVE))||{};}catch(e){return {};}};
+const store=o=>{try{localStorage.setItem(SAVE,JSON.stringify({...load(),...o}));}catch(e){}};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const $=s=>document.querySelector(s);
+let S=null,setup={heroes:['aquiles','ajax','odisseu'],god:'atena',legend:false},voice=true,uid=0;
+
+/* ---------- Narração ---------- */
+function speak(t){if(!voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=1.02;const v=speechSynthesis.getVoices().find(v=>/pt[-_]BR/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u);}
+
+/* ---------- Cartão único ---------- */
+function card(c){return new Promise(res=>{
+ const el=$('#card');el.dataset.v=c.v||'narracao';
+ const choices=c.choices||[{label:c.ok||'Continuar',main:true}];
+ el.innerHTML=`${c.img?`<div class="img" style="background-image:url('${ART+c.img}')"></div>`:''}<div class="body"><div class="eyebrow">${c.eyebrow||''}</div><h2>${c.title}</h2>${c.text?`<p>${c.text}</p>`:''}${c.lines?`<ul class="lines">${c.lines.map(l=>`<li class="${l.cls||''}"><span class="ic">${l.ic||'·'}</span><span>${l.t}</span></li>`).join('')}</ul>`:''}<div class="choices">${choices.map((o,i)=>`<button data-i="${i}" class="${o.main?'main':''}"><b>${o.label}</b>${o.sub?`<small>${o.sub}</small>`:''}</button>`).join('')}</div></div>`;
+ $('#veil').classList.add('show');
+ speak([c.title,c.text||'',...(c.lines||[]).map(l=>l.t.replace(/<[^>]+>/g,''))].join('. '));
+ el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{$('#veil').classList.remove('show');if(window.speechSynthesis)speechSynthesis.cancel();res(+b.dataset.i);});
+});}
+
+/* ---------- Preparação ---------- */
+function renderSetup(){
+ const saved=load(),best=saved.best||0;
+ $('#app').innerHTML=`<div class="screen">
+ <div class="label">Campanha · Missão 1 de 7 · protótipo do molde novo</div>
+ <h1>O Desembarque</h1>
+ <p class="lead">Os navios tocaram a areia. Juntem suprimentos e ergam o acampamento antes que Troia dê o alarme.${best?` Melhor resultado: ${'★'.repeat(best)}${'☆'.repeat(3-best)}.`:''}</p>
+ <div class="label">Heróis (2 a 4)</div>
+ <div class="pick" id="pickH">${Object.entries(HEROES).map(([id,h])=>`<button data-h="${id}" class="${setup.heroes.includes(id)?'on':''}"><img src="${ART}identidade/avatar-${id}.webp" alt=""><b>${h.name}</b><small>${h.ab}</small></button>`).join('')}</div>
+ <div class="label">Deus patrono (um poder por missão)</div>
+ <div class="pick" id="pickG">${Object.entries(GODS).map(([id,g])=>`<button data-g="${id}" class="${setup.god===id?'on':''}"><b>${g.name}</b><small>${g.power}: ${g.text}</small></button>`).join('')}</div>
+ ${saved.won?`<label class="row" style="align-items:center;margin-bottom:16px"><input type="checkbox" id="legend" ${setup.legend?'checked':''}> <span><b>Modo Lenda</b> · tropas mais fortes, Alarme mais curto, 4 suprimentos</span></label>`:''}
+ <div class="row"><button class="act main" id="go">Começar a missão</button></div></div>`;
+ document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const id=b.dataset.h,i=setup.heroes.indexOf(id);if(i>=0){if(setup.heroes.length>2)setup.heroes.splice(i,1);}else if(setup.heroes.length<4)setup.heroes.push(id);renderSetup();});
+ document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{setup.god=b.dataset.g;renderSetup();});
+ const lg=$('#legend');if(lg)lg.onchange=()=>{setup.legend=lg.checked;};
+ $('#go').onclick=start;
+}
+
+/* ---------- Estado ---------- */
+function troop(type,zone){const d=TROOPS[type],bonus=S.legend?1:0;return {uid:++uid,type,zone,hp:d.hp+bonus,max:d.hp+bonus,atk:d.atk,armor:d.armor,range:d.range};}
+function newTokens(){
+ // O mapa muda a cada partida: caixas, perigo e água trocam de lugar.
+ const slots=['A2','N2','N3','C2','P6','N4'];
+ const pool=shuffle(['caixa','caixa','caixa','caixa',Math.random()<.5?'serpente':'emboscada','agua']);
+ const t={N1:'pegadas',P2:'tabuinha',P1:'mirante',C1:'velho'};slots.forEach((z,i)=>t[z]=pool[i]);return t;}
+async function start(){
+ S={round:0,legend:setup.legend,alarm:0,alarmMax:setup.legend?8:10,need:setup.legend?4:3,supplies:0,god:setup.god,godUsed:false,
+  revealed:['N1'],explored:[],tokens:newTokens(),troops:[],mods:{},fell:false,built:false,mirante:false,tabuinha:false,sel:null,events:shuffle(EVENTS.slice()),target:null,
+  heroes:setup.heroes.map(id=>{const h=HEROES[id];return {id,...h,max:h.hp,zone:'N1',acts:2,abUsed:false};})};
+ S.troops.push(troop('explorador','A2'),troop('lanceiro','P2'),troop('vigia','P1'));
+ S.sel=S.heroes[0].id;renderGame();
+ await card({v:'narracao',eyebrow:'Abertura',img:'aproximacao-troia.webp',title:'A praia de Troia',text:'Depois de dez dias de mar, os navios gregos tocam a areia. Lá no alto, a cidade ainda dorme.'});
+ await card({v:'escolha',eyebrow:'Objetivo',title:'Ergam o acampamento',text:`Juntem ${S.need} suprimentos explorando a costa e ergam o acampamento na Clareira e defendam-no. Vocês têm 6 rodadas, antes que o Alarme de Troia chegue a ${S.alarmMax}.`,ok:'Às armas'});
+ nextRound();
+}
+
+/* ---------- Regras ---------- */
+const hero=id=>S.heroes.find(h=>h.id===id);
+const standing=()=>S.heroes.filter(h=>h.hp>0);
+const active=t=>S.revealed.includes(t.zone);
+const foesIn=z=>S.troops.filter(t=>t.zone===z&&active(t));
+const isRev=z=>S.revealed.includes(z);
+function dist(a,b){if(a===b)return 0;const seen={[a]:0},q=[a];while(q.length){const c=q.shift();for(const n of LINKS[c])if(!(n in seen)){seen[n]=seen[c]+1;if(n===b)return seen[n];q.push(n);}}return 99;}
+const targetsFor=h=>S.troops.filter(t=>active(t)&&(t.zone===h.zone||(h.range&&LINKS[h.zone].includes(t.zone))));
+function reveal(zones){const fresh=zones.filter(z=>!isRev(z));S.revealed.push(...fresh);return fresh;}
+function float(zone,text,good){const p=POS[zone],f=document.createElement('div');f.className='float'+(good?' good':'');f.textContent=text;f.style.left=p.x+'%';f.style.top=p.y+'%';$('.board')?.appendChild(f);setTimeout(()=>f.remove(),1000);}
+function shake(key){const n=document.querySelector(`[data-u="${key}"]`);if(n){n.classList.remove('hit');void n.offsetWidth;n.classList.add('hit');}}
+function damageTroop(t,n,pierce){const d=Math.max(1,n-(pierce?0:t.armor));t.hp-=d;float(t.zone,'−'+d);shake('t'+t.uid);if(t.hp<=0)S.troops=S.troops.filter(x=>x!==t);return d;}
+function healHero(h,n){const was=h.hp;h.hp=Math.min(h.max,h.hp+n);if(h.hp>was)float(h.zone,'+'+(h.hp-was),true);}
+function spend(h){h.acts--;}
+
+async function act(kind,arg){
+ const h=hero(S.sel);if(!h||h.hp<=0||h.acts<=0)return;
+ if(kind==='move'){h.zone=arg;spend(h);renderGame();return;}
+ if(kind==='attack'){const t=S.troops.find(x=>x.uid===arg);if(!t)return;spend(h);const n=h.atk+(S.mods.ares?2:0)+(h.mirante?1:0);
+  damageTroop(t,n);S.target=null;renderGame();if(!S.troops.includes(t))float(t.zone,'Derrotados!',true);return;}
+ if(kind==='explore'){spend(h);await explore(h);renderGame();return;}
+ if(kind==='build'){spend(h);S.built=true;S.siege=true;const z1=spawn('lanceiro',true),z2=spawn('arqueiro',true);renderGame();
+  await card({v:'reviravolta',eyebrow:'Clímax',title:'Troia desce a colina',text:`As primeiras estacas mal entraram na areia e os troianos já atacam. Segurem a Clareira até o fim da próxima resposta de Troia.`,lines:[z1&&{ic:'⚑',cls:'bad',t:`Lanceiros em ${NAMES[z1]}`},z2&&{ic:'⚑',cls:'bad',t:`Arqueiros em ${NAMES[z2]}`}].filter(Boolean),ok:'Defender'});return;}
+ if(kind==='ability'){
+  if(h.id==='aquiles'){const t=S.troops.find(x=>x.uid===arg);if(!t)return;damageTroop(t,5+(S.mods.ares?2:0),true);}
+  if(h.id==='ajax')S.mods.shield=h.zone;
+  if(h.id==='odisseu')targetsFor(h).sort((a,b)=>a.hp-b.hp).slice(0,2).forEach(t=>damageTroop(t,2+(S.mods.ares?2:0),true));
+  if(h.id==='menelau'){const w=S.heroes.filter(x=>x.zone===h.zone).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];healHero(w,3);}
+  if(h.id==='agamemnon')foesIn(h.zone).forEach(t=>{t.cowed=true;damageTroop(t,1,true);});
+  h.abUsed=true;spend(h);S.target=null;renderGame();return;}
+}
+async function explore(h){
+ const z=h.zone,k=S.tokens[z];S.explored.push(z);const fresh=reveal(CLUES[z]||[]);
+ const seen=fresh.length?` Novas áreas à vista: ${fresh.map(x=>NAMES[x]).join(' e ')}.`:'';
+ renderGame();fresh.forEach(x=>document.querySelector(`[data-z="${x}"]`)?.classList.add('revealing'));
+ const C={
+  pegadas:{v:'narracao',img:'identidade/cena-pegadas.webp',title:'Pegadas na areia',text:'Pegadas de sandálias troianas sobem as dunas e seguem pelas rochas.'},
+  caixa:{v:'recompensa',img:'identidade/cena-fogueiras.webp',title:'Suprimentos!',text:`Os homens de ${h.name} encontram grão, vinho e lona escondidos.`,fx:()=>{S.supplies++;float(z,'+1 suprimento',true);}},
+  agua:{v:'recompensa',title:'Água doce',text:`Uma fonte entre as pedras. ${h.name} bebe e recupera 2 de vida.`,fx:()=>healHero(h,2)},
+  serpente:{v:'reviravolta',title:'Serpente!',text:`Uma víbora salta das pedras e morde ${h.name}: −2 de vida.`,fx:()=>{h.hp=Math.max(0,h.hp-2);float(z,'−2');if(!h.hp)S.fell=true;}},
+  emboscada:{v:'reviravolta',title:'Emboscada!',text:'As pegadas eram uma isca. Lanceiros saltam de trás das rochas.',fx:()=>S.troops.push(troop('lanceiro',z))},
+  tabuinha:{v:'recompensa',title:'A tabuinha das patrulhas',text:'Junto a um carro tombado, um mensageiro morto guarda as rotas de Troia. Ela vai servir na próxima missão.',fx:()=>{S.tabuinha=true;}},
+  mirante:{v:'recompensa',img:'identidade/cena-mirante.webp',title:'O mirante é nosso',text:`Lá de cima se vê toda a costa. ${h.name} ganha +1 de ataque até o fim da missão.`,fx:()=>{S.mirante=true;h.mirante=true;}},
+  velho:{v:'narracao',img:'identidade/cena-velho-pedras.webp',title:'O velho das pedras',text:'Um ancião troiano reza entre as pedras e abençoa os estrangeiros. Todos os heróis recuperam 2 de vida.',fx:()=>S.heroes.forEach(x=>x.hp>0&&healHero(x,2))}
+ }[k];
+ C.fx&&C.fx();
+ await card({...C,eyebrow:`Exploração · ${NAMES[z]}`,text:C.text+seen});
+}
+const exploreOk=h=>S.tokens[h.zone]&&!S.explored.includes(h.zone)&&!foesIn(h.zone).length;
+const buildOk=h=>!S.built&&h.zone==='A1'&&S.supplies>=S.need&&!foesIn('A1').length;
+
+/* ---------- Rodadas ---------- */
+async function nextRound(){
+ S.round++;S.mods={};S.troops.forEach(t=>t.cowed=false);
+ let acts=2;
+ if(S.round===TWIST_ROUND){
+  const i=await card({v:'reviravolta',eyebrow:'Reviravolta · Rodada 3',img:'identidade/cena-sinal-fumaca.webp',title:'Fumaça no mirante',text:'O vigia acendeu um sinal: Troia já sabe que vocês chegaram. É preciso decidir agora.',
+   choices:[{label:'Avançar depressa',sub:'Todos os heróis têm 3 ações nesta rodada, mas o Alarme sobe 2.'},{label:'Ficar em silêncio',sub:'O Alarme não muda, mas lanceiros chegam para cercar vocês.'}]});
+  if(i===0){acts=3;S.alarm+=2;}else spawn('lanceiro',true);
+ }else{
+  const e=S.events.pop();
+  await card({v:'escolha',eyebrow:`Rodada ${S.round} de ${MAX_ROUNDS} · Destino`,title:e.title,text:e.text,ok:'Seguir'});
+  if(e.id==='vento')acts=3;
+  if(e.id==='nevoa')S.mods.nevoa=true;
+  if(e.id==='zeus')S.heroes.forEach(h=>h.hp>0&&healHero(h,1));
+  if(e.id==='patrulha')spawn('explorador');
+  if(e.id==='sesta')S.mods.sesta=true;
+  if(e.id==='gritos')S.alarm++;
+ }
+ S.heroes.forEach(h=>h.acts=h.hp>0?acts:0);
+ if(!hero(S.sel)||hero(S.sel).hp<=0)S.sel=standing()[0]?.id;
+ renderGame();
+ if(S.alarm>=S.alarmMax)return defeat('alarme');
+}
+function spawnZone(near){
+ const zs=S.revealed.filter(z=>!standing().some(h=>h.zone===z));if(!zs.length)return null;
+ const d=z=>Math.min(...standing().map(h=>dist(z,h.zone)));
+ return zs.sort((a,b)=>near?d(a)-d(b):d(b)-d(a))[0];}
+function spawn(type,near){const z=spawnZone(near);if(!z)return null;S.troops.push(troop(type,z));return z;}
+
+async function troiaPhase(){
+ S.sel=null;renderGame();
+ const L=[],standingNow=()=>standing();
+ for(const t of S.troops.filter(active)){
+  const d=TROOPS[t.type];
+  if(t.cowed){L.push({ic:'✋',t:`${d.name} em ${NAMES[t.zone]} recuam, intimidados.`});continue;}
+  let here=standingNow().filter(h=>h.zone===t.zone);
+  if(!here.length&&t.range)here=standingNow().filter(h=>LINKS[t.zone].includes(h.zone));
+  if(!here.length&&t.type!=='vigia'&&standingNow().length){
+   const goal=n=>Math.min(...standingNow().map(h=>dist(n,h.zone)));
+   const step=LINKS[t.zone].filter(isRev).sort((a,b)=>goal(a)-goal(b))[0];
+   if(t.type==='explorador'&&goal(t.zone)>1){
+    if(!S.mods.nevoa){S.alarm++;L.push({ic:'📯',cls:'bad',t:`Batedores em ${NAMES[t.zone]} correm para avisar a cidade: Alarme +1.`});}
+    continue;}
+   if(step&&goal(step)<goal(t.zone)){L.push({ic:'➜',t:`${d.name} avançam de ${NAMES[t.zone]} para ${NAMES[step]}.`});t.zone=step;renderGame();await sleep(450);}
+   here=standingNow().filter(h=>h.zone===t.zone);
+   if(!here.length&&t.range)here=standingNow().filter(h=>LINKS[t.zone].includes(h.zone));
+   if(!here.length||t.type==='explorador')continue;
+  }
+  if(!here.length)continue;
+  const v=here.sort((a,b)=>a.hp-b.hp)[0];
+  if(S.mods.shield===v.zone){L.push({ic:'🛡',cls:'good',t:`${d.name} atacam ${v.name}, mas o escudo de Ájax segura o golpe.`});continue;}
+  const dmg=Math.max(1,t.atk-v.armor);v.hp=Math.max(0,v.hp-dmg);float(v.zone,'−'+dmg);shake('h'+v.id);
+  L.push({ic:'⚔',cls:'bad',t:`${d.name} atacam ${v.name}: −${dmg} de vida.${v.hp===0?` <b>${v.name} cai.</b>`:''}`});
+  if(!v.hp)S.fell=true;
+  renderGame();await sleep(350);
+ }
+ if(!S.mods.sesta){S.alarm++;L.push({ic:'🔔',t:'O dia avança: Alarme +1.'});}
+ const reinf={1:'explorador',2:'lanceiro',4:'arqueiro'}[S.round];
+ if(reinf){const z=spawn(reinf);if(z)L.push({ic:'⚑',cls:'bad',t:`Chegam reforços: ${TROOPS[reinf].name} em ${NAMES[z]}.`});}
+ if(S.legend&&S.round===5){const z=spawn('lanceiro');if(z)L.push({ic:'⚑',cls:'bad',t:`Lenda: mais lanceiros em ${NAMES[z]}.`});}
+ if(!L.length)L.push({ic:'·',t:'Troia observa em silêncio.'});
+ renderGame();
+ await card({v:'troia',eyebrow:`Resposta de Troia · Rodada ${S.round}`,title:'Troia se move',lines:L,text:`Alarme em ${Math.min(S.alarm,S.alarmMax)} de ${S.alarmMax}.`,ok:'Entendido'});
+ if(!standing().length)return defeat('caidos');
+ if(S.siege)return standing().some(h=>h.zone==='A1')?victory():defeat('acampamento');
+ if(S.alarm>=S.alarmMax)return defeat('alarme');
+ if(S.round>=MAX_ROUNDS)return defeat('tempo');
+ nextRound();
+}
+
+/* ---------- Fim de missão ---------- */
+async function victory(){
+ await card({v:'recompensa',eyebrow:'Momento',img:'identidade/cena-acampamento-erguido.webp',title:'O acampamento de pé',text:'As estacas entram na areia e as fogueiras se acendem. Pela primeira vez, Troia olha para baixo e vê os gregos.',ok:'Ver o resultado'});
+ const i=await card({v:'escolha',eyebrow:'Escolha que fica',img:'identidade/cena-naufragos.webp',title:'Os náufragos troianos',text:'Os homens trazem pescadores troianos amarrados. O que fazer com eles?',
+  choices:[{label:'Poupar',sub:'Na Missão 2, os deuses favorecem vocês: comecem com +1 de vida em cada herói.'},{label:'Interrogar',sub:'Na Missão 2, a rota das patrulhas já começa revelada.'}]});
+ end(true,i===0?'poupar':'interrogar');
+}
+function defeat(why){
+ const T={alarme:['Os sinos de Troia','O alarme correu pela muralha. Os portões se abrem e o exército desce até a praia.','historia-m1/07-alarme-de-troia.webp'],
+  caidos:['Ninguém de pé','Os heróis caíram na areia. Os navios recolhem os feridos e voltam ao mar.'],
+  acampamento:['O acampamento caiu','Ninguém ficou para defender a Clareira. Os troianos derrubam as estacas e queimam a lona.'],
+  tempo:['A noite chegou','Sem acampamento, a expedição passa a noite na praia, exposta. Troia ganhou tempo.']}[why];
+ card({v:'reviravolta',eyebrow:'Fim de missão',title:T[0],text:T[1],img:T[2],ok:'Ver o resultado'}).then(()=>end(false));
+}
+function end(won,choice){
+ const stars=[won,won&&!S.fell,won&&S.mirante],n=stars.filter(Boolean).length,saved=load();
+ store({best:Math.max(saved.best||0,n),won:saved.won||won,...(won?{choice,tabuinha:S.tabuinha,stars:n}:{})});
+ const lbl=['Acampamento erguido','Ninguém caiu','Mirante conquistado'];
+ const hook=won?(choice==='poupar'?'Missão 2 · Os deuses lembram da sua piedade.':'Missão 2 · Vocês sabem por onde as patrulhas passam.'):'Tentem de novo: o mapa muda a cada partida.';
+ $('#app').innerHTML=`<div class="screen" style="text-align:center">
+ <div class="label">${won?'Vitória':'Derrota'} · Missão 1 · ${S.legend?'Modo Lenda':'Normal'} · ${S.round} rodada(s)</div>
+ <h1>${won?'A praia é grega':'Troia resistiu'}</h1>
+ <div class="stars">${stars.map((s,i)=>`<div class="star ${s?'on':''}"><span style="animation-delay:${.2+i*.25}s">★</span><small>${lbl[i]}</small></div>`).join('')}</div>
+ <p class="lead">${hook}${S.tabuinha&&won?' A tabuinha das patrulhas segue com vocês.':''}</p>
+ ${n<3?`<p class="lead">Falta${3-n>1?'m':''} ${3-n} estrela${3-n>1?'s':''}. ${!S.mirante?'O mirante fica no alto da trilha, guardado por um vigia.':''}</p>`:''}
+ ${won&&!saved.won?'<p class="lead" style="color:var(--gold)">Modo Lenda desbloqueado.</p>':''}
+ <div class="row" style="justify-content:center"><button class="act main" id="again">Jogar de novo</button></div></div>`;
+ $('#again').onclick=renderSetup;
+}
+
+/* ---------- Tela de jogo ---------- */
+function renderGame(){
+ if(!$('.board')){
+  $('#app').innerHTML=`<div class="hud"><div class="round" id="hRound"></div><div><div class="goal" id="hGoal"></div><div class="alarm">Alarme <div class="bar"><span id="hAlarm"></span></div><span id="hAlarmN"></span></div></div>
+  <div class="hud-btns"><button class="chip god" id="hGod"></button><button class="chip" id="hVoice"></button></div></div>
+  <div class="board" id="board">${Object.keys(POS).map(z=>`<div class="tile" data-z="${z}" style="left:${POS[z].x}%;top:${POS[z].y}%"><img src="${ART}pecas/${z}.webp" alt="${NAMES[z]}"><span class="tag"></span></div>`).join('')}</div>
+  <div class="actions" id="acts"></div><div class="dock" id="dock"></div>`;
+  $('#board').onclick=e=>{const t=e.target.closest('.tile.can-move');if(t)act('move',t.dataset.z);};
+  $('#hVoice').onclick=()=>{voice=!voice;if(!voice&&window.speechSynthesis)speechSynthesis.cancel();renderGame();};
+  $('#hGod').onclick=useGod;
+ }
+ const h=hero(S.sel);
+ $('#hRound').innerHTML=`Rodada ${S.round} de ${MAX_ROUNDS}<div class="dots">${Array.from({length:MAX_ROUNDS},(_,i)=>`<i class="${i<S.round?'on':''} ${i+1===TWIST_ROUND?'tw':''}"></i>`).join('')}</div>`;
+ $('#hGoal').innerHTML=S.siege?'<b>Defendam a Clareira</b> · mantenham um herói de pé lá até o fim da resposta de Troia':S.supplies>=S.need?`<b>Ergam o acampamento</b> na Clareira · suprimentos ${S.supplies}/${S.need}`:`<b>Juntem suprimentos</b> ${S.supplies}/${S.need} · depois ergam o acampamento na Clareira`;
+ $('#hAlarm').style.width=Math.min(100,S.alarm/S.alarmMax*100)+'%';$('#hAlarmN').textContent=`${Math.min(S.alarm,S.alarmMax)}/${S.alarmMax}`;
+ const g=GODS[S.god];$('#hGod').textContent=S.godUsed?`${g.name} · usado`:`⚡ ${g.power}`;$('#hGod').disabled=S.godUsed||!S.sel;$('#hGod').title=g.text;
+ $('#hVoice').textContent=voice?'🔊 Narração':'🔇 Narração';
+ // tiles
+ document.querySelectorAll('.tile').forEach(el=>{const z=el.dataset.z,rev=isRev(z);el.classList.toggle('hidden',!rev);
+  el.classList.toggle('can-move',!!(h&&h.hp>0&&h.acts>0&&rev&&LINKS[h.zone].includes(z)));
+  const tag=el.querySelector('.tag');
+  let txt='',cls='';
+  if(rev){txt=NAMES[z];if(S.tokens[z]&&!S.explored.includes(z)){txt+=' · ◆ explorar';cls='token';}if(z==='A1'){txt=S.built?'Acampamento ⚑':'Clareira · ⚑ acampamento';cls='camp';}}
+  tag.textContent=txt;tag.className='tag '+cls;tag.style.display=rev?'':'none';});
+ // units
+ const board=$('#board'),want=new Map();
+ const byZone={};const place=(key,zone,o)=>{(byZone[zone]=byZone[zone]||[]).push(key);want.set(key,{zone,...o});};
+ S.heroes.forEach(x=>place('h'+x.id,x.zone,{hero:true,img:`${ART}identidade/avatar-${x.id}.webp`,hp:x.hp,down:x.hp<=0,sel:x.id===S.sel}));
+ S.troops.filter(active).forEach(t=>place('t'+t.uid,t.zone,{img:`${ART}tropas/${t.type}.webp`,hp:t.hp,title:TROOPS[t.type].name}));
+ for(const[key,u]of want){let n=board.querySelector(`[data-u="${key}"]`);
+  if(!n){n=document.createElement('div');n.dataset.u=key;n.innerHTML='<div class="pic"></div><span class="hp"></span>';board.appendChild(n);}
+  const list=byZone[u.zone],i=list.indexOf(key),k=list.length,p=POS[u.zone];
+  const heroesHere=list.filter(x=>x[0]==='h'),troopsHere=list.filter(x=>x[0]==='t');
+  const row=u.hero?heroesHere:troopsHere,j=row.indexOf(key);
+  n.style.left=(p.x+(j-(row.length-1)/2)*7)+'%';n.style.top=(p.y+(u.hero?2:-8)+(troopsHere.length&&heroesHere.length?(u.hero?4:-2):0))+'%';
+  n.className='unit '+(u.hero?'':'troop ')+(u.down?'down ':'')+(u.sel?'sel':'');
+  n.querySelector('.pic').style.backgroundImage=`url('${u.img}')`;n.querySelector('.hp').textContent=(u.hero?'♥':'')+Math.max(0,u.hp);n.title=u.title||'';}
+ board.querySelectorAll('[data-u]').forEach(n=>{if(!want.has(n.dataset.u))n.remove();});
+ // ações
+ const A=$('#acts');
+ if(!h){A.innerHTML='<span class="hint">Troia está respondendo…</span>';}
+ else{
+  const tg=targetsFor(h);let html='';
+  if(S.target){html=`<span class="hint">${S.target==='ability'?h.ab:'Atacar'}: escolham o alvo</span>`+tg.map(t=>`<button class="act" data-a="${S.target}" data-t="${t.uid}">${TROOPS[t.type].name} ♥${t.hp}${t.zone!==h.zone?' (vizinha)':''}</button>`).join('')+'<button class="chip" data-a="cancel">Voltar</button>';}
+  else if(h.hp<=0)html=`<span class="hint">${h.name} caiu. Menelau ou Apolo podem levantá-lo.</span>`;
+  else if(h.acts<=0)html=`<span class="hint">${h.name} já agiu. Escolham outro herói ou encerrem a vez.</span>`;
+  else{
+   html=`<span class="hint">${h.name}: ${h.acts} ação(ões). Toquem numa área brilhante para mover.</span>`;
+   html+=`<button class="act" data-a="attack" ${tg.length?'':'disabled'}>⚔ Atacar</button>`;
+   html+=`<button class="act" data-a="explore" ${exploreOk(h)?'':'disabled'} title="${foesIn(h.zone).length?'Há inimigos aqui':''}">◆ Explorar</button>`;
+   const abNeedsT=h.id==='aquiles',abOk=!h.abUsed&&(abNeedsT||h.id==='odisseu'?tg.filter(t=>h.id!=='aquiles'||t.zone===h.zone).length:h.id==='agamemnon'?foesIn(h.zone).length:true);
+   html+=`<button class="act ab" data-a="ability" ${abOk?'':'disabled'} title="${h.abText}">✦ ${h.ab}${h.abUsed?' (usada)':''}</button>`;
+   if(buildOk(h))html+=`<button class="act main" data-a="build">⚑ Erguer acampamento</button>`;
+  }
+  html+=`<button class="act main end-turn" data-a="end">Encerrar a vez dos heróis</button>`;
+  A.innerHTML=html;
+  A.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a,t=+b.dataset.t;
+   if(a==='end')return troiaPhase();
+   if(a==='cancel'){S.target=null;return renderGame();}
+   if(b.dataset.t)return act(a,t);
+   if(a==='attack'){const ts=targetsFor(h);if(ts.length===1)return act('attack',ts[0].uid);S.target='attack';return renderGame();}
+   if(a==='ability'&&h.id==='aquiles'){const ts=foesIn(h.zone);if(ts.length===1)return act('ability',ts[0].uid);S.target='ability';return renderGame();}
+   act(a);});
+ }
+ // dock
+ $('#dock').innerHTML=S.heroes.map(x=>`<button class="hero ${x.id===S.sel?'sel':''} ${x.hp<=0?'down':''}" data-h="${x.id}"><img src="${ART}identidade/avatar-${x.id}.webp" alt=""><span><b>${x.name}</b><small>♥ ${x.hp}/${x.max} · ⚔ ${x.atk+(x.mirante?1:0)}${x.armor?' · 🛡'+x.armor:''}${x.range?' · alcance 1':''}</small><span class="pips">${Array.from({length:Math.max(2,x.acts)},(_,i)=>`<i class="${i<x.acts?'':'off'}"></i>`).join('')}</span></span></button>`).join('');
+ document.querySelectorAll('#dock [data-h]').forEach(b=>b.onclick=()=>{if(!S.sel)return;S.sel=b.dataset.h;S.target=null;renderGame();});
+}
+async function useGod(){
+ if(S.godUsed||!S.sel)return;S.godUsed=true;const g=GODS[S.god];
+ if(S.god==='atena'){const fresh=reveal([...new Set(S.revealed.flatMap(z=>LINKS[z]))]);renderGame();fresh.forEach(x=>document.querySelector(`[data-z="${x}"]`)?.classList.add('revealing'));}
+ if(S.god==='ares')S.mods.ares=true;
+ if(S.god==='apolo')S.heroes.forEach(h=>healHero(h,3));
+ if(S.god==='poseidon')S.troops.filter(t=>active(t)&&t.zone[0]==='N').forEach(t=>damageTroop(t,3,true));
+ renderGame();
+ await card({v:'recompensa',eyebrow:`Deus patrono · ${g.name}`,title:g.power,text:g.text,ok:'Graças aos deuses'});
+}
+renderSetup();
+</script>
+</body>
+</html>

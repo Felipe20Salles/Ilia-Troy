@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cartões que demonstram · Ilia</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="board.css"><link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="mesa.css">
+<style>
+body{margin:0;background:#141517;color:#f1ecde}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),480px));justify-content:center;gap:24px;padding:24px 16px}
+</style>
+</head><body>
+<main class="grade" id="grade"></main>
+<script src="territory.js"></script>
+<script src="demo.js"></script>
+<script>
+const FOOD='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5c-1-2.6-2.6-3.6-4.4-3.4M12 7.5c2.2-1.8 5.6-1.2 6.9 1.7 1.5 3.4-.4 9.6-3.6 10.7-1.5.5-2.3-.3-3.3-.3s-1.8.8-3.3.3C5.5 18.8 3.6 12.6 5.1 9.2 6.4 6.3 9.8 5.7 12 7.5z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>';
+const LUPA='<svg class="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const mesa=['A2','C2','P6'];
+const cartoes=[
+ ['Os heróis · 1 de 3',TroyDemo.hero('odisseu','Precisão',3,6,FOOD),'Odisseu','Feito'],
+ ['A história · 6 de 6',TroyDemo.film('identidade/cena-naufragos'),'A costa de Troia','Ok'],
+ ['Nova peça',TroyDemo.arrive('explorador','A1',['A1','A2','N1']),'Coloquem 1× Grupo de batedores em A1','Ok'],
+ ['Crônica',TroyDemo.demand(['P1','P6','C2'],['A2','C2','P6'],'odisseu'),'Fumaça nas colinas','Continuar'],
+ ['Fase de Troia · tropa 1 de 2',TroyDemo.attack('explorador',[{id:'odisseu',name:'Odisseu',lost:2,left:4}],FOOD),'Odisseu perde 2','Próxima tropa'],
+ ['Fase de Troia · tropa 2 de 2',TroyDemo.place('P6',mesa),'Encaixem P6','Feito'],
+ ['Fase de Troia · tropa 2 de 2',TroyDemo.token('P6',mesa,LUPA),'Coloquem 1 ficha virada em P6','Feito'],
+ ['Fase de Troia · tropa 2 de 2',TroyDemo.move('explorador','C2','P6',mesa),'Movam Grupo de batedores de C2 para P6','Resposta concluída']
+];
+document.getElementById('grade').innerHTML=cartoes.map(([passo,demo,titulo,botao])=>`<section class="order-card"><p class="order-step">${passo}</p><div class="order-visual">${demo}</div><h2>${titulo}</h2><button class="button" type="button">${botao}</button></section>`).join('');
+</script>
+</body></html>

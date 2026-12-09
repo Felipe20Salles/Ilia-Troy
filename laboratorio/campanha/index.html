@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ilia · Campanha no molde novo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#22170f;--panel:#2f2218;--panel2:#3a2a1d;--line:#4f3e31;--ink:#f1ecde;--muted:#b9a68a;--gold:#e4bd77;--teal:#92c6b6;--greek:#5b95d6;--troy:#cf5a45}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 'DM Sans',system-ui,sans-serif}
+h1,h2,h3{font-family:Marcellus,serif;font-weight:400;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:1180px;margin:0 auto;padding:12px 16px 24px}
+/* HUD */
+.hud{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.round{font-family:Marcellus,serif;font-size:18px;white-space:nowrap}
+.round small{display:block;font:11px 'DM Sans';letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.dots{display:flex;gap:4px;margin-top:4px}.dots i{width:14px;height:5px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--gold)}.dots i.tw{outline:1px solid var(--troy)}
+.goal{font-size:14px}.goal b{color:var(--gold);font-weight:700}
+.alarm{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:4px}
+.alarm .bar{flex:1;max-width:260px;height:8px;border-radius:5px;background:#1a110b;overflow:hidden;border:1px solid var(--line)}
+.alarm .bar span{display:block;height:100%;background:linear-gradient(90deg,#d99a4a,var(--troy));transition:width .6s}
+.hud-btns{display:flex;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:6px 12px;font-size:13px}
+.chip:disabled{opacity:.45;cursor:default}
+.chip.god{border-color:#8a7347}
+/* Tabuleiro: a arte inteira, coberta de neblina onde ainda não se sabe */
+.board{position:relative;margin:12px auto;width:min(100%,calc((100vh - 230px)*1.5));min-width:min(100%,560px);aspect-ratio:3/2;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:#0d0805 center/100% 100% no-repeat}
+.fog{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#holes circle{fill:#000;r:var(--r);transition:r 1s ease-out}
+.zone{position:absolute;width:9%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;z-index:2}
+.zone .zname{position:absolute;left:50%;top:100%;transform:translate(-50%,-20%);font-size:11px;background:#120c08d9;border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap;pointer-events:none}
+.zone .zname i{font-style:normal;color:var(--gold)}
+.zone.target .zname{border-color:var(--gold);color:var(--gold)}
+.zone.can-move{cursor:pointer;box-shadow:0 0 0 2px #e4bd77aa inset,0 0 18px #e4bd7766;animation:pulse 1.6s infinite}
+.zone.can-move:hover{background:#e4bd7722}
+@keyframes pulse{50%{box-shadow:0 0 0 2px #e4bd77 inset,0 0 26px #e4bd77aa}}
+.zone.unknown{display:grid;place-items:center;font:24px Marcellus,serif;color:#b9a68a99;pointer-events:none}
+.unit{position:absolute;transform:translate(-50%,-80%);transition:left .55s cubic-bezier(.5,0,.3,1),top .55s cubic-bezier(.5,0,.3,1),opacity .4s;pointer-events:none;z-index:3}
+.unit .pic{width:40px;height:40px;border-radius:50%;border:3px solid var(--greek);background:#111 center/cover;box-shadow:0 4px 8px #000b}
+.unit.troop .pic{border-radius:9px;border-color:var(--troy);width:36px;height:44px;background-position:center top}
+.unit.boss .pic{width:46px;height:56px;border-color:#f0a24a;box-shadow:0 0 14px #f0a24a88}
+.unit.sel .pic{border-color:var(--gold);box-shadow:0 0 0 3px #e4bd7766,0 4px 8px #000b}
+.unit.down{opacity:.45;filter:grayscale(1)}
+.unit .hp{position:absolute;right:-8px;bottom:-4px;background:#120c08;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:700;padding:0 5px}
+.unit.troop .hp{color:#ffc9bd}
+.unit.hit{animation:hit .45s}
+@keyframes hit{20%{transform:translate(-58%,-80%)}40%{transform:translate(-42%,-80%)}60%{transform:translate(-54%,-80%)}}
+.float{position:absolute;z-index:5;font:800 20px 'DM Sans';color:#ff6a55;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none;animation:float 1s ease-out forwards;white-space:nowrap}
+.float.good{color:#9be3c8}
+@keyframes float{from{transform:translate(-50%,-50px);opacity:1}to{transform:translate(-50%,-100px);opacity:0}}
+/* Ações e heróis */
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:42px;margin-bottom:10px}
+.actions .hint{color:var(--muted);font-size:13px}
+.act{border:1px solid #8a7347;background:linear-gradient(#5a4127,#3e2c1b);border-radius:10px;padding:8px 14px;font-weight:600}
+.act.main{background:linear-gradient(#e9c784,#c99b52);color:#22170f;border-color:#e4bd77}
+.act.ab{border-color:var(--teal)}
+.act.ab small{display:block;font-weight:400;font-size:11px;opacity:.75}
+.act.locked{border-style:dashed;opacity:.45}
+.cards{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.cards i{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:999px;border:1px solid var(--teal);color:var(--ink,inherit)}.cards i.used{opacity:.4;text-decoration:line-through}.cards i.off{border-style:dashed;opacity:.35}
+.team-card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px;margin-bottom:8px}.team-card .cardpick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.team-card .cardpick button{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:transparent;text-align:left;max-width:260px}.team-card .cardpick button.on{border-color:var(--gold);background:var(--panel2)}.team-card .cardpick small{display:block;color:var(--muted);font-size:11px}
+.food{display:flex;align-items:center;gap:6px}.food button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--panel)}
+.act:disabled{opacity:.4;cursor:default}
+.end-turn{margin-left:auto}
+.dock{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.hero{display:flex;gap:10px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+.hero.sel{border-color:var(--gold);background:var(--panel2)}
+.hero.down{opacity:.5}
+.hero img{width:46px;height:46px;border-radius:50%}
+.hero b{font-family:Marcellus,serif;font-weight:400;font-size:16px;display:block}
+.hero small{color:var(--muted);font-size:12px;display:block}
+.pips{display:flex;gap:3px;margin-top:3px}.pips i{width:8px;height:8px;border-radius:50%;background:var(--gold)}.pips i.off{background:var(--line)}
+/* Cartão único */
+.veil{position:fixed;inset:0;background:#0b0705c4;display:none;place-items:center;padding:16px;z-index:20;overflow:auto}
+.veil.show{display:grid;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.card{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:14px;overflow:hidden;box-shadow:0 20px 50px #000a;animation:rise .35s ease-out}
+@keyframes rise{from{transform:translateY(16px);opacity:0}}
+.card[data-v=escolha]{border-top-color:var(--teal)}
+.card[data-v=reviravolta],.card[data-v=troia]{border-top-color:var(--troy)}
+.card[data-v=recompensa]{border-top-color:#9be3c8}
+.card .img{aspect-ratio:16/9;background:#000 center/cover no-repeat}
+.card .body{padding:16px 18px 18px}
+.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.card[data-v=troia] .eyebrow,.card[data-v=reviravolta] .eyebrow{color:#f08f7c}
+.card[data-v=escolha] .eyebrow{color:var(--teal)}
+.card[data-v=recompensa] .eyebrow{color:#9be3c8}
+.card h2{font-size:24px;margin-bottom:6px}
+.card p{margin:0 0 12px;font:500 19px/1.35 'Cormorant Garamond',serif;color:#efe6d2}
+.card p.after{font:600 15px 'DM Sans';color:var(--muted)}
+.lines{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px;max-height:44vh;overflow:auto}
+.lines li{display:flex;gap:8px;font-size:14px;background:#00000026;border-radius:8px;padding:6px 10px}
+.lines li .ic{width:18px;text-align:center;flex:none}
+.lines li.bad{color:#ffc4b8}.lines li.good{color:#bdeed9}
+.choices{display:grid;gap:8px}
+.choices button{text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:10px 12px}
+.choices button:hover{border-color:var(--gold)}
+.choices button b{display:block}
+.choices button small{color:var(--muted)}
+.choices button.main{background:linear-gradient(#e9c784,#c99b52);color:#22170f;border-color:#e4bd77;text-align:center;font-weight:700}
+/* Campanha, preparação e fim */
+.screen{max-width:780px;margin:24px auto;padding:0 0 24px}
+.screen.wide{max-width:1000px}
+.screen.center{text-align:center}
+.screen h1{font-size:36px;line-height:1.1;margin:4px 0 6px}
+.screen .lead{color:var(--muted);margin:0 0 18px}
+.screen .lead b{color:var(--ink)}
+.screen .small{font-size:13px}
+.label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.missions{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:10px 0 18px}
+.mission{display:flex;flex-direction:column;text-align:left;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mission:hover:not(:disabled){border-color:var(--gold)}
+.mission.locked{opacity:.45;cursor:default}
+.thumb{display:block;aspect-ratio:16/9;background:#000 center/cover no-repeat}
+.mtext{padding:10px 12px 12px;display:grid;gap:2px}
+.mtext small{color:var(--muted);font-size:12px}
+.mtext b{font-family:Marcellus,serif;font-weight:400;font-size:19px}
+.mstars{color:var(--gold);letter-spacing:2px}.mstars i{font-style:normal;color:#5a4a3a}
+.carry{color:var(--teal)!important}
+.carrybox{background:#92c6b614;border:1px solid #92c6b655;border-radius:10px;padding:10px 12px;margin:0 0 16px;color:var(--ink)}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0 18px}
+.pick button{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px;text-align:center}
+.pick button.on{border-color:var(--gold);background:var(--panel2)}
+.pick button:disabled{cursor:default}
+.pick img{width:60px;height:60px;border-radius:50%;display:block;margin:0 auto 6px}
+.pick small{display:block;color:var(--muted);font-size:12px}
+.legend{align-items:center;margin-bottom:16px}
+.stars{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.star{flex:1;max-width:200px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.star span{font-size:34px;display:block;color:#5a4a3a}.star.on span{color:var(--gold);text-shadow:0 0 14px #e4bd7788;animation:pop .5s backwards}
+.star small{color:var(--muted)}
+@keyframes pop{from{transform:scale(0)}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.voicebox{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}.voicebox select{font:inherit;color:var(--ink,inherit);background:transparent;border:1px solid currentColor;border-radius:999px;padding:5px 10px;max-width:240px}
+.screen .hint{color:var(--muted);font-size:13px;margin-top:8px}.row.center{justify-content:center}
+@media (max-width:640px){.hud{grid-template-columns:1fr}.hud-btns{flex-wrap:wrap}.unit .pic{width:26px;height:26px;border-width:2px}.unit.troop .pic{width:24px;height:30px}.unit.boss .pic{width:30px;height:36px}.zone .zname{font-size:9px;padding:0 5px}.end-turn{margin-left:0}.screen h1{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="veil" id="veil"><div class="card" id="card"></div></div>
+<script src="../../cooperativo/heroes.js"></script>
+<script src="../../cooperativo/troops.js"></script>
+<script src="voz/index.js" onerror="window.VOZ={}"></script>
+<script src="motor.js"></script>
+<script src="missoes.js"></script>
+<script>renderHub();</script>
+</body>
+</html>

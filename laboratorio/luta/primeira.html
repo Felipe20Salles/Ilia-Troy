@@ -1,0 +1,59 @@
+<title>Arena em Primeira Pessoa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=DM+Sans:wght@400;600&display=swap">
+<style>
+ /* Vista de dentro do elmo: um visual só, escuro, nas cores de bronze do jogo. */
+ :root{--bg:#14100c;--ink:#f1e3c4;--gold:#e4bd77;--line:#c29a52;--panel:#1c1a17e8;--on-gold:#1a1408;--red:#e8584a;--off:#3a3d42;--blue:#8fc7ff;--display:Marcellus,Georgia,serif;--body:"DM Sans",system-ui,sans-serif;color-scheme:dark}
+ html,body{height:100%}
+ body{margin:0;background:var(--bg);color:var(--ink);font:15px var(--body);overflow:hidden;user-select:none}
+ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+ #vm{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+ #vm img{position:absolute;max-width:none;-webkit-user-drag:none}
+ #arm,#shield{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
+ #cross{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px;border:2px solid #fff9;border-radius:50%;pointer-events:none}
+ #pain{position:fixed;inset:0;pointer-events:none;background:radial-gradient(closest-side,#0000 55%,#b0140ccc);opacity:0}
+ #tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+ .tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:3px}
+ .pips{display:flex;gap:4px}
+ .pips i{width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 1.5px #0009}
+ .pips i.off{background:var(--off)}
+ #shield-pips i{background:var(--gold)}#shield-pips i.off{background:var(--off)}
+ .arm{display:inline-flex;align-items:center;gap:3px;padding:1px 6px 1px 3px;border-radius:9px;background:#0009;font:700 13px/1 var(--body)}
+ .arm b{width:13px;height:15px;background:#c29a52;clip-path:polygon(50% 0,100% 14%,92% 62%,50% 100%,8% 62%,0 14%)}
+ .rowtag{display:flex;align-items:center;gap:5px}
+ .stun{padding:2px 9px;border-radius:9px;background:#1c2a3c;color:var(--blue);font-weight:600;font-size:13px}
+ .stun[hidden]{display:none}
+ #hud{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(16px + env(safe-area-inset-top,0px));display:grid;gap:7px;padding:12px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+ #hud h1{margin:0;font:400 22px/1.1 var(--display)}
+ .row{display:flex;align-items:center;gap:9px;font-size:13px}.row>span{min-width:92px}
+ #cd{width:92px;height:9px;border-radius:5px;background:var(--off);overflow:hidden}#cd i{display:block;height:100%;background:var(--blue)}
+ #keys{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:none}
+ #keys span{padding:6px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:13px}#keys b{color:var(--gold)}
+ #banner{position:fixed;left:50%;top:18%;transform:translateX(-50%);font:400 clamp(30px,5vw,60px) var(--display);text-shadow:0 3px 14px #000c;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+ #banner.on{opacity:1}
+ .float{position:fixed;left:0;top:0;font:700 26px var(--body);text-shadow:0 2px 6px #000;pointer-events:none}
+ .float.hurt{color:var(--red)}.float.block{color:var(--gold)}.float.rebound{color:#ffb35c}.float.stunned{color:var(--blue)}
+ #over{position:fixed;inset:0;display:grid;place-items:center;padding-inline:16px;background:#0b0705b0;z-index:20}
+ #over[hidden]{display:none}
+ #over div{display:grid;gap:16px;justify-items:center;max-width:460px;padding:28px 36px;border:1px solid var(--line);border-radius:12px;background:#1f2124;text-align:center}
+ #over h2{margin:0;font:400 34px var(--display)}#over p{margin:0;line-height:1.5}
+ #go{min-height:52px;padding:0 30px;border:0;border-radius:8px;background:var(--gold);color:var(--on-gold);font:700 17px var(--body);cursor:pointer}
+ #go:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+</style>
+<canvas id="gl" aria-label="Arena em primeira pessoa"></canvas>
+<div id="tags"></div>
+<div id="vm"><div id="shield"><img id="s-img" src="art/escudo.webp" alt=""></div><div id="arm"><img id="a-sword" src="art/espada.webp" alt=""><img id="a-fore" src="art/antebraco.webp" alt=""></div></div>
+<div id="cross"></div><div id="pain"></div>
+<aside id="hud" aria-label="Ájax">
+ <h1>Ájax</h1>
+ <div class="row"><span>Vida</span><div class="pips" id="hp"></div></div>
+ <div class="row"><span>Escudo</span><div class="pips" id="shield-pips"></div></div>
+ <div class="row"><span>Atordoar</span><div id="cd"><i></i></div></div>
+ <div class="row"><span>Armadura</span><div id="armor"></div></div>
+</aside>
+<div id="keys"><span><b>W A S D</b> mover</span><span><b>Mouse</b> olhar</span><span><b>Esquerdo</b> atacar</span><span><b>Direito</b> segurar o escudo</span><span><b>E</b> atordoar</span></div>
+<div id="banner" role="status"></div>
+<div id="over"><div><h2 id="over-t">Primeira pessoa</h2><p id="over-p">Dois batedores, depois três. Clique em Começar e o mouse passa a mover a visão. Esc solta o mouse. Precisa de teclado e mouse.</p><button id="go" type="button">Começar</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="fp-art.js"></script>
+<script src="primeira.js"></script>

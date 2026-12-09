@@ -1,0 +1,9 @@
+Tropa do mapa (territorios.html), gerada por scripts/blender/tropa.py.
+
+- Corpo, armadura, escudo e espada: "Aegis Sentinel Ancient Blue Hoplite Warrior V1" (Sketchfab, CC BY), reduzido e repintado.
+  Autor: PixForge (https://sketchfab.com/solofreedead), CC BY 4.0.
+  https://sketchfab.com/3d-models/aegis-sentinel-ancient-blue-hoplite-warrior-v1-a2619fc3c48a420e9b6fe6091031a401
+  O crédito aparece na tela inicial de territorios.html e de primeira-pessoa.html?mundo=1. Não remover.
+- Golpes, corrida, guarda e bloqueio: Mixamo (Adobe).
+- Caminhada e repouso: animações Mixamo do arquivo Soldier.glb, dos exemplos do three.js (r128).
+- Trabalhar, carregar e cair: feitas no próprio script.

@@ -1,0 +1,23 @@
+<title>Ájax em Pintura Viva</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=DM+Sans:wght@400;600&display=swap">
+<style>
+ /* Cena de teste em tela cheia: um visual só, escuro, nas cores de bronze do jogo. */
+ :root{--bg:#14100c;--ink:#f1e3c4;--bronze:#e4bd77;--bronze-line:#c29a52;--panel:#1f2124;--on-bronze:#1a1408;--veil:#000000aa;--display:Marcellus,Georgia,serif;--body:"DM Sans",system-ui,sans-serif;color-scheme:dark}
+ html,body{height:100%}
+ body{margin:0;background:var(--bg) url(combate.webp) center/cover no-repeat fixed;color:var(--ink);font:15px var(--body);overflow:hidden}
+ canvas{position:fixed;inset:0;width:100%;height:100%}
+ #ref{position:fixed;max-width:none}
+ #bar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+ button{min-height:48px;padding:0 20px;border:1px solid var(--bronze-line);border-radius:8px;background:var(--panel);color:var(--bronze);font:600 16px var(--body);cursor:pointer}
+ button.on{background:var(--bronze);color:var(--on-bronze)}
+ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+ .tag{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));padding:6px 12px;border-radius:8px;background:var(--veil);font:16px var(--display)}
+ #t1{left:max(16px,env(safe-area-inset-left,0px))}#t2{right:max(16px,env(safe-area-inset-right,0px))}
+</style>
+<img id="ref" alt="Ájax parado, imagem atual do jogo">
+<canvas id="c" aria-label="A mesma pintura do Ájax, em movimento"></canvas>
+<span class="tag" id="t1">Pintura em movimento</span><span class="tag" id="t2">Imagem atual, parada</span>
+<div id="bar"><button id="b-respirar" data-a="respirar" class="on">Respirar</button><button id="b-olhar" data-a="olhar">Olhar em volta</button><button id="b-braco" data-a="braco">Mexer o braço</button></div>
+<script src="parado-art.js"></script>
+<script src="viva.js"></script>

@@ -18,18 +18,22 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function angLerp(a,b,t){let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;return a+d*t;}
 
 // ---------- Relevo da Tróade: o Helesponto ao norte, o Egeu a oeste, o Ida ao sul, Troia entre o Escamandro e o Simoente.
-const TX=48,TZ=2;// Troia
-const ESCAMANDRO=[[22,90],[24,62],[16,40],[4,18],[-6,0],[-16,-12],[-30,-30],[-40,-48],[-44,-74]];
-const SIMOENTE=[[124,-4],[92,-12],[66,-15],[44,-19],[22,-26],[0,-24],[-16,-12]];
+// A geografia foi desenhada numa escala menor e é ampliada por K: o mapa cresceu para os povos ficarem mais longe uns dos outros.
+const K=1.4,XMIN=-112*K,XMAX=104*K,ZMAX=81*K;
+const TX=48*K,TZ=2*K;// Troia
+const ESCAMANDRO=[[22,90],[24,62],[16,40],[4,18],[-6,0],[-16,-12],[-30,-30],[-40,-48],[-44,-74]].map(([x,z])=>[x*K,z*K]);
+const SIMOENTE=[[124,-4],[92,-12],[66,-15],[44,-19],[22,-26],[0,-24],[-16,-12]].map(([x,z])=>[x*K,z*K]);
 function distLinha(L,x,z){let m=1e9;for(let i=0;i<L.length-1;i++){const[ax,az]=L[i],[bx,bz]=L[i+1],dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);m=Math.min(m,Math.hypot(x-ax-dx*t,z-az-dz*t));}return m;}
 function distRio(x,z){x+=2*Math.sin(z*.22);z+=1.5*Math.sin(x*.2);return Math.min(distLinha(ESCAMANDRO,x,z),distLinha(SIMOENTE,x,z)*1.15);}
-function costa(x,z){
+function costa(x,z){x/=K;z/=K;
  const cw=-106+4*Math.sin(z*.06)+5*(fbm(z*.05,3.3)-.5)+7*Math.exp(-(((z+14)/11)**2));// Egeu, com a baía de Besica
  const cn=lerp(-64+3*Math.sin(x*.07)+4*(fbm(x*.05,7.1)-.5),-110,sm(58,78,x));// Helesponto
- return Math.min(x-cw,z-cn);
+ return Math.min(x-cw,z-cn)*K;
 }
 const gs=(x,z,cx,cz,r,a)=>a*Math.exp(-((x-cx)**2+(z-cz)**2)/(r*r));
-const MORROS=[[-76,2,10,4],[-50,18,9,5],[-32,42,9,4],[-12,62,15,6],[26,-8,7,2.5],[100,10,15,6],[44,60,18,11],[82,58,20,13],[62,82,20,9],[18,84,16,7],[108,46,14,8],[-60,70,16,3],[-96,40,10,2.5]];
+// Os montes do Ida e a colina de Batieia; as colinas de cobre de cada terra entram depois, junto com as lagoas.
+const MORROS=[[26,-8,7,2.5],[100,10,15,6],[44,60,18,11],[82,58,20,13],[62,82,20,9],[18,84,16,7],[108,46,14,8]].map(([x,z,r,k])=>[x*K,z*K,r*K,k]);
+const LAGOS=[];
 function altura(x,z){
  const m=sm(-5,5,costa(x,z));
  let h=1+(fbm(x*.05,z*.05)-.5)*2.2;
@@ -37,6 +41,7 @@ function altura(x,z){
  h+=4.5*sm(15,8,Math.hypot(x-TX,z-TZ));
  h=lerp(-4,h,m);
  const dr=distRio(x,z);if(dr<4.4)h=lerp(h,-.9,sm(4.4,1.4,dr));
+ for(const L of LAGOS){const d=Math.hypot(x-L.x,z-L.z)*(1+(vnoise(x*.35,z*.35)-.5)*.25);if(d<L.r+3)h=lerp(h,-1.3,sm(L.r+3,L.r-.5,d));}
  return h;
 }
 const chao=(x,z)=>Math.max(altura(x,z),-.35);
@@ -44,65 +49,89 @@ const chao=(x,z)=>Math.max(altura(x,z),-.35);
 // ---------- Territórios
 const TIPO={
  praia:{n:'Praia',cor:[.5,.52,.29],ed:['pesca','tenda','quartel']},
- rio:{n:'Margem do rio',cor:[.4,.47,.25],ed:['fazenda','pesca','tenda']},
- planicie:{n:'Planície',cor:[.47,.5,.27],ed:['fazenda','tenda','quartel']},
- bosque:{n:'Bosque',cor:[.35,.4,.22],ed:['lenha','tenda']},
- colina:{n:'Colina',cor:[.5,.5,.31],ed:['mina','tenda']},
+ rio:{n:'Margem do rio',cor:[.4,.47,.25],ed:['pesca','tenda']},
+ lago:{n:'Lagoa',cor:[.36,.47,.42],ed:['pesca','tenda']},
+ planicie:{n:'Campo fértil',cor:[.55,.5,.25],ed:['fazenda','tenda','quartel']},
+ bosque:{n:'Bosque',cor:[.3,.38,.2],ed:['lenha','tenda']},
+ colina:{n:'Colina de cobre',cor:[.42,.5,.4],ed:['mina','tenda']},
  montanha:{n:'Montanha',cor:[.48,.48,.42],ed:['mina','lenha']},
  santuario:{n:'Santuário',cor:[.48,.51,.3],ed:['altar','tenda']},
  portao:{n:'Portão de Troia',cor:[.55,.52,.36],ed:['quartel','tenda']},
  cidade:{n:'Cidade',cor:[.7,.64,.5],ed:[]}
 };
+// Cada povo tem o mesmo conjunto em volta do acampamento: colina de cobre e bosque dos lados, campo fértil e lagoa atrás.
 const REG=[
- {nome:'Hamaxito, tendas dos Mirmidões',x:-88,z:44,tipo:'praia',camp:'fti',slots:5,desc:'Longe de todos, na costa do Egeu: daqui Aquiles sai a saquear as cidades do sul da Tróade.'},
- {nome:'Besica, naus de Ítaca',x:-91,z:-14,tipo:'praia',camp:'ita',slots:5,desc:'Doze naus pretas na baía abrigada do Egeu. Odisseu sempre sabe o que se fala em cada tenda.'},
- {nome:'Acampamento de Micenas',x:-64,z:-57,tipo:'praia',camp:'mic',slots:5,desc:'A maior frota da praia, junto à foz do Escamandro. Daqui Agamêmnon dá as ordens.'},
- {nome:'Naus de Esparta',x:-12,z:-58,tipo:'praia',camp:'esp',slots:5,desc:'Menelau veio buscar Helena. Seus hoplitas não recuam.'},
- {nome:'Reteu, naus de Salamina',x:26,z:-54,tipo:'praia',camp:'sal',slots:5,desc:'No cabo Reteu, a ponta leste, a mais perto de Troia. Ájax segura o flanco.'},
- {nome:'Cabo Sigeu',x:-90,z:-46,tipo:'praia',desc:'A ponta onde o Helesponto encontra o Egeu. O vento traz destroços de naus.'},
- {nome:'Olival do Sigeu',x:-82,z:-30,tipo:'planicie',desc:'Oliveiras velhas sobre a terra vermelha.'},
- {nome:'Bosque dos Freixos',x:-58,z:-32,tipo:'bosque',desc:'Freixos altos: lanças e lenha.'},
- {nome:'Juncais do Escamandro',x:-38,z:-33,tipo:'rio',desc:'O rio se espalha em juncos antes do mar.'},
- {nome:'Campo dos Aqueus',x:-14,z:-36,tipo:'planicie',desc:'O campo largo entre as naus e o rio, onde os exércitos se juntam.'},
- {nome:'Planície de Reteu',x:6,z:-38,tipo:'planicie',desc:'Trigo e cevada até onde a vista alcança.'},
- {nome:'Colonas',x:-96,z:12,tipo:'praia',desc:'Aldeia de pescadores na costa do Egeu.'},
- {nome:'Colinas de Colonas',x:-74,z:2,tipo:'colina',desc:'Pedras verdes de cobre afloram na encosta.'},
- {nome:'Bosque de Cila',x:-52,z:-8,tipo:'bosque',desc:'Carvalhos e pinheiros, bons para naus e torres.'},
- {nome:'Planície do Escamandro',x:-30,z:-10,tipo:'planicie',desc:'Terra negra de cheia. A melhor para trigo.'},
- {nome:'Vau do Escamandro',x:-8,z:-8,tipo:'rio',desc:'Onde o rio dá pé. Todo exército passa por aqui.'},
- {nome:'Túmulo de Ilo',x:8,z:12,tipo:'santuario',desc:'O túmulo do avô de Príamo. Os deuses olham daqui.'},
- {nome:'Foz do Escamandro',x:-38,z:-58,tipo:'rio',desc:'Onde o rio encontra o mar, entre juncos e bancos de areia.'},
- {nome:'Templo de Apolo Esmínteu',x:-72,z:30,tipo:'santuario',desc:'O santuário de Apolo dos ratos, entre ciprestes.'},
- {nome:'Calicolone',x:-50,z:18,tipo:'colina',desc:'A Colina Bela. Há cobre nas pedras.'},
- {nome:'Figueira Brava',x:-28,z:16,tipo:'planicie',desc:'A velha figueira na estrada da cidade.'},
- {nome:'Carvalhal de Zeus',x:-6,z:34,tipo:'bosque',desc:'Os carvalhos sagrados de Zeus, pai dos deuses.'},
- {nome:'Crisa',x:-82,z:66,tipo:'planicie',desc:'A cidade de Crises, sacerdote de Apolo.'},
- {nome:'Bosque de Larissa',x:-56,z:50,tipo:'bosque',desc:'Mata cerrada nas colinas do sul.'},
- {nome:'Larissa',x:-32,z:42,tipo:'colina',desc:'Uma cidadela pequena sobre a colina.'},
- {nome:'Colinas de Cebrene',x:-12,z:62,tipo:'colina',desc:'Pastos altos e minas antigas.'},
- {nome:'Encosta do Ida',x:14,z:52,tipo:'bosque',desc:'Pinheiros na subida do monte.'},
- {nome:'Neandria',x:-40,z:74,tipo:'colina',desc:'Uma fortaleza velha nas colinas, cercada de cobre.'},
- {nome:'Gárgaro',x:18,z:78,tipo:'montanha',desc:'O pico do Ida que olha para o mar.'},
- {nome:'Portas Ceias',x:30,z:4,tipo:'portao',tro:6,heitor:1,desc:'O portão de Troia. Heitor o guarda.'},
+ {nome:'Acampamento de Micenas',x:-100,z:-84,tipo:'praia',camp:'mic',slots:5,desc:'A maior frota da praia. Daqui Agamêmnon dá as ordens.'},
+ {nome:'Colinas do Sigeu',x:-72,z:-70,tipo:'colina',desc:'Pedras verdes de cobre afloram na encosta, à vista das naus.'},
+ {nome:'Bosque dos Freixos',x:-128,z:-70,tipo:'bosque',desc:'Freixos altos: lanças e lenha.'},
+ {nome:'Olival do Sigeu',x:-86,z:-50,tipo:'planicie',desc:'Terra vermelha e funda, boa para trigo entre as oliveiras.'},
+ {nome:'Lagoa do Sigeu',x:-110,z:-50,tipo:'lago',lago:[0,-8],desc:'Água parada e cheia de tainhas, entre juncos.'},
+
+ {nome:'Naus de Esparta',x:-22,z:-86,tipo:'praia',camp:'esp',slots:5,desc:'Menelau veio buscar Helena. Seus hoplitas não recuam.'},
+ {nome:'Colina de Reteu',x:6,z:-72,tipo:'colina',desc:'A encosta do cabo esconde veios de cobre.'},
+ {nome:'Bosque de Aquileu',x:-50,z:-72,tipo:'bosque',desc:'Pinheiros na margem do Escamandro.'},
+ {nome:'Campo dos Aqueus',x:-8,z:-52,tipo:'planicie',desc:'O campo largo entre as naus e o rio. Terra negra de cheia.'},
+ {nome:'Estomalimne',x:-34,z:-52,tipo:'lago',lago:[5,6],desc:'A lagoa da foz, onde o Escamandro descansa antes do mar.'},
+
+ {nome:'Reteu, naus de Salamina',x:58,z:-86,tipo:'praia',camp:'sal',slots:5,desc:'No cabo Reteu, a ponta leste, a mais perto de Troia. Ájax segura o flanco.'},
+ {nome:'Colinas de Ofrínio',x:84,z:-74,tipo:'colina',desc:'Morros de pedra verde sobre o Helesponto.'},
+ {nome:'Bosque de Reteu',x:32,z:-72,tipo:'bosque',desc:'Carvalhos e pinheiros, bons para naus e torres.'},
+ {nome:'Planície de Reteu',x:46,z:-54,tipo:'planicie',desc:'Trigo e cevada até onde a vista alcança.'},
+ {nome:'Lagoa de Reteu',x:70,z:-58,tipo:'lago',lago:[-4,-4],desc:'Uma lagoa salobra atrás das dunas.'},
+
+ {nome:'Besica, naus de Ítaca',x:-132,z:-12,tipo:'praia',camp:'ita',slots:5,desc:'Doze naus pretas na baía abrigada do Egeu. Odisseu sempre sabe o que se fala em cada tenda.'},
+ {nome:'Colinas de Colonas',x:-122,z:14,tipo:'colina',desc:'Pedras verdes de cobre afloram na encosta.'},
+ {nome:'Bosque de Besica',x:-122,z:-36,tipo:'bosque',desc:'Mata de carvalhos atrás da baía.'},
+ {nome:'Campos de Besica',x:-104,z:4,tipo:'planicie',desc:'Terra plana e úmida, protegida do vento.'},
+ {nome:'Lagoa de Besica',x:-104,z:-24,tipo:'lago',lago:[6,-5],desc:'Água doce que desce das colinas.'},
+
+ {nome:'Hamaxito, tendas dos Mirmidões',x:-134,z:76,tipo:'praia',camp:'fti',slots:5,desc:'Longe de todos, na costa do Egeu: daqui Aquiles sai a saquear as cidades do sul da Tróade.'},
+ {nome:'Colinas de Hamaxito',x:-124,z:102,tipo:'colina',desc:'O cobre aflora em pedras verdes sobre o mar.'},
+ {nome:'Bosque de Hamaxito',x:-124,z:50,tipo:'bosque',desc:'Pinheiros retorcidos pelo vento do Egeu.'},
+ {nome:'Campos de Crisa',x:-106,z:90,tipo:'planicie',desc:'O trigo de Crises, sacerdote de Apolo.'},
+ {nome:'Lagoa de Hamaxito',x:-106,z:62,tipo:'lago',lago:[6,4],desc:'Salinas e água rasa, cheia de peixe.'},
+
+ {nome:'Cabo Sigeu',x:-148,z:-82,tipo:'praia',desc:'A ponta onde o Helesponto encontra o Egeu. O vento traz destroços de naus.'},
+ {nome:'Juncais do Escamandro',x:-62,z:-42,tipo:'rio',desc:'O rio se espalha em juncos antes do mar.'},
+ {nome:'Bosque de Cila',x:-80,z:-18,tipo:'bosque',desc:'Carvalhos e pinheiros, bons para naus e torres.'},
+ {nome:'Planície do Escamandro',x:-42,z:-16,tipo:'planicie',desc:'Terra negra de cheia. A melhor para trigo.'},
+ {nome:'Vau do Escamandro',x:-12,z:-12,tipo:'rio',desc:'Onde o rio dá pé. Todo exército passa por aqui.'},
+ {nome:'Margem do Simoente',x:14,z:-38,tipo:'rio',desc:'Salgueiros na margem mansa do Simoente.'},
+ {nome:'Túmulo de Ilo',x:12,z:17,tipo:'santuario',desc:'O túmulo do avô de Príamo. Os deuses olham daqui.'},
+ {nome:'Templo de Apolo Esmínteu',x:-100,z:38,tipo:'santuario',desc:'O santuário de Apolo dos ratos, entre ciprestes.'},
+ {nome:'Calicolone',x:-70,z:22,tipo:'colina',desc:'A Colina Bela. Há cobre nas pedras.'},
+ {nome:'Figueira Brava',x:-40,z:22,tipo:'planicie',desc:'A velha figueira na estrada da cidade.'},
+ {nome:'Carvalhal de Zeus',x:-8,z:48,tipo:'bosque',desc:'Os carvalhos sagrados de Zeus, pai dos deuses.'},
+ {nome:'Crisa',x:-84,z:104,tipo:'planicie',desc:'A cidade de Crises, sacerdote de Apolo.'},
+ {nome:'Bosque de Larissa',x:-78,z:68,tipo:'bosque',desc:'Mata cerrada nas colinas do sul.'},
+ {nome:'Larissa',x:-46,z:58,tipo:'colina',desc:'Uma cidadela pequena sobre a colina de cobre.'},
+ {nome:'Colinas de Cebrene',x:-18,z:86,tipo:'colina',desc:'Pastos altos e minas antigas.'},
+ {nome:'Neandria',x:-54,z:96,tipo:'colina',desc:'Uma fortaleza velha nas colinas, cercada de cobre.'},
+ {nome:'Encosta do Ida',x:18,z:72,tipo:'bosque',desc:'Pinheiros na subida do monte.'},
+ {nome:'Gárgaro',x:22,z:106,tipo:'montanha',desc:'O pico do Ida que olha para o mar.'},
+
+ {nome:'Portas Ceias',x:30*K,z:4*K,tipo:'portao',tro:6,heitor:1,desc:'O portão de Troia. Heitor o guarda.'},
  {nome:'Ílion',x:TX,z:TZ,tipo:'cidade',desc:'As muralhas que Posêidon ergueu.'},
- {nome:'Batieia',x:26,z:-10,tipo:'colina',tro:4,desc:'A colina das sentinelas de Troia, diante das muralhas.'},
- {nome:'Campos de Timbra',x:54,z:-28,tipo:'planicie',tro:3,desc:'Trigais dos troianos, do outro lado do Simoente.'},
- {nome:'Templo de Apolo Timbreu',x:78,z:-32,tipo:'santuario',tro:3,desc:'Apolo protege Troia. Os guardas do templo também.'},
- {nome:'Margens do Simoente',x:76,z:-4,tipo:'rio',tro:3,desc:'O segundo rio de Troia corre manso entre os salgueiros.'},
- {nome:'Fontes do Escamandro',x:32,z:26,tipo:'rio',tro:2,desc:'Uma fonte quente e uma fria, onde as troianas lavam a roupa.'},
- {nome:'Pastos de Dárdano',x:64,z:26,tipo:'planicie',tro:3,desc:'Cavalos e rebanhos de Troia.'},
- {nome:'Arisbe',x:96,z:-52,tipo:'planicie',tro:3,desc:'Cidade aliada de Troia, na margem do Helesponto.'},
- {nome:'Colinas da Dardânia',x:102,z:12,tipo:'colina',tro:3,desc:'A terra de Dárdano, fundador da linhagem de Príamo.'},
- {nome:'Monte Ida',x:44,z:58,tipo:'montanha',tro:4,desc:'Cobre, pinheiros e os rebanhos de Príamo.'},
- {nome:'Percote',x:96,z:-24,tipo:'planicie',tro:2,desc:'Aldeia de pescadores que paga tributo a Príamo.'},
- {nome:'Bosques do Ida',x:66,z:46,tipo:'bosque',tro:2,desc:'Pinheiros escuros que dão as vigas de Troia.'},
- {nome:'Cumes do Ida',x:86,z:58,tipo:'montanha',tro:2,desc:'Dali Zeus assiste à guerra.'}
+ {nome:'Batieia',x:26*K,z:-10*K,tipo:'colina',tro:4,desc:'A colina das sentinelas de Troia, diante das muralhas.'},
+ {nome:'Campos de Timbra',x:54*K,z:-28*K,tipo:'planicie',tro:3,desc:'Trigais dos troianos, do outro lado do Simoente.'},
+ {nome:'Templo de Apolo Timbreu',x:78*K,z:-32*K,tipo:'santuario',tro:3,desc:'Apolo protege Troia. Os guardas do templo também.'},
+ {nome:'Margens do Simoente',x:76*K,z:-4*K,tipo:'rio',tro:3,desc:'O segundo rio de Troia corre manso entre os salgueiros.'},
+ {nome:'Fontes do Escamandro',x:32*K,z:26*K,tipo:'rio',tro:2,desc:'Uma fonte quente e uma fria, onde as troianas lavam a roupa.'},
+ {nome:'Pastos de Dárdano',x:64*K,z:26*K,tipo:'planicie',tro:3,desc:'Cavalos e rebanhos de Troia.'},
+ {nome:'Arisbe',x:96*K,z:-52*K,tipo:'planicie',tro:3,desc:'Cidade aliada de Troia, na margem do Helesponto.'},
+ {nome:'Colinas da Dardânia',x:102*K,z:12*K,tipo:'colina',tro:3,desc:'A terra de Dárdano, fundador da linhagem de Príamo.'},
+ {nome:'Monte Ida',x:44*K,z:58*K,tipo:'montanha',tro:4,desc:'Cobre, pinheiros e os rebanhos de Príamo.'},
+ {nome:'Percote',x:96*K,z:-24*K,tipo:'planicie',tro:2,desc:'Aldeia de pescadores que paga tributo a Príamo.'},
+ {nome:'Bosques do Ida',x:66*K,z:46*K,tipo:'bosque',tro:2,desc:'Pinheiros escuros que dão as vigas de Troia.'},
+ {nome:'Cumes do Ida',x:86*K,z:58*K,tipo:'montanha',tro:2,desc:'Dali Zeus assiste à guerra.'}
 ];
+// Relevo de cada terra: colinas sobem, lagoas afundam (a lagoa fica ao lado do centro, para o exército ter onde ficar).
+for(const r of REG){if(r.tipo==='colina'&&!r.tro)MORROS.push([r.x,r.z,11,3.2]);if(r.lago)LAGOS.push({x:r.x+r.lago[0],z:r.z+r.lago[1],r:4.6});}
 const RI=n=>REG.findIndex(r=>r.nome===n);
 const PORTAO=RI('Portas Ceias'),ILION=RI('Ílion');
-// O acampamento de cada povo tem tudo para começar: peixe, lenha das naus velhas, tendas e quartel.
-const edsDe=r=>r.camp?['pesca','lenha','tenda','quartel']:TIPO[r.tipo].ed;
-const PRODUZ={praia:'comida',rio:'comida',planicie:'comida',bosque:'madeira',colina:'bronze',montanha:'bronze e madeira',santuario:'glória',portao:'',cidade:''};
+// O acampamento é a base: só tendas e quartel. Comida, madeira e cobre vêm das terras em volta.
+const edsDe=r=>r.camp?['tenda','quartel']:TIPO[r.tipo].ed;
+const PRODUZ={praia:'comida',rio:'comida',lago:'comida',planicie:'comida',bosque:'madeira',colina:'bronze',montanha:'bronze e madeira',santuario:'glória',portao:'',cidade:''};
 REG.forEach((r,i)=>{r.i=i;r.ed=[];r.explorado=false;r.dono=r.tro?'t':null;if(i===ILION)r.dono='t';r.ocupar=-1;r.ocupante=null;r.batedor=false;r.y=chao(r.x,r.z);});
 
 // ---------- Povos: cada herói é o rei de uma cidade, com o que lhe sobra e o que lhe falta.
@@ -133,14 +162,14 @@ const HER={
  odisseu:{n:'Odisseu',f:'ita',av:'odisseu',p:'Batedores',d:'Revela as terras escondidas perto das suas.',cd:60}
 };
 
-// Grade do terreno: 240 x 170 unidades, passo de meia unidade.
-const W=240,D=170,STEP=.5,NX=W/STEP+1,NZ=D/STEP+1,NV=NX*NZ;
+// Grade do terreno: 336 x 238 unidades, passo de meia unidade.
+const W=336,D=238,STEP=.5,NX=W/STEP+1,NZ=D/STEP+1,NV=NX*NZ;
 const EB=new Float32Array(NV),RID=new Int16Array(NV),BD=new Uint8Array(NV),HV=new Float32Array(NV),BASE=new Float32Array(NV*3);
 const idx=(ix,iz)=>iz*NX+ix;
 function regiaoEm(x,z){const ix=Math.round((x+W/2)/STEP),iz=Math.round((z+D/2)/STEP);if(ix<0||iz<0||ix>=NX||iz>=NZ)return -2;return RID[idx(ix,iz)];}
 for(let iz=0;iz<NZ;iz++)for(let ix=0;ix<NX;ix++){
  const x=-W/2+ix*STEP,z=-D/2+iz*STEP,i=idx(ix,iz),h=altura(x,z);HV[i]=h;
- if(x<-112||x>104||Math.abs(z)>81){RID[i]=-2;continue;}
+ if(x<XMIN||x>XMAX||Math.abs(z)>ZMAX){RID[i]=-2;continue;}
  if(costa(x,z)<-1.5){RID[i]=-1;continue;}
  const wx=x+5*(fbm(x*.05,z*.05)-.5)*2,wz=z+5*(fbm(x*.05+31,z*.05+17)-.5)*2;
  let best=1e9,b=0,b2=-1,sec=1e9;for(const r of REG){const d=(wx-r.x)**2+(wz-r.z)**2;if(d<best){sec=best;b2=b;best=d;b=r.i;}else if(d<sec){sec=d;b2=r.i;}}
@@ -165,8 +194,15 @@ for(const r of REG){
 }
 
 // ---------- Cena
-const canvas=$('#gl'),renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// Gráficos leves, para PC sem placa de vídeo: sem sombras, sem relevo nas texturas, sem suavizar bordas e na resolução 1x.
+// Escolha guardada no navegador; sem escolha, liga sozinho quando o vídeo é o do processador (Intel, AMD integrado) ou desenhado por software.
+const GRAF_KEY='ilia-graficos-v1';
+const LEVE=(()=>{try{const v=localStorage.getItem(GRAF_KEY);if(v)return v==='leve';}catch(e){}
+ if(/[?&]graficos=leve/.test(location.search))return true;
+ try{const c=document.createElement('canvas').getContext('webgl'),e=c&&c.getExtension('WEBGL_debug_renderer_info'),r=e?String(c.getParameter(e.UNMASKED_RENDERER_WEBGL)):'';
+  return /SwiftShader|llvmpipe|Basic Render|Intel|UHD|HD Graphics|Iris|Radeon\(TM\) Graphics|Vega \d+ Graphics|Mali|Adreno|PowerVR/i.test(r);}catch(e){return false;}})();
+const canvas=$('#gl'),renderer=new THREE.WebGLRenderer({canvas,antialias:!LEVE,powerPreference:'high-performance'});
+renderer.setPixelRatio(LEVE?1:Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=!LEVE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x1b2a33);scene.fog=new THREE.Fog(0x1b2a33,60,160);
 const camera=new THREE.PerspectiveCamera(40,1,1,900);
 const hemi=new THREE.HemisphereLight(0xe2eef6,0x4a4030,.42);scene.add(hemi);
@@ -193,9 +229,10 @@ for(let i=0;i<NV;i++){
  if(r>=0&&tp!=='praia'){wd=sm(.48,.7,n3)*(tp==='bosque'?.35:.85);wt=sm(.6,.74,fbm(x*.33+3,z*.33-5))*.75;}
  if(tp==='praia')wd=sm(.45,.7,n3)*.5;
  if(h>5)wr=sm(5,9,h)*(.55+n2*.45);
+ if(tp==='colina'||tp==='montanha'){const R=REG[r],dc=Math.hypot(x-R.x,z-R.z);wr=Math.max(wr,sm(13,5,dc+(n-.5)*4)*.75);}
  const cd=costa(x,z);ws=Math.max(1-sm(2.5+n2*2,7+n*3,cd),1-sm(.1,.45,h));if(r===-2)ws=0;
  if(h<-.1)wt=Math.max(wt,sm(-.1,-1.2,h)*.9);
- if(r>=0)for(const[px,pz,pr]of PADS){const d=Math.hypot(x-px,z-pz);if(d<pr+1)wt=Math.max(wt,(1-sm(pr-.8,pr+1,d+(n2-.5)*1.2))*.95);}
+ if(r>=0)for(const[px,pz,pr]of PADS){if(Math.abs(x-px)>pr+1||Math.abs(z-pz)>pr+1)continue;const d=Math.hypot(x-px,z-pz);if(d<pr+1)wt=Math.max(wt,(1-sm(pr-.8,pr+1,d+(n2-.5)*1.2))*.95);}
  PESO[i*4]=wd;PESO[i*4+1]=wt;PESO[i*4+2]=ws;PESO[i*4+3]=wr;
  BASE[i*3]=c[0];BASE[i*3+1]=c[1];BASE[i*3+2]=c[2];
 }
@@ -207,20 +244,27 @@ const grao=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=25
  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(W/7,D/7);t.anisotropy=4;return t;})();
 const TEXL=new THREE.TextureLoader(),ANISO=renderer.capabilities.getMaxAnisotropy();
 const texChao=n=>{const t=TEXL.load('assets/tex/'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;return t;};
+// Quanto o relevo das texturas (mapas de normais) pesa na luz do chão.
+const RELEVO=.9;
 const terrMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96});
 terrMat.onBeforeCompile=sh=>{
- Object.assign(sh.uniforms,{tCapim:{value:texChao('capim')},tSeco:{value:texChao('capim-seco')},tTerra:{value:texChao('terra')},tAreia:{value:texChao('areia')},tPedra:{value:texChao('pedra')}});
- sh.vertexShader='attribute vec4 peso;varying vec4 vPeso;varying vec2 vXZ;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPeso=peso;vXZ=(modelMatrix*vec4(position,1.)).xz;');
- sh.fragmentShader='uniform sampler2D tCapim,tSeco,tTerra,tAreia,tPedra;varying vec4 vPeso;varying vec2 vXZ;\n'+
-  'vec3 amostra(sampler2D t,vec2 u){return mix(texture2D(t,u).rgb,texture2D(t,mat2(.8,-.6,.6,.8)*u*.31+.37).rgb,.45);}\n'+
+ Object.assign(sh.uniforms,{tCapim:{value:texChao('capim')},tSeco:{value:texChao('capim-seco')},tTerra:{value:texChao('terra')},tAreia:{value:texChao('areia')},tPedra:{value:texChao('pedra')},
+  ...(LEVE?{}:{nCapim:{value:texChao('capim-n')},nSeco:{value:texChao('capim-seco-n')},nTerra:{value:texChao('terra-n')},nAreia:{value:texChao('areia-n')},nPedra:{value:texChao('pedra-n')}})});
+ sh.vertexShader='attribute vec4 peso;varying vec4 vPeso;varying vec2 vXZ;varying vec3 vWN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPeso=peso;vXZ=(modelMatrix*vec4(position,1.)).xz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
+ sh.fragmentShader='uniform sampler2D tCapim,tSeco,tTerra,tAreia,tPedra,nCapim,nSeco,nTerra,nAreia,nPedra;varying vec4 vPeso;varying vec2 vXZ;varying vec3 vWN;\n'+
+  (LEVE?'vec3 amostra(sampler2D t,vec2 u){return texture2D(t,u).rgb;}':'vec3 amostra(sampler2D t,vec2 u){return mix(texture2D(t,u).rgb,texture2D(t,mat2(.8,-.6,.6,.8)*u*.31+.37).rgb,.45);}')+'\n'+
   sh.fragmentShader.replace('#include <map_fragment>',[
   'vec2 u=vXZ*.17;float q=texture2D(tTerra,vXZ*.023).r;',
   'vec3 cc=amostra(tCapim,u)*vec3(1.35,1.9,2.9);',
-  'cc=mix(cc,amostra(tSeco,u*.9)*vec3(1.26,1.35,1.35),smoothstep(.0,1.,vPeso.x+(q-.4)*.5*vPeso.x));',
-  'cc=mix(cc,amostra(tTerra,u)*vec3(1.22,1.27,1.32),smoothstep(.15,.85,vPeso.y+(q-.4)*.6));',
-  'cc=mix(cc,amostra(tAreia,u*.7)*vec3(1.45,1.47,1.39),smoothstep(.1,.9,vPeso.z+(q-.4)*.4));',
-  'cc=mix(cc,amostra(tPedra,u*.6)*vec3(1.28,1.49,2.2),smoothstep(.2,.8,vPeso.w));',
-  'diffuseColor.rgb*=cc;'].join('\n'));
+  'float k1=smoothstep(.0,1.,vPeso.x+(q-.4)*.5*vPeso.x),k2=smoothstep(.15,.85,vPeso.y+(q-.4)*.6),k3=smoothstep(.1,.9,vPeso.z+(q-.4)*.4),k4=smoothstep(.2,.8,vPeso.w);',
+  'cc=mix(cc,amostra(tSeco,u*.9)*vec3(1.26,1.35,1.35),k1);',
+  'cc=mix(cc,amostra(tTerra,u)*vec3(1.22,1.27,1.32),k2);',
+  'cc=mix(cc,amostra(tAreia,u*.7)*vec3(1.45,1.47,1.39),k3);',
+  'cc=mix(cc,amostra(tPedra,u*.6)*vec3(1.28,1.49,2.2),k4);',
+  // relevo fino de cada chão (mapas de normais), na mesma mistura das cores
+  LEVE?'':'vec3 nn=texture2D(nCapim,u).xyz;nn=mix(nn,texture2D(nSeco,u*.9).xyz,k1);nn=mix(nn,texture2D(nTerra,u).xyz,k2);nn=mix(nn,texture2D(nAreia,u*.7).xyz,k3);nn=mix(nn,texture2D(nPedra,u*.6).xyz,k4);',
+  LEVE?'':'nn=nn*2.-1.;float forca=RELEVO*(1.+k4*.9+k2*.3);vec3 relevoW=normalize(vWN+vec3(nn.x,0.,-nn.y)*forca);',
+  'diffuseColor.rgb*=cc;'].join('\n')).replace('#include <normal_fragment_maps>',LEVE?'#include <normal_fragment_maps>':'#include <normal_fragment_maps>\nnormal=normalize((viewMatrix*vec4(relevoW,0.)).xyz);').replace('RELEVO',RELEVO.toFixed(2));
 };
 const terrain=new THREE.Mesh(terrGeo,terrMat);terrain.receiveShadow=true;scene.add(terrain);
 const S={jog:null,rei:null,ano:1,est:0,tEst:0,vel:1,fim:false,atena:0,sel:-1,hover:-1,jogando:false,volta:{},cd:{},ordem:0,escudo:0,furia:0,peste:0,cena:null,vistas:{}};
@@ -306,9 +350,9 @@ function pintarBordas(){
 }
 
 // ---------- Minimapa: o mapa inteiro num canto, com a área que a câmera vê; clique para ir até lá.
-const MINI=$('#mini'),mctx=MINI.getContext('2d'),MW=216,MD=152;MINI.width=MW;MINI.height=MD;
+const MINI=$('#mini'),mctx=MINI.getContext('2d'),MW=216,MD=162,MXW=XMAX-XMIN,MZD=2*ZMAX;MINI.width=MW;MINI.height=MD;
 const MIDX=new Int16Array(MW*MD),MH=new Float32Array(MW*MD);
-for(let j=0;j<MD;j++)for(let i=0;i<MW;i++){const x=-112+i/MW*216,z=-81+j/MD*162;MIDX[j*MW+i]=regiaoEm(x,z);MH[j*MW+i]=altura(x,z);}
+for(let j=0;j<MD;j++)for(let i=0;i<MW;i++){const x=XMIN+i/MW*MXW,z=-ZMAX+j/MD*MZD;MIDX[j*MW+i]=regiaoEm(x,z);MH[j*MW+i]=altura(x,z);}
 const miniBase=document.createElement('canvas');miniBase.width=MW;miniBase.height=MD;
 function desenharMini(){
  const c=miniBase.getContext('2d'),im=c.createImageData(MW,MD);
@@ -320,7 +364,7 @@ function desenharMini(){
  c.putImageData(im,0,0);
 }
 const plano=new THREE.Plane(new THREE.Vector3(0,1,0),0),raio=new THREE.Raycaster(),cantos=[[-1,-1],[1,-1],[1,1],[-1,1]],pv=new THREE.Vector3(),v2=new THREE.Vector2();
-const toMini=(x,z)=>[(x+112)/216*MW,(z+81)/162*MD];
+const toMini=(x,z)=>[(x-XMIN)/MXW*MW,(z+ZMAX)/MZD*MD];
 function desenharVisao(){
  mctx.drawImage(miniBase,0,0);
  mctx.strokeStyle='#fff6d8';mctx.lineWidth=1.5;mctx.beginPath();
@@ -331,11 +375,11 @@ function desenharVisao(){
   for(const r of REG)if(r.dono===S.jog&&(r.toma||U.some(u=>u.raid&&!u.morto&&u.raid.r===r.i&&u.raid.fase!=='volta'))){const[x,y]=toMini(r.x,r.z);mctx.strokeStyle='#ff6a52';mctx.lineWidth=2;mctx.beginPath();mctx.arc(x,y,5+3*Math.sin(performance.now()/180),0,7);mctx.stroke();}}
 }
 MINI.addEventListener('contextmenu',e=>e.preventDefault());
-MINI.addEventListener('pointerdown',e=>{const b=MINI.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*216-112,z=(e.clientY-b.top)/b.height*162-81;if(e.button===2){if(!S.jogando)return;if(sele().length)ordemPonto(x,z);else{const ri=regiaoEm(x,z);if(ri>=0)ordemExercito(ri);}return;}cam.tx=x;cam.tz=z-cam.td*Math.cos(PITCH)*.1;});
+MINI.addEventListener('pointerdown',e=>{const b=MINI.getBoundingClientRect(),x=XMIN+(e.clientX-b.left)/b.width*MXW,z=-ZMAX+(e.clientY-b.top)/b.height*MZD;if(e.button===2){if(!S.jogando)return;if(sele().length)ordemPonto(x,z);else{const ri=regiaoEm(x,z);if(ri>=0)ordemExercito(ri);}return;}cam.tx=x;cam.tz=z-cam.td*Math.cos(PITCH)*.1;});
 
 // Mar e rio: um plano de água com espuma junto à margem.
 const water=(()=>{
- const g=new THREE.PlaneGeometry(420,320,210,160);g.rotateX(-Math.PI/2);
+ const g=new THREE.PlaneGeometry(420*K,320*K,294,224);g.rotateX(-Math.PI/2);
  const p=g.attributes.position,prof=new Float32Array(p.count);for(let i=0;i<p.count;i++)prof[i]=-altura(p.getX(i),p.getZ(i));
  g.setAttribute('prof',new THREE.BufferAttribute(prof,1));
  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},raso:{value:new THREE.Color(0x4d6878)},fundo:{value:new THREE.Color(0x182b40)},luz:{value:new THREE.Color(1,1,1)}},
@@ -355,6 +399,12 @@ function triplanar(m,nome,escala,ganho){const BS="\n";
    'diffuseColor.rgb*=dt*vec3('+ganho.map(v=>v.toFixed(3)).join(',')+');');};
  m.customProgramCacheKey=()=>nome+escala;return m;}
 const FLORA=[];
+// Onde ficam os canteiros de cada campo fértil (a vegetação não nasce em cima deles).
+const CAMPOS=[];
+for(const R of REG){if(R.tipo!=='planicie')continue;let n=0;
+ for(let k=0;k<9&&n<6;k++){const a=k/9*6.283+hash(R.x,R.z+k)*.6,d=4.5+hash(R.x+k,R.z)*7,x=R.x+Math.sin(a)*d,z=R.z+Math.cos(a)*d;
+  if(regiaoEm(x,z)!==R.i||altura(x,z)<.4||distRio(x,z)<5.5||R.slot.some(s=>Math.hypot(s.x-x,s.z-z)<4)||CAMPOS.some(c=>Math.hypot(c.x-x,c.z-z)<4.2))continue;
+  CAMPOS.push({x,z,w:3.6+hash(x,z)*1.8,d:2.6+hash(z,x)*1.2,rot:a+(hash(x+1,z)-.5)*.6,k:k+R.i,reg:R.i});n++;}}
 // Obstáculos que a gente contorna (troncos, pedras, construções, torres), guardados em quadrículas.
 const OBST=new Map(),PALI=[],chaveO=(x,z)=>Math.floor(x/4)+','+Math.floor(z/4);
 function obstaculo(x,z,r,slot){const k=chaveO(x,z);if(!OBST.has(k))OBST.set(k,[]);OBST.get(k).push({x,z,r,slot});}
@@ -370,22 +420,29 @@ function flora(geo,cor,lista,sombra,det){
  FLORA.push({paint(){lista.forEach((t,k)=>{const R=REG[t.reg];c.setHex(cor);c.multiplyScalar(t.v);if(!R||!R.explorado){const l=c.r*.3+c.g*.59+c.b*.11;c.setRGB(l*.5+.11,l*.52+.12,l*.55+.15);}m.setColorAt(k,c);});m.instanceColor.needsUpdate=true;}});
 }
 {
- const pines=[],olives=[],cyp=[],rocks=[],reeds=[];
- const livre=(x,z)=>{const r=regiaoEm(x,z);if(r<0)return false;return REG[r].slot.every(s=>Math.hypot(s.x-x,s.z-z)>2.8)&&Math.hypot(REG[r].x-x,REG[r].z-z)>2.2;};
- for(let z=-81;z<=81;z+=1.25)for(let x=-112;x<=104;x+=1.25){
+ const pines=[],olives=[],cyp=[],rocks=[],reeds=[],cobre=[],pepitas=[];
+ const lagoPerto=(x,z)=>{let m=1e9;for(const L of LAGOS)m=Math.min(m,Math.hypot(x-L.x,z-L.z)-L.r);return m;};
+ const livre=(x,z)=>{const r=regiaoEm(x,z);if(r<0)return false;if(CAMPOS.some(c=>Math.abs(c.x-x)<3.4&&Math.abs(c.z-z)<3.4))return false;return REG[r].slot.every(s=>Math.hypot(s.x-x,s.z-z)>2.8)&&Math.hypot(REG[r].x-x,REG[r].z-z)>2.2;};
+ for(let z=-ZMAX;z<=ZMAX;z+=1.25)for(let x=XMIN;x<=XMAX;x+=1.25){
   const jx=x+(hash(x,z)-.5)*1.3,jz=z+(hash(z,x)-.5)*1.3,r=regiaoEm(jx,jz);if(r<0)continue;
   const h=altura(jx,jz),t=REG[r].tipo,p=hash(jx*3.1,jz*1.7),dr=distRio(jx,jz);
   if(r===ILION&&Math.hypot(jx-TX,jz-TZ)<13)continue;
+  const dl=lagoPerto(jx,jz);if(dl>.2&&dl<2.8&&h>-.4&&p<.45){reeds.push({x:jx,y:h,z:jz,r:p*9,s:.7+p,reg:r,v:.9+p*.3});continue;}
   if(dr<4.2&&dr>2.4&&h>-.3&&p<.28){reeds.push({x:jx,y:h,z:jz,r:p*9,s:.6+p,reg:r,v:.9+p*.3});continue;}
   if(h<.4||!livre(jx,jz))continue;
   const base={x:jx,y:h-.1,z:jz,r:p*20,reg:r,v:.85+hash(jx,jz*2)*.3};
-  if(t==='bosque'&&p<.62)(p<.38?pines:olives).push(Object.assign(base,{s:1.1+p*1.4}));
+  if(t==='bosque'&&p<.8)(p<.5?pines:olives).push(Object.assign(base,{s:1.1+p*1.4}));
   else if(t==='montanha'&&p<.5)(h>9?rocks:pines).push(Object.assign(base,{s:1+p*1.8}));
   else if((t==='planicie'||t==='rio'||t==='santuario')&&p<.06)(p<.035?olives:cyp).push(Object.assign(base,{s:1+p*6}));
-  else if((t==='colina'||t==='portao')&&p<.14)(p<.06?cyp:p<.1?pines:rocks).push(Object.assign(base,{s:1+p*5}));
+  else if(t==='colina'&&p<.025)cyp.push(Object.assign(base,{s:1+p*12}));
+  else if(t==='portao'&&p<.14)(p<.06?cyp:p<.1?pines:rocks).push(Object.assign(base,{s:1+p*5}));
   else if(t==='praia'&&p<.025)rocks.push(Object.assign(base,{s:.5+p*10}));
   else if(p>.985)cyp.push(Object.assign(base,{s:.9}));
  }
+ for(const R of REG){if(R.tipo!=='colina'&&R.tipo!=='montanha')continue;const n=R.tipo==='colina'?9:5;
+  for(let k=0;k<n;k++){const a=k/n*6.283+hash(R.x+k,R.z)*.7,d=4.5+hash(R.z+k,R.x)*6.5,x=R.x+Math.sin(a)*d,z=R.z+Math.cos(a)*d,h=altura(x,z);
+   if(h<.4||!livre(x,z)||regiaoEm(x,z)!==R.i)continue;const s=2+hash(x,z)*1.6;cobre.push({x,y:h-.15,z,r:a*3,s,reg:R.i,v:.9+hash(z,x)*.25});
+   for(let j=0;j<3;j++){const b=a+j*2.1,e=.55*s;pepitas.push({x:x+Math.sin(b)*e,y:h+.05,z:z+Math.cos(b)*e,r:b,s:.5+hash(x+j,z)*.4,reg:R.i,v:1});}}}
  for(const t of[...pines,...olives,...cyp])obstaculo(t.x,t.z,.16*t.s+.1);for(const t of rocks)obstaculo(t.x,t.z,.5*t.s);
  // Formas orgânicas: camadas e cachos tortos de propósito, com folhagem, casca e rocha de textura real.
  const torto=(g,a)=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=hash(x*7.3+y*3.1,z*5.7-y*2.3)-.5;p.setXYZ(i,x+k*a,y+k*a*.6,z+(hash(z*6.1,x*4.3+y)-.5)*a);}g.computeVertexNormals();return g;};
@@ -401,8 +458,24 @@ function flora(geo,cor,lista,sombra,det){
  const FOL=['capim-folhas',1.7,[1.69,1.94,2.86]];
  flora(trunk,0x6b5038,[...pines,...olives,...cyp],true,['casca',1.4,[2.69,2.97,4]]);
  flora(pine,0x30502c,pines,true,FOL);flora(olive,0x66703c,olives,true,FOL);flora(cypG,0x2c4a28,cyp,true,FOL);
- flora(rock,0x77736c,rocks,true,['pedra',.9,[1.55,1.75,2.5]]);flora(reed,0x8a9a52,reeds,false);
+ flora(rock,0x77736c,rocks,true,['pedra',.9,[1.55,1.75,2.5]]);
+ // Cobre: rocha avermelhada com veios de minério (textura de foto) e pepitas cor de cobre na base.
+ for(const t of cobre)obstaculo(t.x,t.z,.5*t.s);
+ flora(rock,0xa48c7c,cobre,true,['rocha',.7,[1.7,1.6,1.55]]);
+ const pep=torto(new THREE.DodecahedronGeometry(.4,0),.12);flora(pep,0xe0782a,pepitas,true);flora(reed,0x8a9a52,reeds,false);
 }
+
+// Campos férteis: canteiros arados e de trigo em volta do centro de cada planície, para se ver de longe onde plantar.
+{
+ // Texturas de foto (Poly Haven, CC0): canteiro arado com sulcos, trigo maduro e broto verde; os sulcos dão relevo aos três.
+ const tf=(n,rx,ry)=>{const t=texChao(n);t.repeat.set(rx,ry);return t;},nS=LEVE?null:tf('sulcos-n',1,1);
+ const TX2=[{map:tf('trigo',1.4,1.4),normalMap:nS,color:0xe9cc6e,normalScale:new THREE.Vector2(1.6,1.6)},
+  {map:tf('sulcos',1,1),normalMap:nS,color:0xffffff,normalScale:new THREE.Vector2(1.4,1.4)},
+  {map:tf('capim-folhas',1.2,1.2),normalMap:nS,color:0xd8f07a,normalScale:new THREE.Vector2(1.5,1.5)}];
+ for(const c of CAMPOS){const R=REG[c.reg],g=new THREE.PlaneGeometry(c.w,c.d,6,5);g.rotateX(-Math.PI/2);g.rotateY(c.rot);const p=g.attributes.position;
+  for(let i=0;i<p.count;i++)p.setY(i,chao(c.x+p.getX(i),c.z+p.getZ(i))+.07);g.computeVertexNormals();
+  const o=TX2[c.k%3],cor=new THREE.Color(o.color),m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:o.map,normalMap:o.normalMap,normalScale:o.normalScale,color:cor,roughness:1,polygonOffset:true,polygonOffsetFactor:-2}));m.position.set(c.x,0,c.z);m.receiveShadow=true;scene.add(m);
+  FLORA.push({paint(){m.material.color.copy(cor).multiplyScalar(R.explorado?1:.32);}});}}
 
 // ---------- Construções
 function caixa(w,h,d,c,x,y,z,par){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par&&par.add(m);return m;}
@@ -774,7 +847,10 @@ function desvio(u,tx,tz){
   const dx=gx-ux,dz=gz-uz,A=dx*dx+dz*dz,B=ux*dx+uz*dz,C=du*du-p.R*p.R,q=B*B-A*C;if(q<=0||A<1e-6)continue;
   const t=(-B+(dentro?1:-1)*Math.sqrt(q))/A;if(t<0||t>1)continue;
   const rel=(x,z)=>{let a=Math.atan2(z,x)-p.giro;while(a<-Math.PI/2)a+=Math.PI*2;while(a>Math.PI*1.5)a-=Math.PI*2;return a;};
-  const a=rel(ux+dx*t,uz+dz*t);if(a<-.22||a>Math.PI+.22||Math.abs(a-Math.PI/2)<.12)continue;
+  let a=rel(ux+dx*t,uz+dz*t);
+  // De fora para fora, entrando pelo portão: vale o ponto onde a linha sairia; se for na paliçada, dá a volta por fora.
+  if(!dentro&&!alvoD&&Math.abs(a-Math.PI/2)<.12){const t2=(-B+Math.sqrt(q))/A;if(t2>0&&t2<=1)a=rel(ux+dx*t2,uz+dz*t2);}
+  if(a<-.22||a>Math.PI+.22||Math.abs(a-Math.PI/2)<.12)continue;
   if(dentro!==alvoD){const noEixo=Math.abs(rel(ux,uz)-Math.PI/2)<.13&&Math.abs(du-p.R)<3;
    if(dentro)return noEixo?[p.gx,p.gz]:[p.ix,p.iz];if(noEixo)return[p.ix,p.iz];
    if(Math.hypot(u.x-p.gx,u.z-p.gz)<p.R*1.1&&Math.abs(rel(ux,uz)-Math.PI/2)<.9)return[p.gx,p.gz];tx=p.gx;tz=p.gz;}
@@ -816,10 +892,10 @@ function defesa(e){let p=1-(e.def||0);if(e.defende)p*=.7;if(e.casa===PORTAO)p*=1
 function descansa(u){if(u.mov||u.emLuta||(u.semLuta||0)<5)return false;const r=regiaoEm(u.x,u.z);return r>=0&&REG[r].dono===u.f;}
 function ferir(e,v){
  if(e.morto)return;
- v*=1-defesa(e);e.hp-=v;e.flash=.15;e.semLuta=0;mostrarDano(e,v);
+ v*=1-defesa(e);e.hp-=v;e.flash=.15;e.semLuta=0;mostrarDano(e,v);if(e.hp>0&&Math.random()<.12)SOM.voz(e,'dor');
  if(e.hp<=0)morrer(e);
 }
-function morrer(e){SOM.tocar('tropa-cai',{x:e.x,z:e.z,vol:.3,int:.45,dur:1.4});
+function morrer(e){SOM.tocar('tropa-cai',{x:e.x,z:e.z,vol:.3,int:.45,dur:1.4});SOM.voz(e,'morte');
  e.morto=true;e.tm=0;e.mov=false;e.lado=(Math.random()-.5)*.8;VIDA.golpe(e.x,e.z,false);
  if(e.job&&e.job.b)e.job.b.trab=null;if(e.job&&e.job.kind==='explorar')REG[e.job.r].bate[e.f]=false;
  if(HER[e.tipo]){S.volta[e.tipo]=20;cada(()=>{if(e.f===S.jog||DUELO||F[e.f].estado!=='guerra')log(HER[e.tipo].n+' caiu ferido. Os escudeiros o levam às naus.',e.f===S.jog?'t':DUELO?'g':'');});}
@@ -836,8 +912,40 @@ const ED={
  lenha:{n:'Lenhadores',pr:'prontos',custo:{madeira:10},desc:'+0,45 de madeira por segundo.',prod:{madeira:.45}},
  mina:{n:'Mina de cobre',custo:{madeira:25},desc:'+0,22 de bronze por segundo.',prod:{bronze:.22}},
  altar:{n:'Altar',pr:'pronto',custo:{madeira:25,bronze:10},desc:'+0,15 de glória por segundo.',prod:{gloria:.15}},
- quartel:{n:'Quartel',pr:'pronto',custo:{madeira:30},desc:'Treina hoplitas (10 de bronze e 1 aqueu).'}
+ quartel:{n:'Quartel',pr:'pronto',custo:{madeira:30},desc:'Treina hoplitas com bronze e um aqueu; o preço sobe com o exército.'}
 };
+// Recrutamento em fila: cada clique paga e põe mais um na fila.
+// Aqueus: comida, um a cada AQ_T segundos, se houver lugar nas tendas. Hoplitas: bronze, preço que sobe com o exército.
+const AQ_CUSTO=12,AQ_T=6;
+// Preço do n-ésimo hoplita: 10, 11, 12, 13, 14 (+1), depois +2 até o 10º, +3 até o 15º, e assim por diante.
+function custoHop(n){let c=10;for(let k=2;k<=n;k++)c+=Math.floor((k-1)/5)+1;return c;}
+// Conta os hoplitas treinados que ainda estão vivos, os que estão no quartel e os pagos na fila.
+const hopsPagos=f=>vivos(u=>u.f===f&&(u.comprado||u.job&&u.job.kind==='treinar')).length+(F[f].filaHop||0);
+const proxPreco=p=>{let n=1;while(n<500&&custoHop(n)<p)n++;return custoHop(n+1);};
+const precoHop=f=>NET==='c'&&f===S.jog&&F[f].precoRede?F[f].precoRede:custoHop(hopsPagos(f)+1);
+function recrutar(f){const c=F[f];if(c.comida<AQ_CUSTO||pop(f)+c.filaAq>=cap(f))return false;c.comida-=AQ_CUSTO;c.filaAq++;return true;}
+function desrecrutar(f){const c=F[f];if(c.filaAq<1)return false;c.filaAq--;c.comida+=AQ_CUSTO;if(!c.filaAq)c.tAq=0;return true;}
+// Barricada: estacas cruzadas no meio de uma terra sua. Quem invade precisa derrubá-la antes de começar a tomar a terra,
+// e as estacas ferem um pouco quem está golpeando.
+const BARR={custo:{madeira:20},hp:40,fere:.08};
+function erguerBarricada(r,f){if(r.dono!==f||r.barr||r.i===ILION||!pode(BARR.custo,f))return false;pagar(BARR.custo,f);r.barr={hp:BARR.hp};r.barrAtk=null;barrVisual(r);return true;}
+function barrVisual(r){
+ const n=r.barr?Math.max(1,Math.ceil(r.barr.hp/BARR.hp*5)):0;if(r.barrG&&r.barrG.userData.n===n)return;
+ if(r.barrG){scene.remove(r.barrG);r.barrG=null;}if(!n)return;
+ const g=new THREE.Group(),MW=mat(0x8a5a30),MP=mat(0xe6c48c),pl=PALI.find(p=>p.x===r.x&&p.z===r.z);g.userData.n=n;
+ // No acampamento, fecha o portão da paliçada; nas outras terras, um arco virado para Troia.
+ const a0=pl?Math.atan2(pl.gx-r.x,pl.gz-r.z):Math.atan2(TX-r.x,TZ-r.z);
+ for(let k=0;k<n;k++){let a,x,z;if(pl){a=a0;const o=(k-(n-1)/2)*1.6,mx=(pl.gx+pl.ix)/2,mz=(pl.gz+pl.iz)/2;x=mx+Math.cos(a0)*o;z=mz-Math.sin(a0)*o;}else{a=a0+(k-(n-1)/2)*.5;x=r.x+Math.sin(a)*3.4;z=r.z+Math.cos(a)*3.4;}const s=new THREE.Group();
+  const tr=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,2.2,6),MW);tr.rotation.z=Math.PI/2;tr.position.y=.42;s.add(tr);
+  for(let j=0;j<4;j++)for(const lado of[-1,1]){const e=new THREE.Mesh(new THREE.ConeGeometry(.07,1.5,5),j%2?MW:MP);e.position.set(-.8+j*.53,.42,0);e.rotation.x=lado*.85;e.translateY(.32);e.castShadow=true;s.add(e);}
+  s.position.set(x,chao(x,z),z);s.rotation.y=a;s.scale.setScalar(pl?1.25:1.5);g.add(s);}
+ // mastro com a bandeira do dono, atrás da barricada, para se ver de longe que a terra está fechada
+ if(r.dono&&F[r.dono]){const x=pl?(pl.ix+r.x)/2:r.x+Math.sin(a0)*1.6,z=pl?(pl.iz+r.z)/2:r.z+Math.cos(a0)*1.6,y=chao(x,z);
+  const ms=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,3.6,5),MW);ms.position.set(x,y+1.8,z);ms.castShadow=true;g.add(ms);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.7),mat(F[r.dono].cor,{side:THREE.DoubleSide}));fl.position.set(x+.56,y+3.2,z);g.add(fl);}
+ r.barrG=g;scene.add(g);
+}
+function destreinar(f){const c=F[f];if(c.filaHop<1)return false;c.filaHop--;c.bronze+=custoHop(hopsPagos(f)+1);return true;}
 const NOMES={comida:'comida',madeira:'madeira',bronze:'bronze',gloria:'glória'};
 // ---------- Ícones: pintados em SVG, com contorno escuro e luz de cima, no tema da Idade do Bronze.
 const ICO=(()=>{
@@ -847,6 +955,8 @@ const ICO=(()=>{
  return{
   comida:svg(grad('gpa','#f3c983','#a9682a')+grad('gw','#f6dc8a','#c7912f'),
    `<path d="M17 3.5c-.2 3 .4 5 1.8 6.6M17 3.5c1.4.8 2.2 2 2.2 3.6M17 3.5c-1.4.8-2 2.1-1.8 3.6" stroke="#24170c" stroke-width="1" fill="url(#gw)"/><ellipse cx="11" cy="14.5" rx="9" ry="6" fill="url(#gpa)" ${C}/><path d="M6.5 12.5l2 3M10 11.2l2 3.6M13.6 11.4l2 3.4" stroke="#7a4518" stroke-width="1.2" stroke-linecap="round"/><path d="M5 11.5c3-2.4 9-2.4 12 0" stroke="#ffe5b0" stroke-width=".9" fill="none" opacity=".7"/>`),
+  barr:svg(grad('gbx','#e8b878','#8a5526'),
+   `<g ${C}><rect x="2" y="13.2" width="20" height="3.2" rx="1.4" fill="url(#gbx)"/><path d="M4.2 21.5L15.8 3.2l2.2 1.4L6.4 22.9z" fill="url(#gbx)"/><path d="M19.8 21.5L8.2 3.2 6 4.6l11.6 18.3z" fill="url(#gbx)"/><path d="M15.8 3.2l1.6-1.6.6 2.9M8.2 3.2L6.6 1.6 6 4.5" fill="#f6dfb2"/></g>`),
   madeira:svg(grad('gm','#d99a5a','#7a4a22'),
    `<g ${C}><rect x="2.5" y="13" width="15" height="5.6" rx="2.8" fill="url(#gm)"/><rect x="5" y="7.2" width="15" height="5.6" rx="2.8" fill="url(#gm)"/><ellipse cx="17.6" cy="15.8" rx="2.1" ry="2.8" fill="#f1d29c"/><ellipse cx="20.1" cy="10" rx="2.1" ry="2.8" fill="#f1d29c"/></g><circle cx="17.6" cy="15.8" r=".9" fill="none" stroke="#b07a3e" stroke-width=".7"/><circle cx="20.1" cy="10" r=".9" fill="none" stroke="#b07a3e" stroke-width=".7"/>`),
   bronze:svg(grad('gb','#f3c27a','#a2601f'),
@@ -954,7 +1064,7 @@ function iniciar(){
  S.jog=S.jog||'ita';EU=S.jog;HUM=DUELO?GREGOS.slice():[S.jog];
  for(const f of GREGOS){
   const c=F[f],r=REG[c.camp];
-  Object.assign(c,{comida:60,madeira:40,bronze:15+(f==='mic'?40:0),gloria:0,rate:{},cresc:0,fome:0,exReg:c.camp,rel:REL0[S.jog][f]||0,estado:'paz',acordo:false,recolhido:0,aiT:rnd()*3,carT:4+rnd()*4});
+  Object.assign(c,{comida:60,madeira:40,bronze:15+(f==='mic'?40:0),gloria:0,rate:{},cresc:0,filaAq:0,tAq:0,filaHop:0,fome:0,exReg:c.camp,rel:REL0[S.jog][f]||0,estado:'paz',acordo:false,recolhido:0,aiT:rnd()*3,carT:4+rnd()*4});
   if(S.jog==='mic'&&f!=='mic')c.rel-=15;
   r.dono=f;c.rei=r.slot[0];construir(r,c.rei,'rei',true);
   for(let k=0;k<5;k++)unidade('aqueu',c.rei.x+2+rnd()*2,c.rei.z+2+rnd()*2,{f});
@@ -972,7 +1082,7 @@ function iniciar(){
 }
 
 // ---------- Interface
-const LBL=REG.map(r=>{const d=document.createElement('div');d.className='lbl';d.innerHTML='<b></b><i></i>';$('#labels').append(d);return d;});
+const LBL=REG.map(r=>{const d=document.createElement('div');d.className='lbl';d.innerHTML='<b></b><s class="barr" hidden></s><i></i>';$('#labels').append(d);return d;});
 const armyTag=document.createElement('div');armyTag.className='army';$('#labels').append(armyTag);
 function log(t,c,o){o=o||{};if(DEST){EVENTOS.push(['l',t,c||'',o.r,o.ico]);return;}const d=document.createElement('div');d.className='ev '+(c||'');const ic=o.ico||icoEvento(t,c);
  d.innerHTML='<span class="evi">'+(ICO[ic]||ICO.explorar)+'</span><span class="evt">'+t+'</span>';
@@ -987,9 +1097,9 @@ function objetivo(){
  const c=J(),g=donos().length,ex=exercito(S.jog).length,camp=REG[c.camp].nome;
  let t;
  if(S.fim)t=DUELO?'O duelo acabou.':'Fim da demonstração.';
- else if(!REG[c.camp].ed.some(b=>b.t==='pesca'))t='1. Clique em '+camp+' e construa uma Pescaria (comida).';
- else if(!REG.some(r=>r.dono===S.jog&&r.ed.some(b=>b.t==='lenha')))t='2. No seu acampamento, construa Lenhadores: é deles que vem a madeira.';
- else if(g<2)t='3. Ocupe uma terra vizinha antes que '+(DUELO?'o rival a pegue':'os outros reis a peguem')+'. Terras cinzentas: mande um aqueu explorar.';
+ else if(g<2)t='1. Ocupe uma terra vizinha do acampamento: a lagoa ou o campo dão comida, o bosque dá madeira, a colina dá cobre. Clique nela e em Ocupar.';
+ else if(!REG.some(r=>r.dono===S.jog&&r.ed.some(b=>b.t==='pesca'||b.t==='fazenda')))t='2. Construa uma Pescaria na lagoa ou uma Fazenda no campo: seu povo precisa de comida.';
+ else if(!REG.some(r=>r.dono===S.jog&&r.ed.some(b=>b.t==='lenha')))t='3. Ocupe o bosque e construa Lenhadores: é deles que vem a madeira.';
  else if(!DUELO&&!GREGOS.some(f=>f!==S.jog&&F[f].acordo))t='4. Clique num rei na lista à esquerda. Você tem muito de '+NOMES[c.fartura]+' e pouco de '+NOMES[c.falta]+': troque e faça um acordo de comércio.';
  else if(!temQuartel())t=(DUELO?'4':'5')+'. Construa um Quartel e treine hoplitas com bronze.';
  else t='Enfraqueça Troia e tome as Portas Ceias. As '+terrasTroia()+' terras dela dão +'+Math.round(apoioPortao()*100)+'% de defesa ao portão. Guarde as suas: Troia toma as que ficarem sem defesa.';
@@ -1029,7 +1139,7 @@ function painel(){if(DEST)return;
  if(!S.rei&&!REG[S.sel]){el.hidden=true;painelHTML='';return;}el.hidden=false;
  if(S.rei){html=painelRei(S.rei);}
  else{const r=REG[S.sel];
- if(!r){html='<h2>A Tróade</h2><div class="kind">Clique num território</div><p>Cada cor é um povo. Os reis à esquerda são seus vizinhos: troque, faça acordos ou guerra. Vermelho é Troia.</p><div class="state"><strong>De onde vem cada coisa</strong><br>Comida: Pescaria e Fazenda (praia, rio, planície)<br>Madeira: Lenhadores (acampamento, bosque, montanha)<br>Bronze: Mina de cobre (colina, montanha)<br>Glória: Altar (santuário) e terras tomadas de Troia</div><p>O inverno chega a cada '+(DUR*3)+' segundos e traz colunas de Ílion.</p>';}
+ if(!r){html='<h2>A Tróade</h2><div class="kind">Clique num território</div><p>Cada cor é um povo. Os reis à esquerda são seus vizinhos: troque, faça acordos ou guerra. Vermelho é Troia.</p><div class="state"><strong>De onde vem cada coisa</strong><br>Comida: Pescaria (praia, rio, lagoa) e Fazenda (campo fértil)<br>Madeira: Lenhadores (acampamento, bosque, montanha)<br>Bronze: Mina de cobre (colina de pedras verdes, montanha)<br>Glória: Altar (santuário) e terras tomadas de Troia</div><p>O inverno chega a cada '+(DUR*3)+' segundos e traz colunas de Ílion.</p>';}
  else{
  const tp=TIPO[r.tipo],h=[],dono=r.dono&&r.dono!=='t'&&r.dono!==S.jog?F[r.dono]:null;
  h.push('<h2>'+(r.explorado?r.nome:'Terra desconhecida')+'</h2><div class="kind">'+(r.explorado?tp.n+(r.camp?' · dá comida e madeira':PRODUZ[r.tipo]?' · dá '+PRODUZ[r.tipo]:''):'Névoa')+'</div>');
@@ -1056,23 +1166,27 @@ function painel(){if(DEST)return;
  }else{
   const lv=r.slot.filter(s=>!s.b).length;
   h.push('<div class="state">Sua terra. '+lv+' lugar'+(lv===1?'':'es')+' livre'+(lv===1?'':'s')+'.</div>');
+  if(!r.barr)h.push('<div class="acts"><button data-a="barricada" '+(pode(BARR.custo)?'':'disabled')+' title="Quem invadir precisa derrubar as estacas antes de tomar a terra, e se fere um pouco.">Erguer barricada<small>'+txtCusto(BARR.custo)+' · segura invasores e fere um pouco</small></button></div>');
   r.slot.forEach((s,k)=>{
    if(s.b){const b=s.b,e=ED[b.t];let st=b.pronto?(e.prod?(b.trab&&b.trab.noPosto?'Trabalhando.':'Esperando um aqueu.'):e.desc):'Construindo…';
     h.push('<div class="slot"><strong class="ttl">'+ICO[ICO_ED[b.t]]+(b.t==='rei'?'Tenda de '+HER[J().heroi].n:e.n)+'</strong><small>'+st+'</small>'+(b.pronto?'':'<div class="prog"><i style="width:'+(b.prog*100|0)+'%"></i></div>'));
-    if(b.t==='quartel'&&b.pronto){const ok=J().bronze>=10&&ociosos().length&&pop()<=cap();h.push('<div class="acts"><button data-a="treinar" '+(ok?'':'disabled')+'>Treinar hoplita<small>10 de bronze e 1 aqueu sem trabalho</small></button></div>');}
+    if(b.t==='rei'){const c=J(),cheio=pop()+c.filaAq>=cap(),ok=c.comida>=AQ_CUSTO&&!cheio;
+     h.push('<div class="acts"><button data-a="recrutar" '+(ok?'':'disabled')+'>Recrutar aqueu<small>'+(cheio?'sem lugar nas tendas: construa Tendas':'<span class="cu">'+ICO.comida+AQ_CUSTO+'</span> · um a cada '+AQ_T+' s')+'</small></button>'+(c.filaAq?'<button class="sec menos" data-a="desrecrutar" title="Tirar um da fila e receber a comida de volta">−1</button>':'')+'</div>'+(c.filaAq?'<div class="fila">'+ICO.pop+' Na fila: <b>'+c.filaAq+'</b>'+(pop()>=cap()?' · esperando lugar nas tendas':'<div class="prog"><i style="width:'+(c.tAq/AQ_T*100|0)+'%"></i></div>')+'</div>':''));}
+    if(b.t==='quartel'&&b.pronto){const c=J(),p=precoHop(S.jog),ok=c.bronze>=p,tr=vivos(u=>u.f===S.jog&&u.job&&u.job.kind==='treinar').length;
+     h.push('<div class="acts"><button data-a="treinar" '+(ok?'':'disabled')+'>Treinar hoplita<small><span class="cu">'+ICO.bronze+p+'</span> · o próximo custa '+proxPreco(p)+'</small></button>'+(c.filaHop?'<button class="sec menos" data-a="destreinar" title="Tirar um da fila e receber o bronze de volta">−1</button>':'')+'</div>'+(c.filaHop||tr?'<div class="fila">'+ICO.quartel+' Na fila: <b>'+c.filaHop+'</b>'+(tr?' · '+tr+' treinando':'')+(c.filaHop&&!ociosos().length?' · esperando um aqueu sem trabalho':'')+'</div>':''));}
     h.push('</div>');}
    else{const ops=edsDe(r).filter(t=>t!=='quartel'||!temQuartel());
     h.push('<div class="slot"><small>Lugar vazio</small><div class="acts">'+ops.map(t=>'<button data-a="construir" data-t="'+t+'" data-s="'+k+'" '+(pode(ED[t].custo)?'':'disabled')+' title="'+ED[t].desc+'" class="ed">'+ICO[ICO_ED[t]]+'<span><b>'+ED[t].n+'</b><small>'+txtCusto(ED[t].custo)+'</small></span></button>').join('')+'</div></div>');}
   });
  }
- if(r.explorado&&r.i!==ILION){const T=r.toma,bl=(T?'<div class="state">'+(r.dono===S.jog?'<b>Você está perdendo esta terra.</b> ':'')+(T.f===S.jog?'Seu exército toma a terra':F[T.f].n+' toma a terra')+(T.parado?' (parado pela luta)':'')+'<div class="prog"><i style="width:'+(T.p*100|0)+'%;background:'+hexc(T.f)+'"></i></div></div>':'')+blocoTropa(r);h.splice(r.explorado?2:1,0,bl);}
+ if(r.explorado&&r.i!==ILION){const T=r.toma,bl=(T?'<div class="state">'+(r.dono===S.jog?'<b>Você está perdendo esta terra.</b> ':'')+(T.f===S.jog?'Seu exército toma a terra':F[T.f].n+' toma a terra')+(T.parado?' (parado pela luta)':'')+'<div class="prog"><i style="width:'+(T.p*100|0)+'%;background:'+hexc(T.f)+'"></i></div></div>':'')+(r.barr?'<div class="state">Barricada'+(r.barrAtk?' <b>sendo derrubada'+(r.barrAtk!==S.jog?' por '+F[r.barrAtk].n:'')+'</b>':'')+'<div class="prog"><i style="width:'+(r.barr.hp/BARR.hp*100|0)+'%;background:#a8783e"></i></div></div>':'')+blocoTropa(r);h.splice(r.explorado?2:1,0,bl);}
  html=h.join('');}}
  html='<button type="button" class="fechar" data-a="fechar" aria-label="Fechar" title="Fechar (Esc)">✕</button>'+html;
  if(html!==painelHTML){painelHTML=html;el.innerHTML=html;}
 }
 function fecharPainel(){S.sel=-1;S.rei=null;recolor();painelSujo=true;painel();hudReis();}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!S.cena){if(SELE.size||INSP)largarTropa();else fecharPainel();}});
-function treinar(f){const q=quartelPronto(f),u=ociosos(f)[0];if(!q||!u||F[f].bronze<10)return false;F[f].bronze-=10;u.job={kind:'treinar',b:q,t:0};return true;}
+function treinar(f){if(!quartelPronto(f))return false;const p=precoHop(f);if(F[f].bronze<p)return false;F[f].bronze-=p;F[f].filaHop++;return true;}
 function ocupar(r,f){const c=custoOcupar(f);if(F[f].comida<c||r.ocupar>=0||r.dono)return false;F[f].comida-=c;r.ocupar=0;r.ocupante=f;return true;}
 // Preço de uma terra: caro de propósito, mais caro com construções e se o dono tem poucas terras.
 function precoTerra(r){const d=F[r.dono],n=REG.filter(q=>q.dono===r.dono).length;return Math.round((70+r.ed.length*35)*(n<=3?1.6:1)*(d.rel>=40?.85:1)/5)*5;}
@@ -1081,9 +1195,9 @@ $('#panel').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;SOM.tocar('clique');acaoPainel(b.dataset,REG[S.sel]);
 });
 function acaoPainel(d0,r){const a=d0.a,f=d0.f,c=f&&F[f],jg=J();
- if(NET==='c'&&['explorar','ocupar','construir','treinar'].includes(a)){mandar({c:'pn',a,r:r.i,t:d0.t,s:+d0.s});return;}
+ if(NET==='c'&&['explorar','ocupar','construir','treinar','recrutar','desrecrutar','destreinar','barricada'].includes(a)){mandar({c:'pn',a,r:r.i,t:d0.t,s:+d0.s});return;}
  if(a==='fechar'){fecharPainel();return;}
- if(a==='explorar'){const u=ociosos().sort((p,q)=>Math.hypot(p.x-r.x,p.z-r.z)-Math.hypot(q.x-r.x,q.z-r.z))[0];if(!u)return;u.job={kind:'explorar',r:r.i};r.batedor=true;log('Um aqueu sai para explorar.','o');}
+ if(a==='explorar'){const u=ociosos().sort((p,q)=>Math.hypot(p.x-r.x,p.z-r.z)-Math.hypot(q.x-r.x,q.z-r.z))[0];if(!u)return;u.job={kind:'explorar',r:r.i};r.batedor=true;SOM.voz(u,'explorar');log('Um aqueu sai para explorar.','o');}
  else if(a==='ocupar'){if(ocupar(r,S.jog))for(const g of GREGOS)if(g!==S.jog&&adjDe(r.i,g)){amizade(g,-4);}}
  else if(a==='poe')colocar(r.i,1);else if(a==='tira')retirar(r.i,1);else if(a==='poetodos')colocar(r.i,999);
  else if(a==='mover')ordemExercito(r.i);
@@ -1092,6 +1206,10 @@ function acaoPainel(d0,r){const a=d0.a,f=d0.f,c=f&&F[f],jg=J();
   log(HER[d.heroi].n+' vende '+r.nome+' por '+p+' de '+NOMES[k]+'.','g');banner(r.nome+' é sua');recolor();}
  else if(a==='construir'){const t=d0.t,s=r.slot[+d0.s];if(!pode(ED[t].custo)||s.b)return;pagar(ED[t].custo);construir(r,s,t,false);}
  else if(a==='treinar'){if(treinar(S.jog))SOM.tocar('escudo',{vol:.45});}
+ else if(a==='recrutar'){if(recrutar(S.jog))SOM.tocar('acampamento',{vol:.25,dur:1.5});}
+ else if(a==='desrecrutar')desrecrutar(S.jog);
+ else if(a==='destreinar')destreinar(S.jog);
+ else if(a==='barricada'){if(erguerBarricada(r,S.jog)){SOM.tocar('caixa',{vol:.45,dur:1.5});log('Barricada erguida em '+r.nome+'.','g');}}
  else if(a==='verrei'){S.rei=f;S.sel=-1;recolor();}
  else if(a==='presente'){if(jg[c.falta]<20)return;SOM.tocar('caixa',{vol:.5,dur:2});jg[c.falta]-=20;c[c.falta]+=20;amizade(f,S.jog==='mic'?18:12);log(HER[c.heroi].n+' recebe o presente com gosto.','g');}
  else if(a==='troca'){const rec=Math.round(25*(S.jog==='ita'?1.5:1));if(jg[c.falta]<20||c[c.fartura]<rec)return;SOM.tocar('caixa',{vol:.5,dur:2});jg[c.falta]-=20;c[c.falta]+=20;c[c.fartura]-=rec;jg[c.fartura]+=rec;amizade(f,3);log('Troca feita com '+c.n+': +'+rec+' de '+NOMES[c.fartura]+'.','g');}
@@ -1111,6 +1229,7 @@ function declararGuerra(f,porVoce){
 function ordemExercito(ri){
  if(ri===ILION){banner('As muralhas não caem pela força');return;}
  if(!REG[ri].explorado){banner('Explore essa terra antes');return;}
+ {const ex=exercito(S.jog);if(ex.length)SOM.voz(porta(ex),REG[ri].dono&&hostis(S.jog,REG[ri].dono)?'atacar':'mover');}
  if(NET==='c'){mandar({c:'ex',r:ri});return;}
  for(const u of exercito(S.jog)){u.solto=u.defende=u.marcha=false;u.mira=null;}
  posicionarExercito(S.jog,ri,false);SOM.passos();log('O exército marcha para '+REG[ri].nome+'.','g');aliadosJuntos(ri);
@@ -1118,6 +1237,9 @@ function ordemExercito(ri){
 document.querySelectorAll('#speed button').forEach(b=>b.addEventListener('click',()=>velocidade(+b.dataset.v)));
 function velocidade(v){if(DUELO)v=1;S.vel=v;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',+x.dataset.v===v));}
 $('#som').addEventListener('click',()=>SOM.alternar());
+{const b=$('#graf');if(b){b.textContent=LEVE?'Gráficos: leves':'Gráficos: bonitos';b.title=LEVE?'Modo leve, para PC sem placa de vídeo. Clique para o modo bonito (sombras e relevo).':'Modo bonito. Clique para o modo leve, se o jogo estiver travando.';
+ b.addEventListener('click',()=>{if(S.jogando&&!DUELO&&!confirm('Trocar os gráficos recarrega a página e a partida recomeça. Trocar?'))return;if(DUELO&&S.jogando){alert('No duelo, troque os gráficos antes de começar a partida.');return;}
+  try{localStorage.setItem(GRAF_KEY,LEVE?'bonito':'leve');}catch(e){}location.reload();});}}
 $('#atena').addEventListener('click',()=>pedirAtena());
 function pedirAtena(){if(NET==='c'){mandar({c:'at'});return;}const jg=J();if(jg.gloria<40||S.atena>0)return;jg.gloria-=40;S.atena=DUR;SOM.tocar('deus-atena',{vol:.6});banner('Atena luta ao seu lado');log('Bênção de Atena: seu exército fere 50% mais por uma estação.','o');}
 
@@ -1160,7 +1282,9 @@ function naTela(u,h){_t.set(u.x,chao(u.x,u.z)+(h||0),u.z).project(camera);return
 // Guerreiro embaixo do ponteiro (mede na tela, com folga para ser fácil de acertar).
 function tropaEm(px,py){let best=null,bd=1e9;for(const u of U){if(u.morto||!soldado(u)||!u.fig.root.visible)continue;const a=naTela(u,0),b=naTela(u,2.1);if(!a||!b)continue;
  const alt=Math.max(16,a.y-b.y),cy=(a.y+b.y)/2,dx=Math.abs(px-a.x)/(alt*.36),dy=Math.abs(py-cy)/(alt*.6);if(dx>1||dy>1)continue;const d=dx*dx+dy*dy-(meu(u)?.15:0);if(d<bd){bd=d;best=u;}}return best;}
-function escolherTropa(l,junta){if(!junta)SELE.clear();INSP=null;for(const u of l)if(!u.morto&&meu(u)&&soldado(u))SELE.add(u);
+const porta=l=>{l=[...l].filter(u=>!u.morto);return l.find(heroi)||l[(Math.random()*l.length)|0];};
+function escolherTropa(l,junta){const antes=SELE.size;if(!junta)SELE.clear();INSP=null;for(const u of l)if(!u.morto&&meu(u)&&soldado(u))SELE.add(u);
+ if(SELE.size&&SELE.size!==antes||SELE.size&&!junta)SOM.voz(porta(SELE),'escolher');
  if(S.sel>=0||S.rei)fecharPainel();hudTropa();}
 function largarTropa(){SELE.clear();INSP=null;hudTropa();}
 // Marca no chão onde a ordem foi dada.
@@ -1168,13 +1292,13 @@ const anelG=new THREE.RingGeometry(.62,.74,32).rotateX(-Math.PI/2),ANEIS=[],MARC
 function anel(i){if(!ANEIS[i]){const m=new THREE.Mesh(anelG,new THREE.MeshBasicMaterial({color:0xf0d9a0,transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));m.renderOrder=2;scene.add(m);ANEIS[i]=m;}return ANEIS[i];}
 function marcar(x,z,cor){if(DEST)return;MARCAS.push({x,z,cor,t:0});}
 function aliadosJuntos(ri){if(REG[ri].dono==='t')for(const f of GREGOS)if(F[f].estado==='alianca'&&!F[f].recolhido&&exercito(f).length){posicionarExercito(f,ri,false);log(F[f].n+' marcha junto.','g');}}
-function ordemPonto(x,z){const l=sele();if(!l.length)return;const ri=regiaoEm(x,z);
+function ordemPonto(x,z){const l=sele();if(!l.length)return;const ri=regiaoEm(x,z);SOM.voz(porta(l),ri>=0&&REG[ri].dono&&hostis(S.jog,REG[ri].dono)?'atacar':'mover');
  if(ri<0)return;if(ri===ILION){banner('As muralhas não caem pela força');return;}if(!REG[ri].explorado){banner('Explore essa terra antes');return;}
  if(NET==='c'){mandar({c:'pt',x:+x.toFixed(2),z:+z.toFixed(2),u:l.map(u=>u.id)});marcar(x,z,0xf0d9a0);return;}
  let mx=0,mz=0;for(const u of l){mx+=u.x/l.length;mz+=u.z/l.length;u.solto=true;u.mira=null;u.marcha=true;u.foco=null;}
  const d=Math.hypot(x-mx,z-mz);formar(l,x,z,d>1.5?Math.atan2(x-mx,z-mz):l[0].face,ri);SOM.passos();marcar(x,z,0xf0d9a0);
  if(l.length===exercito(S.jog).length)aliadosJuntos(ri);}
-function ordemAlvo(e){const l=sele();if(!l.length)return;if(NET==='c'){mandar({c:'al',e:e.id,u:l.map(u=>u.id)});marcar(e.x,e.z,0xd9604a);return;}for(const u of l){u.solto=true;u.mira=e;u.marcha=false;u.defende=false;u.ritmo=0;}SOM.passos();marcar(e.x,e.z,0xd9604a);hudTropa();}
+function ordemAlvo(e){const l=sele();if(!l.length)return;SOM.voz(porta(l),'atacar');if(NET==='c'){mandar({c:'al',e:e.id,u:l.map(u=>u.id)});marcar(e.x,e.z,0xd9604a);return;}for(const u of l){u.solto=true;u.mira=e;u.marcha=false;u.defende=false;u.ritmo=0;}SOM.passos();marcar(e.x,e.z,0xd9604a);hudTropa();}
 function comandoTropa(c){
  if(c==='todos'){escolherTropa(exercito(S.jog));return;}
  const l=sele();if(!l.length)return;if(NET==='c'){mandar({c:'cm',q:c,u:l.map(u=>u.id)});return;}
@@ -1262,7 +1386,7 @@ addEventListener('keydown',e=>{if(!S.jogando||S.cena||e.ctrlKey||e.altKey||e.met
 // Arrastar: pega o guerreiro (ou os escolhidos) e solta no lugar, no inimigo ou no minimapa.
 let arrasto=null;
 function soltarTropa(px,py){const a=arrasto;arrasto=null;if(!a)return;const l=a.l.filter(u=>!u.morto);if(!l.length)return;const el=document.elementFromPoint(px,py);escolherTropa(l);
- if(el===MINI){const b=MINI.getBoundingClientRect();ordemPonto((px-b.left)/b.width*216-112,(py-b.top)/b.height*162-81);return;}
+ if(el===MINI){const b=MINI.getBoundingClientRect();ordemPonto(XMIN+(px-b.left)/b.width*MXW,-ZMAX+(py-b.top)/b.height*MZD);return;}
  if(el!==canvas)return;const t=tropaEm(px,py);if(t&&hostis(S.jog,t.f)){ordemAlvo(t);return;}pick({clientX:px,clientY:py});if(pontoP)ordemPonto(pontoP.x,pontoP.z);}
 function desenharArrasto(){const a=arrasto;if(!a||!a.vai)return;const l=a.l.filter(u=>!u.morto);if(!l.length)return;tcx.lineCap='round';tcx.strokeStyle='#f0d9a0';tcx.lineWidth=2;tcx.setLineDash([7,6]);
  let x=0,y=0,n=0;for(const u of l){const p=naTela(u,.3);if(p){x+=p.x;y+=p.y;n++;}}if(n){tcx.beginPath();tcx.moveTo(x/n,y/n);tcx.lineTo(a.x,a.y);tcx.stroke();}tcx.setLineDash([]);
@@ -1282,7 +1406,11 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
 addEventListener('resize',resize);resize();
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
 let pontoP=null;
-function pick(ev){mv.set(ev.clientX/innerWidth*2-1,-(ev.clientY/innerHeight)*2+1);ray.setFromCamera(mv,camera);const h=ray.intersectObject(terrain)[0];pontoP=h?h.point:null;return h?regiaoEm(h.point.x,h.point.z):-2;}
+function pick(ev){mv.set(ev.clientX/innerWidth*2-1,-(ev.clientY/innerHeight)*2+1);ray.setFromCamera(mv,camera);const h=pontoNoChao(ray.ray);pontoP=h;return h?regiaoEm(h.x,h.z):-2;}
+// Onde o raio do mouse toca o chão: em vez de testar os 640 mil triângulos do terreno, acha o ponto pela própria altura do relevo.
+function pontoNoChao(R){const o=R.origin,d=R.direction;if(d.y>-1e-4)return null;let t=(0-o.y)/d.y;
+ for(let k=0;k<6;k++){const x=o.x+d.x*t,z=o.z+d.z*t,h=chao(x,z);t=(h-o.y)/d.y;}
+ const x=o.x+d.x*t,z=o.z+d.z*t;if(x<-W/2||x>W/2||z<-D/2||z>D/2)return null;return new THREE.Vector3(x,chao(x,z),z);}
 let drag=null,cliqueU=null,cliqueT=0;
 canvas.addEventListener('pointercancel',()=>{drag=null;caixaSel=null;arrasto=null;});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1376,14 +1504,14 @@ function troiaToma(r){
 function pensar(f){
  const c=F[f],mine=donos(f),rate=c.rate;
  // Construir: comida e lenha primeiro, depois quartel e mina; guarda madeira para o quartel.
- const tem=t=>mine.some(r=>r.ed.some(b=>b.t===t)),querQuartel=!temQuartel(f)&&pop(f)>=5&&mine.some(r=>edsDe(r).includes('quartel')&&r.slot.some(s=>!s.b));
+ const tem=t=>mine.some(r=>r.ed.some(b=>b.t===t)),economia=tem('lenha')&&(tem('pesca')||tem('fazenda')),querQuartel=!temQuartel(f)&&economia&&pop(f)>=5&&mine.some(r=>edsDe(r).includes('quartel')&&r.slot.some(s=>!s.b));
  let best=null,bs=0;
  for(const r of mine)for(const s of r.slot){if(s.b)continue;for(const t of edsDe(r)){
   if(t==='quartel'&&temQuartel(f))continue;
   if(r.camp&&t!=='quartel'&&!temQuartel(f)&&r.slot.filter(x=>!x.b).length===1)continue;
   let sc=0;
   if(t==='pesca'||t==='fazenda')sc=rate.comida<.3?3.2:rate.comida<.8?1.5:.4;
-  else if(t==='lenha')sc=!tem('lenha')?3.5:rate.madeira<.5?2.6:.6;
+  else if(t==='lenha')sc=!tem('lenha')?3.5:c.madeira>120?.2:rate.madeira<.5?2.6:.6;
   else if(t==='mina')sc=!tem('mina')?2.8:rate.bronze<.25?1.6:.5;
   else if(t==='quartel')sc=querQuartel?3:0;
   else if(t==='tenda')sc=pop(f)>=cap(f)-1&&rate.comida>.3?2.7:0;
@@ -1393,18 +1521,28 @@ function pensar(f){
   if(!pode(ED[t].custo,f))continue;
   sc+=rnd()*.3;if(sc>bs){bs=sc;best={r,s,t};}}}
  if(best&&bs>1){pagar(ED[best.t].custo,f);construir(best.r,best.s,best.t,false);}
+ if(c.madeira>=55&&rnd()<.25&&mine.filter(r=>r.barr).length<3){const b=mine.find(r=>!r.barr&&!r.camp&&[...ADJ[r.i]].some(a=>REG[a].dono==='t'));if(b)erguerBarricada(b,f);}
  // Ocupar a terra livre mais perto do acampamento.
  if(!REG.some(r=>r.ocupar>=0&&r.ocupante===f)&&c.comida>=custoOcupar(f)+15){
   const nMeu=REG.filter(q=>q.dono===S.jog).length,nDele=REG.filter(q=>q.dono===f).length;
   // Rei em paz respeita a divisa do jogador enquanto o jogador tiver menos terras, nos primeiros anos.
   const respeita=r=>S.jog&&F[f].estado!=='guerra'&&S.ano<=4&&nMeu<=nDele&&[...ADJ[r.i]].some(a=>REG[a].dono===S.jog);
-  const cand=REG.filter(r=>!r.dono&&r.i!==ILION&&r.ocupar<0&&adjDe(r.i,f)&&!respeita(r)).sort((a,b)=>Math.hypot(a.x-REG[c.camp].x,a.z-REG[c.camp].z)-Math.hypot(b.x-REG[c.camp].x,b.z-REG[c.camp].z));
+  // Escolhe pelo que falta: primeiro comida, depois madeira, depois cobre; entre iguais, a mais perto do acampamento.
+  const temT=ts=>mine.some(r=>ts.includes(r.tipo)&&!r.camp),COM=['lago','planicie','rio','praia'],
+   falta=!temT(COM)||rate.comida<.2?COM:!temT(['bosque','montanha'])?['bosque','montanha']:!temT(['colina','montanha'])?['colina','montanha']:null,
+   nota=r=>Math.hypot(r.x-REG[c.camp].x,r.z-REG[c.camp].z)-(falta&&falta.includes(r.tipo)?60:0);
+  const cand=REG.filter(r=>!r.dono&&r.i!==ILION&&r.ocupar<0&&adjDe(r.i,f)&&!respeita(r)).sort((a,b)=>nota(a)-nota(b));
   if(cand[0]){ocupar(cand[0],f);if(cand[0].explorado&&adjDe(cand[0].i,S.jog))log(c.n+' ocupa '+cand[0].nome+'.','');}
  }
  // Os reis trocam entre si o que sobra pelo que falta.
- c.trocaT=(c.trocaT||0)-3;if(c.trocaT<=0){c.trocaT=15;const g=GREGOS.find(g=>g!==f&&g!==S.jog&&F[g].fartura===c.falta&&F[g][c.falta]>35);if(g&&c[c.fartura]>=15){c[c.fartura]-=15;F[g][c.fartura]+=15;F[g][c.falta]-=15;c[c.falta]+=15;}else if(c[c.falta]<15&&c.bronze<20)c.bronze+=6;}
+ c.trocaT=(c.trocaT||0)-3;if(c.trocaT<=0){c.trocaT=15;const g=GREGOS.find(g=>g!==f&&g!==S.jog&&F[g].fartura===c.falta&&F[g][c.falta]>35);if(g&&c[c.fartura]>=(c.fartura==='comida'?custoOcupar(f)+80:60)){c[c.fartura]-=15;F[g][c.fartura]+=15;F[g][c.falta]-=15;c[c.falta]+=15;}else if(c[c.falta]<15&&c.bronze<20)c.bronze+=6;}
  // Treinar.
- if(ociosos(f).length>=2&&pop(f)<=cap(f)&&exercito(f).length<14)treinar(f);
+ const nAq=vivos(u=>u.f===f&&u.tipo==='aqueu').length;
+ if(!c.filaHop&&ociosos(f).length>=1&&nAq>=5&&rate.comida>0&&exercito(f).length<14&&c.bronze>=precoHop(f))treinar(f);
+ // Recruta quando falta mão de obra, sem gastar a comida guardada para ocupar a próxima terra.
+ const vagas=mine.reduce((n,r)=>n+r.ed.filter(b=>b.pronto&&ED[b.t].prod&&!b.trab).length,0),livreP=REG.some(r=>!r.dono&&r.i!==ILION&&r.ocupar<0&&adjDe(r.i,f));
+ const querSoldado=temQuartel(f)&&economia&&exercito(f).length<12&&c.bronze>=precoHop(f)+5;
+ if(!c.filaAq&&(vagas>ociosos(f).length?c.comida>=AQ_CUSTO+4:ociosos(f).length<1&&c.comida>=AQ_CUSTO+(livreP&&!querSoldado?custoOcupar(f)+15:8)))recrutar(f);
  // Exército.
  const ex=exercito(f),alvoAtual=REG[c.exReg];
  if(c.recolhido>0){if(c.exReg!==c.camp)posicionarExercito(f,c.camp,false);return;}
@@ -1432,7 +1570,8 @@ function regras(dt){
   rate.comida-=pop(f)*.08*(inverno()?1.5:1)*(pod(f).peste>0?1.7:1);
   for(const k in rate)c[k]+=rate[k]*dt;
   if(c.comida<0){c.comida=0;c.fome+=dt;if(c.fome>8){c.fome=0;const v=vivos(u=>u.f===f&&u.tipo==='aqueu');if(v.length){morrer(v[0]);v[0].hp=0;if(humano(f))para(f,()=>{log('Um aqueu morreu de fome.','t');banner('Fome no acampamento');});}}}else c.fome=0;
-  c.cresc+=dt;if(c.cresc>10){c.cresc=0;if(c.comida>=15&&pop(f)<cap(f))unidade('aqueu',c.rei.x+2,c.rei.z+2,{f});}
+  if(c.filaAq>0&&pop(f)<cap(f)){c.tAq+=dt;if(c.tAq>=AQ_T){c.tAq=0;c.filaAq--;const n=unidade('aqueu',c.rei.x+2,c.rei.z+2,{f});if(f===S.jog)SOM.voz(n,'pronto',{vol:.6});painelSujo=true;}}
+  if(c.filaHop>0){const q=quartelPronto(f),u=q&&ociosos(f).sort((p,o)=>Math.hypot(p.x-q.slot.x,p.z-q.slot.z)-Math.hypot(o.x-q.slot.x,o.z-q.slot.z))[0];if(u){c.filaHop--;u.job={kind:'treinar',b:q,t:0};painelSujo=true;}}
   if(c.recolhido>0){c.recolhido-=dt;if(c.recolhido<=0&&f!==S.jog)log(HER[c.heroi].n+' sai das tendas e volta à guerra.','g');}
   if(!humano(f)){
    c.aiT-=dt;if(c.aiT<=0){c.aiT=3+rnd();pensar(f);}
@@ -1465,8 +1604,14 @@ function tomadas(){
   let f=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];if(r.camp&&f&&cnt[f]<3)f=null;
   if(f&&!troia&&f!=='t'&&cnt[f]<2)f=null;
   const T=r.toma,defende=f&&(perto.some(u=>hostis(u.f,f)&&Math.hypot(u.x-r.x,u.z-r.z)<(u.f==='t'&&u.casa>=0&&u.casa!==r.i?6:12))||troia&&vivos(u=>u.casa===r.i).length);
-  if(!f||defende){if(T){T.parado=!!f;if(!f){T.p-=.06;if(T.p<=0)r.toma=null;}}continue;}
-  if(!T){r.toma={f,p:0};if(humano(r.dono))para(r.dono,()=>{log(F[f].n+' está tomando '+r.nome+'. Mande tropas para lá!','t',{r:r.i});if(r.camp)banner('Seu acampamento está caindo!');SOM.tocar('corneta',{vol:.3,dur:2.5,int:6});});}
+  if(!f||defende){if(T){T.parado=!!f;if(!f){T.p-=.06;if(T.p<=0)r.toma=null;}}if(r.barrAtk){r.barrAtk=null;painelSujo=true;}continue;}
+  if(r.barr){const inv=perto.filter(u=>u.f===f&&!(u.raid&&(u.raid.fase==='volta'||u.raid.r!==r.i))&&!(u.f==='t'&&u.casa>=0));
+   if(!r.barrAtk&&humano(r.dono))para(r.dono,()=>{SOM.aviso('atacados');log(F[f].n+' está derrubando a barricada de '+r.nome+'.','t',{r:r.i});SOM.tocar('corneta',{vol:.25,dur:2,int:6});});
+   r.barrAtk=f;for(const u of inv){r.barr.hp-=ataque(u)*.5;if(Math.hypot(u.x-r.x,u.z-r.z)<8)ferir(u,BARR.fere);}
+   const a=rnd()*6.28;VIDA.golpe(r.x+Math.sin(a)*2,r.z+Math.cos(a)*2,true);if(rnd()<.15)SOM.tocar('escudo',{x:r.x,z:r.z,vol:.25,int:.3});
+   if(r.barr.hp<=0){r.barr=null;r.barrAtk=null;cada(()=>{if(r.dono===S.jog||r.explorado)log('A barricada de '+r.nome+' caiu.',r.dono===S.jog?'t':'g',{r:r.i});});}
+   barrVisual(r);painelSujo=true;continue;}
+  if(!T){r.toma={f,p:0};if(humano(r.dono))para(r.dono,()=>{SOM.aviso('atacados');log(F[f].n+' está tomando '+r.nome+'. Mande tropas para lá!','t',{r:r.i});if(r.camp)banner('Seu acampamento está caindo!');SOM.tocar('corneta',{vol:.3,dur:2.5,int:6});});}
   else if(T.f!==f){T.p-=.12;if(T.p<=0)r.toma={f,p:0};continue;}
   r.toma.parado=false;r.toma.p+=.5/TOMA_S[r.camp?'c':f==='t'?'t':troia?'g':'k']*Math.min(1.5,.7+cnt[f]*.1);
   if(r.toma.p<1)continue;
@@ -1502,7 +1647,7 @@ function passo(u,dt){
  // Com ordem de ir a um lugar, vai até lá antes de voltar a lutar.
  if(u.marcha&&Math.hypot(u.x-u.posto.x,u.z-u.posto.z)<2.5)u.marcha=false;
  if(soldado(u)&&!u.marcha)alvo=inimigo(u,u.defende?2.6:u.raid?8:7.5);else u.foco=null;
- u.emLuta=!!alvo&&Math.hypot(alvo.x-u.x,alvo.z-u.z)<9;
+ u.emLuta=!!alvo&&Math.hypot(alvo.x-u.x,alvo.z-u.z)<9;if(u.emLuta&&!u.lutava&&Math.random()<.5)SOM.voz(u,'grito');u.lutava=u.emLuta;
  if(soldado(u)){u.semLuta=u.emLuta?0:(u.semLuta||0)+dt;if(u.hp<u.max&&descansa(u))u.hp=Math.min(u.max,u.hp+u.max*.02*dt);}
  if(u.kx||u.kz){u.x+=u.kx*dt;u.z+=u.kz*dt;const q=Math.exp(-dt*9);u.kx*=q;u.kz*=q;if(Math.abs(u.kx)+Math.abs(u.kz)<.05)u.kx=u.kz=0;}
  if(alvo){
@@ -1520,7 +1665,7 @@ function passo(u,dt){
   else if(u.job&&u.job.kind==='trab'){const b=u.job.b;if(!b.g.parent||b.r.dono!==u.f){u.job=null;u.noPosto=false;if(b.trab===u)b.trab=null;}else if(mover(u,b.slot.x+1.3,b.slot.z+1.1,dt,2.8)||Math.hypot(u.x-b.slot.x-1.3,u.z-b.slot.z-1.1)<.9){u.mov=false;u.noPosto=true;girar(u,Math.atan2(b.slot.x-u.x,b.slot.z-u.z),dt,4);}else u.noPosto=false;}
   else if(u.job&&u.job.kind==='explorar')para(u.f,()=>{const r=REG[u.job.r];if(r.explorado){r.batedor=false;u.job={kind:'voltar'};}else if(mover(u,r.x,r.z,dt,4.2)||Math.hypot(r.x-u.x,r.z-u.z)<6){r.explorado=true;r.batedor=false;u.job={kind:'voltar'};log(r.nome+' explorada.','o');SOM.tocar('descoberta',{vol:.5});recolor();painelSujo=true;gatilho('explorar',r.i);}});
   else if(u.job&&u.job.kind==='voltar'){if(mover(u,casa.x+2,casa.z+2,dt,4.2)||Math.hypot(casa.x-u.x,casa.z-u.z)<6)u.job=null;}
-  else if(u.job&&u.job.kind==='treinar'){const b=u.job.b;if(mover(u,b.slot.x,b.slot.z+1.4,dt)||Math.hypot(u.x-b.slot.x,u.z-b.slot.z-1.4)<1.2){u.mov=false;u.job.t+=dt;if(u.job.t>2.5){morrerSem(u);unidade('hoplita',u.x,u.z,{f:u.f});posicionarExercito(u.f,F[u.f].exReg,false);if(humano(u.f)){para(u.f,()=>log('Um novo hoplita se junta ao exército.','g'));painelSujo=true;}return;}}}
+  else if(u.job&&u.job.kind==='treinar'){const b=u.job.b;if(mover(u,b.slot.x,b.slot.z+1.4,dt)||Math.hypot(u.x-b.slot.x,u.z-b.slot.z-1.4)<1.2){u.mov=false;u.job.t+=dt;if(u.job.t>2.5){morrerSem(u);unidade('hoplita',u.x,u.z,{f:u.f,comprado:true});posicionarExercito(u.f,F[u.f].exReg,false);if(humano(u.f)){para(u.f,()=>log('Um novo hoplita se junta ao exército.','g'));painelSujo=true;}return;}}}
   else{u.vagar-=dt;if(!u.dest||u.vagar<0){u.vagar=3+rnd()*5;const a=rnd()*6.3,d=3.4+rnd()*4;let x=casa.x+Math.cos(a)*d,z=casa.z+Math.sin(a)*d;if(altura(x,z)<.3){x=casa.x*2-x;z=casa.z*2-z;}u.dest={x,z};u.vagar=4+rnd()*9;}if(mover(u,u.dest.x,u.dest.z,dt,1.4))u.mov=false;}
  }else if(u.raid){
   const R=u.raid,r=REG[R.r];
@@ -1670,7 +1815,7 @@ const SOM=(()=>{
  const KEY='ilia-audio-enabled-v1';let ligado=true;try{const v=localStorage.getItem(KEY);if(v!==null)ligado=JSON.parse(v);}catch(e){}
  let ctx=null,mestre=null,efeitos=null,amb=null,musica=null;const buf={},carregando={},ultimo={};
  const BASE='../assets/audio/sfx/';
- function abrir(){if(ctx)return ctx;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;ctx=new AC();
+ function abrir(){if(ctx)return ctx;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;ctx=new AC();setTimeout(()=>vozesCarregar(),0);
   mestre=ctx.createGain();mestre.gain.value=ligado?1:0;mestre.connect(ctx.destination);
   efeitos=ctx.createGain();efeitos.gain.value=.8;efeitos.connect(mestre);amb=ctx.createGain();amb.gain.value=1;amb.connect(mestre);
   for(const n of['espada','lanca','escudo','flecha','tropa-cai','comando','marcha','descoberta','acampamento','feito','cronica','encontro','caixa','favor','corneta','troianos','tambores-guerra','revelar','deus-atena','peste','vitoria','queda'])carregar(n);
@@ -1733,7 +1878,26 @@ const SOM=(()=>{
  addEventListener('pointerdown',()=>abrir(),{once:true});addEventListener('keydown',()=>abrir(),{once:true});
  // Ordem de andar: só passos na terra, com o tinido de metal da gravação filtrado.
  const passos=()=>DEST?DUELO&&EVENTOS.push(['p']):tocar('marcha',{vol:.5,dur:3.2,int:2.5,corte:700});
- return{tocar,passos,quadro,alternar,botao,abrir};
+ // ---- Vozes dos bonecos: gravações em ../assets/audio/vozes/<grupo>/<fala>-<n>.mp3, listadas em vozes.json.
+ // Sem o arquivo, a fala simplesmente não toca. Uma fala por vez; gritos e mortes com intervalo próprio.
+ const VDIR='../assets/audio/vozes/',GRUPO={chefe:'agamemnon'},vbuf={},vult={};let VMAN=null,falaAte=0;
+ const VINT={atacados:25,escolher:.9,mover:.9,atacar:.9,pronto:2,explorar:1.5,grito:1.6,dor:1.2,morte:.5};
+ function vozesCarregar(){if(VMAN)return;VMAN={};fetch(VDIR+'vozes.json').then(r=>r.ok?r.json():{}).then(m=>{VMAN=m||{};
+  for(const k in VMAN){const L=Array.isArray(VMAN[k])?VMAN[k].map(a=>k.split('/')[0]+'/'+a):Array.from({length:+VMAN[k]||0},(_,i)=>k+'-'+(i+1)+'.mp3');VMAN[k]=L.length;
+   L.forEach((arq,i)=>{const n=k+'-'+(i+1);fetch(VDIR+arq).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>ctx.decodeAudioData(a)).then(b=>{vbuf[n]=aparar(b);}).catch(()=>{});});}}).catch(()=>{});}
+ // Gravação caseira: corta o silêncio do começo e do fim e leva o pico a 90%.
+ function aparar(b){let pk=0;const C=[];for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);C.push(d);for(let i=0;i<d.length;i++)pk=Math.max(pk,Math.abs(d[i]));}
+  if(pk<.001)return b;const th=pk*.06,sr=b.sampleRate,d0=C[0];let i0=0,i1=d0.length-1;while(i0<i1&&C.every(d=>Math.abs(d[i0])<th))i0++;while(i1>i0&&C.every(d=>Math.abs(d[i1])<th))i1--;
+  i0=Math.max(0,i0-(sr*.04|0));i1=Math.min(d0.length-1,i1+(sr*.18|0));const n=i1-i0+1,o=ctx.createBuffer(b.numberOfChannels,n,sr),k=.9/pk,fi=sr*.12|0;
+  C.forEach((d,c)=>{const q=o.getChannelData(c);for(let i=0;i<n;i++)q[i]=d[i0+i]*k*Math.min(1,(n-i)/fi);});return o;}
+ function voz(u,fala,o={}){if(!ctx||!ligado||!u||DEST)return;const g=GRUPO[u.tipo]||u.tipo,k=g+'/'+fala,n=VMAN&&VMAN[k];if(!n)return;
+  const t=ctx.currentTime,fala1=!['grito','dor','morte'].includes(fala);if(fala1&&t<falaAte)return;if(vult[fala]&&t-vult[fala]<VINT[fala])return;
+  const g0=(o.vol??.85)*(fala1?1:perto(u.x,u.z));if(g0<.05)return;
+  const b=vbuf[k+'-'+(1+(Math.random()*n|0))];if(!b)return;vult[fala]=t;if(fala1)falaAte=t+b.duration;
+  const s=ctx.createBufferSource(),gn=ctx.createGain();s.buffer=b;s.playbackRate.value=fala1?1:.95+Math.random()*.1;gn.gain.value=g0;s.connect(gn);gn.connect(efeitos);s.start(t);}
+ // Aviso ao jogador, sem distância: "Estamos sendo atacados". No duelo, vai para a tela de quem é avisado.
+ const aviso=k=>{if(DEST){if(DUELO)EVENTOS.push(['v',k]);return;}voz({tipo:'aviso'},k,{vol:.95});};
+ return{tocar,passos,quadro,alternar,botao,abrir,voz,vozesCarregar,aviso,vozes:()=>Object.fromEntries(Object.entries(vbuf).map(([k,b])=>[k,+b.duration.toFixed(2)]))};
 })();
 SOM.botao();
 
@@ -1757,12 +1921,24 @@ const VIDA=(()=>{
   cabra:mesclar([[Gb.sph,0x8a6a48,0,.55,0,0,0,0,.42,.42,.78],[Gb.sph,0x6b5038,0,.8,.42,0,0,0,.2,.24,.3],[Gb.cone,0xd8ccb0,-.06,1.0,.38,-.5,0,0,.04,.2,.04],[Gb.cone,0xd8ccb0,.06,1.0,.38,-.5,0,0,.04,.2,.04],...pernas(0x5a4030,.13,.24,.4)]),
   cavalo:mesclar([[Gb.sph,0x6e4a2e,0,1.05,0,0,0,0,.6,.62,1.45],[Gb.box,0x6e4a2e,0,1.45,.62,-.7,0,0,.26,.7,.3],[Gb.box,0x5e3e26,0,1.75,.92,-.2,0,0,.22,.24,.52],[Gb.box,0x2a1c12,0,1.62,.48,-.7,0,0,.08,.6,.2],[Gb.cyl,0x2a1c12,0,1,-.75,.6,0,0,.06,.6,.06],...pernas(0x4a3020,.2,.5,.85)])
  };
- const BICHOS=[];
+ const BICHOS=[],MODB={},MODB_ARQ_FALHOU={},MODB_ARQ={ovelha:'ovelha',cabra:'ovelha',vaca:'vaca',cavalo:'cavalo'},ALT_B={ovelha:.95,cabra:.85,vaca:1.5,cavalo:1.85};
  function rebanho(tipo,cx,cz,n,raio){for(let i=0;i<n;i++){const a=Math.random()*6.3,d=Math.random()*raio,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(altura(x,z)<.4)continue;
-  const m=new THREE.Mesh(GEO[tipo],MATV);m.castShadow=true;m.scale.setScalar(tipo==='cavalo'?.9:1);scene.add(m);
-  BICHOS.push({m,tipo,x,z,cx,cz,raio,face:Math.random()*6.3,alvo:null,pausa:Math.random()*5,ph:Math.random()*6,vel:tipo==='cavalo'?1.1:.45});}}
+  const m=new THREE.Mesh(GEO[tipo]||GEO.ovelha,MATV);m.castShadow=!LEVE;m.scale.setScalar(tipo==='cavalo'?.9:1);m.visible=!MODB_ARQ[tipo];scene.add(m);
+  const b={m,tipo,x,z,cx,cz,raio,face:Math.random()*6.3,alvo:null,pausa:Math.random()*5,ph:Math.random()*6,vel:tipo==='cavalo'?1.1:tipo==='vaca'?.4:.45};BICHOS.push(b);if(MODB[MODB_ARQ[tipo]])vestir(b);}}
+ // Modelos 3D com esqueleto e animação (Quaternius, CC0): ovelha, vaca e cavalo; a cabra é a ovelha de pelo escuro.
+ // Enquanto não carregam (ou se faltarem), ficam os bichos de formas simples.
+ function vestir(b){const g=MODB[MODB_ARQ[b.tipo]],o=THREE.SkeletonUtils.clone(g.scene),raiz=new THREE.Group();raiz.add(o);
+  o.scale.setScalar(ALT_B[b.tipo]/g.altura);
+  o.traverse(m=>{if(!m.isMesh)return;m.castShadow=!LEVE;m.frustumCulled=false;
+   if(b.tipo==='cabra'){m.material=m.material.clone();if(m.material.color.r>.5)m.material.color.setHex(0x7a5a3c);}});
+  const mix=new THREE.AnimationMixer(o),ac={};for(const c of g.animations)ac[c.name]=mix.clipAction(c);
+  const p=ac.Idle||ac.Walk;if(p){p.play();p.time=Math.random()*p.getClip().duration;}
+  scene.remove(b.m);b.m=raiz;b.mix=mix;b.ac=ac;b.cur=p;b.acum=0;scene.add(raiz);}
+ if(THREE.GLTFLoader&&THREE.SkeletonUtils)for(const n of['ovelha','vaca','cavalo'])new THREE.GLTFLoader().load('assets/bichos/'+n+'.glb',g=>{
+  const bb=new THREE.Box3().setFromObject(g.scene);g.altura=Math.max(.01,bb.max.y-bb.min.y);MODB[n]=g;
+  for(const b of BICHOS)if(MODB_ARQ[b.tipo]===n&&!b.mix)vestir(b);},undefined,()=>{for(const b of BICHOS)if(MODB_ARQ[b.tipo]===n)b.m.visible=true;MODB_ARQ_FALHOU[n]=1;});
  for(const R of REG){if(R.camp||R.i===ILION)continue;const t=R.tipo,h=hash(R.x,R.z);
-  if(t==='planicie'||t==='santuario')rebanho(R.dono==='t'||R.x>20?'cavalo':'ovelha',R.x+4,R.z+3,R.x>20?4:6,4.5);
+  if(t==='planicie'||t==='santuario'){const tr=R.dono==='t'||R.x>20;rebanho(tr?'cavalo':'ovelha',R.x+4,R.z+3,tr?4:5,4.5);if(!tr||h<.5)rebanho(tr?'cavalo':'vaca',R.x-5,R.z-2,tr?1:2,3);}
   else if(t==='colina'||t==='montanha')rebanho('cabra',R.x-3,R.z+2,4,4);
   else if(t==='rio'&&h<.5)rebanho('ovelha',R.x+3,R.z-3,4,3.5);}
  // Gaivotas: duas asas finas que batem enquanto circulam sobre a costa.
@@ -1780,8 +1956,12 @@ const VIDA=(()=>{
   for(const b of BICHOS){if(dt>0){
     if(b.pausa>0){b.pausa-=dt;}else{if(!b.alvo){const a=Math.random()*6.3,d=Math.random()*b.raio;b.alvo=[b.cx+Math.cos(a)*d,b.cz+Math.sin(a)*d];if(altura(b.alvo[0],b.alvo[1])<.4)b.alvo=null;}
      if(b.alvo){const dx=b.alvo[0]-b.x,dz=b.alvo[1]-b.z,d=Math.hypot(dx,dz);if(d<.3){b.alvo=null;b.pausa=2+Math.random()*6;}else{b.face=angLerp(b.face,Math.atan2(dx,dz),Math.min(1,dt*3));b.x+=dx/d*b.vel*dt;b.z+=dz/d*b.vel*dt;b.ph+=dt*b.vel*8;}}}}
-   const anda=b.alvo&&b.pausa<=0;b.m.position.set(b.x,chao(b.x,b.z)+(anda?Math.abs(Math.sin(b.ph))*.05:0),b.z);b.m.rotation.y=b.face;b.m.rotation.x=anda?0:.12;
-   const r=regiaoEm(b.x,b.z);b.m.visible=r<0||REG[r].explorado;}
+   const anda=b.alvo&&b.pausa<=0,r=regiaoEm(b.x,b.z),vis=(r<0||REG[r].explorado)&&(!!b.mix||!MODB_ARQ[b.tipo]||!!MODB_ARQ_FALHOU[MODB_ARQ[b.tipo]]||!THREE.GLTFLoader);b.m.visible=vis;
+   if(b.mix){b.m.position.set(b.x,chao(b.x,b.z),b.z);b.m.rotation.y=b.face;
+    const q=anda?(b.ac.Walk||b.cur):(b.ac.Idle||b.cur);if(q&&q!==b.cur){q.reset().play();b.cur&&b.cur.crossFadeTo(q,.35,false);b.cur=q;}
+    b.acum+=dt;const perto=vis&&Math.abs(b.x-cam.x)<cam.d*1.3&&Math.abs(b.z-cam.z)<cam.d*1.3;
+    if(perto&&b.acum>=(LEVE?1/15:0)){b.mix.update(b.acum*(anda&&b.tipo!=='cavalo'?.8:1));b.acum=0;}else if(!perto)b.acum=Math.min(b.acum,.5);}
+   else{b.m.position.set(b.x,chao(b.x,b.z)+(anda?Math.abs(Math.sin(b.ph))*.05:0),b.z);b.m.rotation.y=b.face;b.m.rotation.x=anda?0:.12;}}
   for(const a of AVES){a.a+=a.v*raw;a.ph+=raw*9;const x=a.cx+Math.cos(a.a)*a.r,z=a.cz+Math.sin(a.a)*a.r;a.g.position.set(x,a.h+Math.sin(a.ph*.2)*.4,z);a.g.rotation.y=-a.a+(a.v>0?0:Math.PI);
    const p=a.g.geometry.attributes.position,f=Math.sin(a.ph)*.35;p.setY(1,.12+f);p.setY(4,.12+f);p.needsUpdate=true;}
  }
@@ -1799,7 +1979,7 @@ function frame(now){
  const passou=Math.max(0,(now-last)/1000),raw=Math.min(.05,passou);last=Math.max(last,now);const dt=correndo()?raw*S.vel:0;if(recSujo){recSujo=false;recolor();}
  // Câmera.
  const pan=cam.d*.9*raw;if(keys.has('w')||keys.has('arrowup'))cam.tz-=pan;if(keys.has('s')||keys.has('arrowdown'))cam.tz+=pan;if(keys.has('a')||keys.has('arrowleft'))cam.tx-=pan;if(keys.has('d')||keys.has('arrowright'))cam.tx+=pan;
- cam.tx=clamp(cam.tx,-104,98);cam.tz=clamp(cam.tz,-72,76);
+ cam.tx=clamp(cam.tx,-104*K,98*K);cam.tz=clamp(cam.tz,-72*K,76*K);
  const k=1-Math.exp(-raw*8);cam.x=lerp(cam.x,cam.tx,k);cam.z=lerp(cam.z,cam.tz,k);cam.d=lerp(cam.d,cam.td,k);
  const pa=inclina(cam.d),hy=Math.max(0,altura(cam.x,cam.z));camera.position.set(cam.x,hy+cam.d*Math.sin(pa),cam.z+cam.d*Math.cos(pa));camera.lookAt(cam.x,hy+(1-pa/.84)*2.2,cam.z);
  sun.position.set(cam.x-40,85,cam.z+30);sun.target.position.set(cam.x,0,cam.z);const sc=clamp(cam.d*1.15,40,110);Object.assign(sun.shadow.camera,{left:-sc,right:sc,top:sc*.8,bottom:-sc*.8});sun.shadow.camera.updateProjectionMatrix();
@@ -1839,7 +2019,9 @@ function hud(){
  $('#r-pop').textContent=pop()+'/'+cap();$('#d-pop').textContent=ociosos().length+' sem trabalho';
  $('#s-name').textContent=ESTACOES[S.est]+', ano '+S.ano;$('#s-bar').style.width=(S.tEst/DUR*100)+'%';
  const at=$('#atena');at.disabled=jg.gloria<40||S.atena>0;at.classList.toggle('on',S.atena>0);at.textContent=S.atena>0?'Atena '+Math.ceil(S.atena)+'s':'Atena';
- REG.forEach((r,i)=>{const el=LBL[i],b=el.firstChild,t=el.lastChild;el.classList.toggle('fog',!r.explorado);b.textContent=r.explorado?r.nome:'?';t.style.background='';
+ REG.forEach((r,i)=>{const el=LBL[i],b=el.firstChild,t=el.lastChild,bs=b.nextSibling;el.classList.toggle('fog',!r.explorado);
+  if(r.barr&&(r.explorado||r.dono===S.jog)){const p=Math.round(r.barr.hp/BARR.hp*100);bs.hidden=false;bs.classList.toggle('atk',!!r.barrAtk);
+   bs.innerHTML=ICO.barr+'<span>'+(r.barrAtk?'atacada':'barricada')+'</span><u><em style="width:'+p+'%"></em></u>';}else bs.hidden=true;b.textContent=r.explorado?r.nome:'?';t.style.background='';
   const tro=r.explorado?vivos(u=>u.casa===r.i).length:0;
   const T=r.toma;if(T&&(r.explorado||r.dono===S.jog)){const p=T.p*100|0;t.className='tm';t.style.background='linear-gradient(90deg,'+hexc(T.f)+' '+p+'%,#17120de6 '+p+'%)';t.textContent=(r.dono===S.jog?'perdendo para '+F[T.f].n:T.f===S.jog?'tomando':F[T.f].n+' toma')+' '+p+'%';t.hidden=false;}
   else if(r.ocupar>=0&&(r.explorado||r.ocupante===S.jog)){t.className='tm';{const p=r.ocupar*100|0;t.style.background='linear-gradient(90deg,'+hexc(r.ocupante)+' '+p+'%,#17120de6 '+p+'%)';}t.textContent=(r.ocupante===S.jog?'ocupando ':F[r.ocupante].n+' ocupa ')+(r.ocupar*100|0)+'%';t.hidden=false;}
@@ -1883,14 +2065,14 @@ function serU(u){const j=u.job;return[u.id,TI.indexOf(u.tipo),FI.indexOf(u.f),in
  (u.mov?1:0)|(u.emLuta?2:0)|(u.defende?4:0)|(u.morto?8:0)|(u.noPosto?16:0)|(u.marcha?32:0)|(u.solto?64:0)|(u.atkT>=0?128:0)|(u.levou>0?256:0)|(u.mira?512:0)|(u.raid&&u.raid.fase!=='volta'?1024:0)|(u.lado>0?2048:0),
  u.foco&&!u.foco.morto?u.foco.id:0,int(u.posto.x*10),int(u.posto.z*10),u.casa,u.raid?u.raid.r:-1,j?JI.indexOf(j.kind):0,j&&j.b?EI.indexOf(j.b.t):-1,u.nome?NOMESH.indexOf(u.nome):-1];}
 function serR(r,f){return[r.i,FI.indexOf(r.dono),r.ocupar<0?-1:int(r.ocupar*50),FI.indexOf(r.ocupante),r.toma?[FI.indexOf(r.toma.f),int(r.toma.p*50),r.toma.parado?1:0]:0,
- r.ed.map(b=>[r.slot.indexOf(b.slot),EI.indexOf(b.t),int(b.prog*25),b.pronto?1:0,b.trab&&b.trab.noPosto?1:0]),r.expl[f]?1:0,r.bate[f]?1:0];}
+ r.ed.map(b=>[r.slot.indexOf(b.slot),EI.indexOf(b.t),int(b.prog*25),b.pronto?1:0,b.trab&&b.trab.noPosto?1:0]),r.expl[f]?1:0,r.bate[f]?1:0,r.barr?int(r.barr.hp):-1,FI.indexOf(r.barrAtk)];}
 function mandarQuadro(){
  if(!DUELO||S.fim||!REDE.aberto||REDE.cheio())return;ENV.t=performance.now();const f=DUELO.ele,c=F[f],us=[],rs=[],x=[],tem=new Set();
  for(const u of U){tem.add(u.id);const a=serU(u),s=a.join();if(ENV.u.get(u.id)!==s){ENV.u.set(u.id,s);us.push(a);}}
  for(const id of ENV.u.keys())if(!tem.has(id)){ENV.u.delete(id);x.push(id);}
  REG.forEach((r,i)=>{const a=serR(r,f),s=JSON.stringify(a);if(ENV.r[i]!==s){ENV.r[i]=s;rs.push(a);}});
  const d1=v=>Math.round(v*100)/100;
- REDE.enviar({k:'q',s:[S.ano,S.est,d1(S.tEst)],j:['comida','madeira','bronze','gloria'].map(k=>[d1(c[k]),d1((c.rate&&c.rate[k])||0)]),x:c.exReg,g:d1(F[DUELO.eu].gloria),p:pod(f),h:[d1(S.cd[c.heroi]||0),d1(S.volta[c.heroi]||0)],u:us,m:x,r:rs,e:EVENTOS.splice(0)});
+ REDE.enviar({k:'q',s:[S.ano,S.est,d1(S.tEst)],j:['comida','madeira','bronze','gloria'].map(k=>[d1(c[k]),d1((c.rate&&c.rate[k])||0)]),x:c.exReg,g:d1(F[DUELO.eu].gloria),p:pod(f),h:[d1(S.cd[c.heroi]||0),d1(S.volta[c.heroi]||0)],fl:[c.filaAq,d1(c.tAq),c.filaHop,precoHop(f)],u:us,m:x,r:rs,e:EVENTOS.splice(0)});
 }
 // Com a aba escondida ou coberta o navegador quase para de desenhar; um relógio à parte mantém a partida andando para o outro.
 function relogioEscondido(){try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));
@@ -1909,14 +2091,15 @@ function ordemRecebida(o){if(!correndo())return;const R=Number.isInteger(o.r)&&R
  else if(o.c==='pn'&&R){
   if(o.a==='explorar'){if(!R.explorado&&!R.batedor&&[...ADJ[R.i]].some(a=>REG[a].explorado))acaoPainel({a:'explorar'},R);}
   else if(o.a==='ocupar'){if(R.explorado&&R.i!==ILION&&adjDe(R.i))acaoPainel({a:'ocupar'},R);}
-  else if(o.a==='treinar'){if(pop()<=cap())acaoPainel({a:'treinar'},R);}
+  else if(['treinar','recrutar','desrecrutar','destreinar'].includes(o.a))acaoPainel({a:o.a},R);
+  else if(o.a==='barricada'){if(R.dono===S.jog)acaoPainel({a:'barricada'},R);}
   else if(o.a==='construir'){if(R.dono===S.jog&&edsDe(R).includes(o.t)&&R.slot[o.s]&&(o.t!=='quartel'||!temQuartel()))acaoPainel({a:'construir',t:o.t,s:o.s},R);}}
 });}
 // ---- Convidado
 const PASSO_REDE=115;
 function quadroRecebido(q){const agora=performance.now(),c=J();
  S.ano=num0(q.s[0],1,10)|0;S.est=num0(q.s[1],0,3)|0;S.tEst=num0(q.s[2],0,DUR);['comida','madeira','bronze','gloria'].forEach((k,i)=>{c[k]=+q.j[i][0]||0;c.rate[k]=+q.j[i][1]||0;});c.exReg=num0(q.x,0,REG.length-1)|0;F[DUELO.ele].gloria=+q.g||0;
- for(const k in PODER0)pod(S.jog)[k]=+q.p[k]||0;S.cd[c.heroi]=+q.h[0]||0;S.volta[c.heroi]=+q.h[1]||0;
+ for(const k in PODER0)pod(S.jog)[k]=+q.p[k]||0;S.cd[c.heroi]=+q.h[0]||0;S.volta[c.heroi]=+q.h[1]||0;if(Array.isArray(q.fl)){c.filaAq=num0(q.fl[0],0,99)|0;c.tAq=num0(q.fl[1],0,AQ_T);c.filaHop=num0(q.fl[2],0,99)|0;c.precoRede=num0(q.fl[3],1,999)|0;}
  let cor=false;for(const a of q.r)cor=terraRecebida(a)||cor;
  const por=new Map(U.map(u=>[u.id,u])),lidos=[];
  for(const a of q.u){const tipo=TI[a[1]],f=FI[a[2]],x=a[3]/100,z=a[4]/100,b=a[9];if(!tipo||!f||!Number.isFinite(x+z))continue;let u=por.get(a[0]);
@@ -1927,7 +2110,8 @@ function quadroRecebido(q){const agora=performance.now(),c=J();
   if(b&128){if(!u.bt){u.atkT=0;u.hit=false;}u.bt=true;}else u.bt=false;
   u.posto={x:a[11]/10,z:a[12]/10};u.casa=+a[13];u.raid=b&1024&&REG[a[14]]?{r:a[14],fase:'ida'}:null;const jk=JI[a[15]];u.job=jk?{kind:jk,b:EI[a[16]]?{t:EI[a[16]]}:null}:null;
   if(hp<u.hp-.01)u.perdeu=u.hp-hp;u.hp=hp;lidos.push([u,a[10],b&512]);
-  if(b&8){u.morto=true;u.tm=0;u.mov=false;u.lado=b&2048?.3:-.3;SOM.tocar('tropa-cai',{x:u.x,z:u.z,vol:.3,int:.45,dur:1.4});VIDA.golpe(u.x,u.z,false);}}
+  if(u.emLuta&&!u.lutava&&Math.random()<.5)SOM.voz(u,'grito');u.lutava=u.emLuta;
+  if(b&8){SOM.voz(u,'morte');u.morto=true;u.tm=0;u.mov=false;u.lado=b&2048?.3:-.3;SOM.tocar('tropa-cai',{x:u.x,z:u.z,vol:.3,int:.45,dur:1.4});VIDA.golpe(u.x,u.z,false);}}
  for(const[u,id,mira]of lidos){u.foco=id?por.get(id)||null:null;u.mira=mira?u.foco:null;}
  for(const[u]of lidos)if(u.perdeu){if(meu(u)||U.some(o=>o.foco===u&&meu(o)&&!o.morto))mostrarDano(u,u.perdeu,true);u.perdeu=0;}
  for(const id of q.m){const u=por.get(id);if(u&&!u.morto){u.morto=true;scene.remove(u.fig.root);const i=U.indexOf(u);if(i>=0)U.splice(i,1);}}
@@ -1935,10 +2119,12 @@ function quadroRecebido(q){const agora=performance.now(),c=J();
   else if(e[0]==='b')banner(String(e[1]).slice(0,120));
   else if(e[0]==='s')SOM.tocar(String(e[1]),{vol:num0(e[2],0,1),dur:e[3]?num0(e[3],.1,10):undefined,int:num0(e[4],0,10)});
   else if(e[0]==='p')SOM.passos();
+  else if(e[0]==='v'&&e[1]==='atacados')SOM.aviso('atacados');
   else if(e[0]==='a'&&REG[e[1]])avisoTerra(e[1],String(e[2]).slice(0,6));}
  if(cor)recolor();painelSujo=true;
 }
 function terraRecebida(a){const r=REG[a[0]];if(!r)return false;const dono=FI[a[1]]||null,ex=!!a[6],trocou=dono!==r.dono,mudou=trocou||ex!==r.explorado;r.dono=dono;r.explorado=ex;r.batedor=!!a[7];r.ocupar=a[2]<0?-1:a[2]/50;r.ocupante=FI[a[3]]||null;r.toma=a[4]&&FI[a[4][0]]?{f:FI[a[4][0]],p:a[4][1]/50,parado:!!a[4][2]}:null;
+ r.barr=a[8]>=0?{hp:num0(a[8],0,BARR.hp)}:null;r.barrAtk=FI[a[9]]||null;barrVisual(r);
  const quer=new Map(a[5].map(e=>[e[0],e]));
  r.slot.forEach((s,k)=>{const e=quer.get(k),t=e&&EI[e[1]];if(s.b&&(s.b.t!==t||trocou)){scene.remove(s.b.g);r.ed.splice(r.ed.indexOf(s.b),1);s.b=null;}
   if(!t)return;const b=s.b||construir(r,s,t,!!e[3]);if(!b.pronto)b.g.scale.y=.05+.95*(e[2]/25);b.prog=e[2]/25;b.pronto=!!e[3];b.trab=e[4]?{noPosto:true}:null;});
@@ -1993,5 +2179,5 @@ const LIVRO=MANUAL({ED,ICO,TIPO,HER,F,STATS,DEF,txtCusto,NOMES,GREGOS,DUR,POV:['
 document.addEventListener('click',e=>{if(e.target.closest('[data-manual]'))LIVRO.abrir();});
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!S.cena&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.closest('input')){e.preventDefault();LIVRO.abrir();}});
 recolor();painel();requestAnimationFrame(frame);
-window.TERR={vencer,mandarQuadro,duelo:()=>DUELO,humanos:()=>HUM,simular,pod,guarnicao,colocar,retirar,campanha,terrasTroia,coluna,SELE,naTela,tropaEm,ordemPonto,ordemAlvo,comandoTropa,escolherTropa,ataque,defesa,separar,SOM,construir,PALI,posicionarExercito,S,F,REG,U,ADJ,cam,regras,passo,hud,recolor,poder,gatilho,pensar,declararGuerra,escolher:f=>{ESC.querySelector('[data-f="'+f+'"]').click();}};
+window.TERR={regiaoEm,altura,ADJ_:()=>ADJ,recrutar,treinar,erguerBarricada,precoHop,custoHop,BARR,vencer,mandarQuadro,duelo:()=>DUELO,humanos:()=>HUM,simular,pod,guarnicao,colocar,retirar,campanha,terrasTroia,coluna,SELE,naTela,tropaEm,ordemPonto,ordemAlvo,comandoTropa,escolherTropa,ataque,defesa,separar,SOM,construir,PALI,posicionarExercito,S,F,REG,U,ADJ,cam,regras,passo,hud,recolor,poder,gatilho,pensar,declararGuerra,escolher:f=>{ESC.querySelector('[data-f="'+f+'"]').click();}};
 })();

@@ -1,0 +1,2 @@
+Vaca, cavalo e ovelha: "Farm Animals Pack" de Quaternius (CC0, domínio público), https://quaternius.com
+Convertidos dos .blend originais para .glb no Blender, com as animações (Idle, Walk, Run...).

@@ -19,6 +19,11 @@
  .lbl i.tm{color:#fff;text-shadow:0 1px 2px #000;border:1px solid #ffffff40;padding:2px 10px}.lbl i em{font-style:normal;display:inline-flex;align-items:center;margin-left:3px;padding-left:4px;border-left:1px solid #fff5}.lbl i em.z{opacity:.6}
  .lbl i.f{background:#2c2a20cc;color:#efe2bd;font-weight:400}
  .lbl.fog b{color:#cfd3d6aa}
+ .lbl s.barr{display:flex;align-items:center;gap:4px;padding:2px 8px 2px 4px;border-radius:9px;background:#3b2612e6;border:1px solid #e6c48c99;color:#f6e3bd;font:600 11.5px var(--body);text-decoration:none;box-shadow:0 1px 4px #000a}
+ .lbl s.barr[hidden]{display:none}.lbl s.barr .ico{width:18px;height:18px}
+ .lbl s.barr u{display:block;width:34px;height:5px;border-radius:3px;background:#0008;overflow:hidden}.lbl s.barr u em{display:block;height:100%;background:#e6c48c}
+ .lbl s.barr.atk{background:#7a1a12ee;border-color:#ffb09a;animation:barrPulsa 1s ease-in-out infinite}.lbl s.barr.atk u em{background:#ff8a6a}
+ @keyframes barrPulsa{50%{box-shadow:0 0 12px #ff5a3acc}}
  .army{position:absolute;left:0;top:0;padding:2px 9px;border-radius:9px;background:#1d3766e6;border:1px solid #7fb0ff88;color:#e6efff;font-weight:700;font-size:12px;white-space:nowrap}
  #top{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
  .res{display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:8px;min-width:96px}
@@ -34,9 +39,9 @@
  #season{display:grid;gap:3px;padding:2px 12px;border-left:1px solid #c29a5255;min-width:150px}
  #season strong{font:400 16px var(--display)}#season .bar{height:5px;border-radius:3px;background:#3a352d;overflow:hidden}#season .bar i{display:block;height:100%;background:var(--gold)}
  #speed{display:flex;gap:4px;padding-left:8px;border-left:1px solid #c29a5255}
- #speed button,#atena,#som{min-width:36px;min-height:32px;border:1px solid #c29a5266;border-radius:7px;background:#2a251e;color:var(--ink);font:700 13px var(--body);cursor:pointer}
+ #speed button,#atena,#som,#graf{min-width:36px;min-height:32px;border:1px solid #c29a5266;border-radius:7px;background:#2a251e;color:var(--ink);font:700 13px var(--body);cursor:pointer}
  #speed button.on{background:var(--gold);color:var(--on-gold)}
- #atena,#som{padding:0 10px}#ajuda{float:right;min-height:28px;margin:-4px -4px 4px 8px;padding:0 10px;border:1px solid #c29a5266;border-radius:7px;background:#2a251e;color:var(--ink);font:600 12.5px var(--body);cursor:pointer;pointer-events:auto}#som{margin-right:6px;opacity:.6}#som.on{opacity:1}#atena:disabled{opacity:.45;cursor:default}#atena.on{background:#e9dcb4;color:#1a1408}
+ #atena,#som,#graf{padding:0 10px}#ajuda{float:right;min-height:28px;margin:-4px -4px 4px 8px;padding:0 10px;border:1px solid #c29a5266;border-radius:7px;background:#2a251e;color:var(--ink);font:600 12.5px var(--body);cursor:pointer;pointer-events:auto}#som{margin-right:6px;opacity:.6}#som.on{opacity:1}#atena:disabled{opacity:.45;cursor:default}#atena.on{background:#e9dcb4;color:#1a1408}
  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
  #esq{position:fixed;left:12px;top:12px;display:grid;gap:8px;width:236px;max-height:calc(100% - 150px);overflow:auto}
  #goal{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
@@ -49,6 +54,8 @@
  #panel .slot{display:grid;gap:6px;padding:9px 10px;border:1px solid #c29a5240;border-radius:9px;margin-bottom:8px}
  #panel .guarn{display:grid;grid-template-columns:1fr 38px 30px 38px auto;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;background:#ffffff0d;margin-bottom:10px}#panel .guarn span{display:grid;font-weight:600}#panel .guarn small{color:var(--muted);font-weight:400;font-size:12px}#panel .guarn b{text-align:center;font-size:19px;font-variant-numeric:tabular-nums}#panel .guarn button{text-align:center;padding:4px 8px}#panel .guarn button[aria-label]{font-size:19px;line-height:1}
  #panel .slot small{color:var(--muted)}
+ #panel .acts:has(.menos){flex-wrap:nowrap}#panel .acts:has(.menos)>button:first-child{flex:1 1 auto}#panel .acts .menos{flex:0 0 auto;min-width:44px;width:auto;text-align:center}
+ #panel .fila{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin:-4px 0 10px;opacity:.9}#panel .fila .ico{width:16px;height:16px}#panel .fila .prog{flex:1 1 100%}
  #panel .prog{height:6px;border-radius:3px;background:#3a352d;overflow:hidden}#panel .prog i{display:block;height:100%;background:var(--gold)}
  #panel .acts{display:flex;flex-wrap:wrap;gap:6px}
  #panel button{min-height:36px;padding:4px 11px;border:0;border-radius:8px;background:var(--gold);color:var(--on-gold);font:700 13px var(--body);cursor:pointer;text-align:left}
@@ -166,7 +173,7 @@
  <div class="res" title="População: aqueus e hoplitas"><svg viewBox="0 0 20 20"><circle cx="10" cy="5.5" r="3" fill="#e9d8b4"/><path d="M4 18c0-5 2.5-8 6-8s6 3 6 8z" fill="#e9d8b4"/></svg><div><strong id="r-pop">0</strong><small id="d-pop"></small></div></div>
  <div id="season"><strong id="s-name">Primavera, ano 1</strong><div class="bar"><i id="s-bar"></i></div></div>
  <button id="atena" type="button" title="Gaste 40 de glória: o exército luta 50% mais forte por uma estação">Atena</button>
- <button type="button" id="som" class="on" title="Liga e desliga o som" aria-pressed="true">♪ Som</button><div id="speed"><button type="button" data-v="0" title="Pausa (Espaço)">II</button><button type="button" data-v="1" class="on">1×</button><button type="button" data-v="3">3×</button></div>
+ <button type="button" id="graf">Gráficos</button><button type="button" id="som" class="on" title="Liga e desliga o som" aria-pressed="true">♪ Som</button><div id="speed"><button type="button" data-v="0" title="Pausa (Espaço)">II</button><button type="button" data-v="1" class="on">1×</button><button type="button" data-v="3">3×</button></div>
 </div>
 <div id="esq"><aside id="goal"><button type="button" id="ajuda" data-manual title="Abrir o manual (H)">Manual</button><h2>Objetivo</h2><p id="goal-p"></p></aside><aside id="reis" aria-label="Os reis" hidden></aside></div>
 <aside id="panel" aria-live="polite" hidden></aside>

@@ -1,0 +1,23 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Movimentos: antes e agora</title>
+<style>body{margin:0;background:#1C1311;color:#F1E2C3;font:16px/1.4 Georgia,serif}main{max-width:1100px;margin:auto;padding:16px}h1{font-size:24px;margin:0 0 12px}canvas{width:100%;display:block;border-radius:6px}
+.r{display:flex;justify-content:space-around;font-size:19px;margin:8px 0}nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}button{font:inherit;padding:8px 14px;background:#3a2620;color:inherit;border:1px solid #A9713A;border-radius:5px;cursor:pointer}button[aria-pressed=true]{background:#C8673A;color:#1C1311}</style>
+<main><h1>Movimentos da tropa</h1><canvas id="c"></canvas><div class="r"><span>Antes</span><span>Agora</span></div><nav id="n"></nav></main>
+<script src="../../cooperativo/vendor/three-r128.min.js"></script><script src="../../cooperativo/vendor/GLTFLoader-r128.js"></script><script src="../../cooperativo/vendor/SkeletonUtils-r128.js"></script>
+<script>
+// [nome, clipes antigos, clipes novos, malha, velocidade antiga, nova]
+const M=[['Lutar',['golpeA','golpeB','golpeC','parado'],['golpeA','golpeB','parado','golpeC','golpeD'],'guerreiro'],['Levar golpe',['bloqueio','parado'],['impactoA','impactoB','bloqueio'],'guerreiro'],['Marchar',['marchar'],['marchar'],'guerreiro'],['Correr',['correr'],['correr'],'guerreiro'],['Cair',['cairTras','cairFrente'],['cairTras','cairFrente'],'guerreiro'],['Cortar lenha',['trabalhar'],['machado'],'trabalhador'],['Cavar',['trabalhar'],['cavar'],'trabalhador'],['Andar',['andar'],['andar'],'trabalhador'],['Carregar',['carregar'],['carregar'],'trabalhador']];
+const c=document.getElementById('c'),R=new THREE.WebGLRenderer({canvas:c,antialias:true}),S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(21,2,.1,50),T=new THREE.TextureLoader();
+S.background=new THREE.Color(0xC8673A);S.add(new THREE.HemisphereLight(0xfff2dc,0x8a5a40,.75));const sol=new THREE.DirectionalLight(0xffffff,.7);sol.position.set(3,6,4);sol.castShadow=true;sol.shadow.mapSize.set(1024,1024);S.add(sol);R.shadowMap.enabled=true;R.outputEncoding=THREE.sRGBEncoding;
+const ch=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshLambertMaterial({color:0xC8673A}));ch.rotation.x=-Math.PI/2;ch.receiveShadow=true;S.add(ch);S.fog=new THREE.Fog(0xC8673A,9,18);cam.position.set(0,2.6,7.4);cam.lookAt(0,.85,0);
+const L=[{b:'antes-',x:-1.25},{b:'../../cooperativo/assets/tropa/',x:1.25}];let atual=0;
+function mat(l){const cor=T.load(l.b+'tropa-cor.jpg'),mas=T.load(l.b+'tropa-mascara.jpg');cor.flipY=mas.flipY=false;const m=new THREE.MeshLambertMaterial({map:cor,skinning:true,side:2});
+ m.onBeforeCompile=s=>{s.uniforms.k={value:mas};s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D k;').replace('#include <map_fragment>','vec3 q=texture2D(map,vUv).rgb,w=texture2D(k,vUv).rgb;q=mix(q,vec3(.64,.18,.13)*(.6+q.r*.5),step(.4,w.r));q=mix(q,vec3(.72,.5,.25)*(.6+q.r*.6),step(.4,w.g));diffuseColor.rgb*=q;');};return m;}
+function mostrar(i){atual=i;[...document.querySelectorAll('button')].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ L.forEach((l,j)=>{if(!l.g)return;if(l.o)S.remove(l.o);l.o=THREE.SkeletonUtils.clone(l.g.scene);const f=[];l.o.traverse(m=>{if(m.isMesh){if(m.name!==M[i][3])f.push(m);else{m.material=l.m;m.castShadow=true;m.frustumCulled=false;}}});f.forEach(m=>m.parent.remove(m));
+  l.o.position.x=l.x;l.o.rotation.y=.5;S.add(l.o);l.mx=new THREE.AnimationMixer(l.o);l.k=0;l.ant=null;l.fila=M[i][1+j];tocar(l);});}
+function tocar(l){const n=l.fila[l.k%l.fila.length],a=l.mx.clipAction(l.g.animations.find(q=>q.name===n));l.t=a.getClip().duration;if(l.fila.length>1){a.reset();a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;}if(/^cair/.test(n))l.t+=.8;if(l.fila.length>1&&n==='parado')l.t=.7;a.play();if(l.ant&&l.ant!==a)l.ant.crossFadeTo(a,/^cair/.test(n)?.01:.12);l.ant=a;l.k++;}
+M.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m[0];b.onclick=()=>mostrar(i);n.append(b);});
+L.forEach(l=>{l.m=mat(l);new THREE.GLTFLoader().load(l.b+'tropa.glb',g=>{l.g=g;if(L.every(q=>q.g))mostrar(0);});});
+const rel=new THREE.Clock();(function q(){requestAnimationFrame(q);const d=Math.min(.1,rel.getDelta()),w=c.clientWidth,h=Math.round(w*.5);if(c.width!==w){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+ for(const l of L)if(l.mx){l.mx.update(d);if(l.fila.length>1&&(l.t-=d)<=0)tocar(l);}R.render(S,cam);})();
+</script></html>

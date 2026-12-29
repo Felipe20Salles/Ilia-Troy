@@ -162,6 +162,7 @@
  @media (max-height:860px) and (max-width:1290px){#log div.ev:nth-child(n+2){display:none}}
 </style>
 <link rel="stylesheet" href="territorios-manual.css">
+<link rel="stylesheet" href="territorios-ceramica.css">
 <canvas id="gl" aria-label="Mapa da Tróade"></canvas>
 <div id="vin"></div>
 <div id="labels"></div>
@@ -172,10 +173,11 @@
  <div class="res" title="Glória: Altar e terras tomadas de Troia"><svg viewBox="0 0 20 20"><path d="M10 17C5 15 3 11 4 5c2 2 3 4 3 6 0-3 1-5 3-7 2 2 3 4 3 7 0-2 1-4 3-6 1 6-1 10-6 12z" fill="#9fc27a"/></svg><div><strong id="r-gloria">0</strong><small id="d-gloria"></small></div></div>
  <div class="res" title="População: aqueus e hoplitas"><svg viewBox="0 0 20 20"><circle cx="10" cy="5.5" r="3" fill="#e9d8b4"/><path d="M4 18c0-5 2.5-8 6-8s6 3 6 8z" fill="#e9d8b4"/></svg><div><strong id="r-pop">0</strong><small id="d-pop"></small></div></div>
  <div id="season"><strong id="s-name">Primavera, ano 1</strong><div class="bar"><i id="s-bar"></i></div></div>
- <button id="atena" type="button" title="Gaste 40 de glória: o exército luta 50% mais forte por uma estação">Atena</button>
- <button type="button" id="graf">Gráficos</button><button type="button" id="som" class="on" title="Liga e desliga o som" aria-pressed="true">♪ Som</button><div id="speed"><button type="button" data-v="0" title="Pausa (Espaço)">II</button><button type="button" data-v="1" class="on">1×</button><button type="button" data-v="3">3×</button></div>
+ <div id="bts"><button id="atena" type="button" aria-label="Favor de Atena" title="Favor de Atena: gaste 40 de glória e o exército luta 50% mais forte por uma estação"><img src="assets/ceramica/atena.webp" alt=""><span id="at-t"></span></button>
+ <button type="button" id="ajuda" data-manual aria-label="Manual" title="Abrir o manual (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 3h7l1 1 1-1h7v16h-7l-1 1-1-1H4zM6 6v1.500h4V6zM6 10v1.500h4V10zM14 6v1.500h4V6zM14 10v1.500h4V10z"/></svg></button>
+ <button type="button" id="graf"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 7a5 5 0 1 0 .01 0zM11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4 5.400L5.400 4l2.800 2.800-1.400 1.400zM15.800 17.200l1.400-1.400L20 18.600 18.600 20zM18.600 4L20 5.400l-2.800 2.800-1.400-1.400zM6.800 15.800l1.400 1.400L5.400 20 4 18.600z"/></svg></button><button type="button" id="som" class="on" title="Liga e desliga o som" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3 9v6h4l6 5V4L7 9zM16 8c2 2 2 6 0 8l1.500 1.500c3-3 3-8 0-11z"/></svg></button></div><div id="speed"><button type="button" data-v="0" aria-label="Pausa" title="Pausa (Espaço)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><button type="button" data-v="1" class="on" aria-label="Velocidade normal" title="Velocidade normal"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 4l12 8-12 8z"/></svg></button><button type="button" data-v="3" aria-label="Velocidade tripla" title="Velocidade tripla"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M1 5l7 7-7 7zM8.500 5l7 7-7 7zM16 5l7 7-7 7z"/></svg></button></div>
 </div>
-<div id="esq"><aside id="goal"><button type="button" id="ajuda" data-manual title="Abrir o manual (H)">Manual</button><h2>Objetivo</h2><p id="goal-p"></p></aside><aside id="reis" aria-label="Os reis" hidden></aside></div>
+<div id="esq"><aside id="goal" aria-label="Objetivo"><div id="goal-p"></div></aside><aside id="reis" aria-label="Os reis" hidden></aside></div>
 <aside id="panel" aria-live="polite" hidden></aside>
 <canvas id="mini" aria-label="Minimapa"></canvas>
 <div id="log"></div>

@@ -1,0 +1,22 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilia: direção de arte e cores</title>
+<style>
+@font-face{font-family:Marcellus;src:url('../../assets/fonts/marcellus.woff2') format('woff2')}
+@font-face{font-family:'DM Sans';src:url('../../assets/fonts/dm-sans.woff2') format('woff2');font-weight:400 700}
+*{box-sizing:border-box}body{margin:0;background:#1C1311;color:#F1E2C3;font:16px/1.5 'DM Sans',sans-serif}
+main{max-width:1240px;margin:auto;padding:36px 24px 70px}h1,h2{font-family:Marcellus,serif;font-weight:400;line-height:1.15;margin:0}h1{font-size:44px}h2{font-size:28px;margin:52px 0 6px}
+p{margin:6px 0 16px;max-width:68ch;color:#d9c6a2}img{display:block;width:100%;border:2px solid #C8673A}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.cores{display:grid;grid-template-columns:repeat(6,1fr);gap:0}.cores div{min-height:132px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;line-height:1.3}.cores b{font:400 19px Marcellus,serif}.cores small{font-size:13px}
+.base{grid-template-columns:repeat(8,1fr)}
+@media(max-width:900px){.cores,.base{grid-template-columns:repeat(2,1fr)}.dupla{grid-template-columns:1fr}}
+</style><main><h1>Direção de arte e cores</h1><p>Formas grandes, pouco detalhe, luz de um lado só e enfeites de vaso grego.</p>
+<img src="arte-mapa.png" alt="Acampamento grego na praia, cercado por campo, colina de cobre, olival e lagoa">
+<h2>Cores do mundo</h2><p>Servem para chão, painéis, botões e ícones. Nenhuma outra cor entra sem motivo.</p><div class="cores base" id="base"></div>
+<h2>Cores dos povos</h2><p>Só aparecem em capas, escudos, faixas das tendas e fronteiras. O emblema acompanha sempre a cor.</p><div class="cores" id="povos"></div>
+<div class="dupla"><img src="arte-reis.png" alt="Agamêmnon, Menelau, Ájax, Aquiles e Odisseu"><img src="arte-icones.png" alt="Doze ícones em figura negra"></div></main>
+<script>
+const L=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const f=(id,a)=>document.getElementById(id).innerHTML=a.map(([n,h,u])=>{const l=L(h),t=(1.05*0+L('#F1E2C3')+.05)/(l+.05)>(l+.05)/(L('#1C1311')+.05)?'#F1E2C3':'#1C1311';return `<div style="background:${h};color:${t}"><b>${n}</b><small>${u}<br>${h}</small></div>`}).join('');
+f('base',[['Verniz','#1C1311','Painéis, contornos'],['Terracota','#C8673A','Molduras, terra'],['Ocre','#DDA743','Destaque, trigo'],['Linho','#F1E2C3','Textos, areia'],['Oliva','#6F7440','Árvores, capim'],['Mar','#2F5566','Água'],['Cobre verde','#6E9C80','Colinas de cobre'],['Bronze','#A9713A','Metal, madeira']]);
+f('povos',[['Micenas','#7E4A78','Leão'],['Esparta','#4A74B0','Lambda'],['Salamina','#E08A3A','Touro'],['Ftia','#3FA796','Formiga'],['Ítaca','#93A544','Nau'],['Troia','#A32D22','Cavalo']]);
+</script></html>

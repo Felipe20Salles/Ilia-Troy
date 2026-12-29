@@ -1,10 +1,12 @@
 # Tropa leve do mapa (territorios.html): três malhas com o mesmo esqueleto (guerreiro, heroi, trabalhador),
 # textura única refeita (cor + máscara de pano/armadura) e as animações do jogo.
-# Uso: blender -b --factory-startup -P tropa.py -- pasta_mixamo andar.glb pasta_saida pasta_previa
+# Uso: blender -b --factory-startup -P tropa.py -- pasta_modelo pasta_animacoes tropa_anterior.glb pasta_saida
+# pasta_animacoes: "pack" (Sword and Shield Pack do Mixamo, com o X Bot.fbx) e "trab" (andar, carregar, machado e cavar.fbx).
+# tropa_anterior.glb: a tropa.glb já publicada, de onde vem o repouso relaxado (clipe "ocioso").
 import sys, os, math, bpy, bmesh
 import numpy as np
 from mathutils import Vector, Matrix, Quaternion
-PASTA, ANDAR, SAIDA, PREVIA = sys.argv[sys.argv.index("--") + 1:][:4]
+PASTA, ANIMS, ANTERIOR, SAIDA = sys.argv[sys.argv.index("--") + 1:][:4]
 sc_tris = {"corpo": 2800, "elmo": 900, "capa": 1000, "escudo": 420, "espada": 140}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -186,7 +188,7 @@ for o in objs:
         o.vertex_groups.remove(g)
 
 # ---- animações: tudo vira rotação de mundo em relação à pose em T (assim serve de qualquer esqueleto Mixamo)
-FPS = 30; sc.render.fps = FPS; PASSO = 2
+FPS = 30; sc.render.fps = FPS; PASSO = 1
 OSSOS = [n for n in NOMES if not destino(n)]
 def amostrar(a_arm, t_ref, quadris, ini, fim, n):
     q0 = []
@@ -201,34 +203,45 @@ def usar(a_arm, ac):
     a_arm.animation_data.action = ac
     if hasattr(ac, "slots") and len(ac.slots): a_arm.animation_data.action_slot = ac.slots[0]
 CL = {}; DUR = {}
-for nome, arq, a, b, laco in [("parado", "Sword And Shield Idle.fbx", None, None, 1), ("correr", "Run With Sword.fbx", None, None, 1), ("golpeA", "Sword And Shield Slash.fbx", 14, 30, 0),
-  ("golpeB", "Sword And Shield Slash.fbx", 30, 42, 0), ("golpeC", "Stable Sword Outward Slash.fbx", 20, 34, 0), ("bloqueio", "Sword And Shield Block.fbx", None, None, 0)]:
-    nv, ac = fbx(arq); fa = [o for o in nv if o.type == "ARMATURE"][0]; sc.render.fps = FPS
-    a = a or ac[0].frame_range[0]; b = b or ac[0].frame_range[1]; d_ = (b - a) / 30
-    CL[nome] = amostrar(fa, T, 1, a, b, max(3, round(d_ * FPS / PASSO) + 1)); DUR[nome] = d_
+PK = "pack/sword and shield "
+# O pacote usa outro corpo (X Bot): a pose em T dele é a referência das rotações e a altura do quadril acerta a escala.
+def fbx_anim(arq): return fbx(os.path.join(ANIMS, arq))
+nv, ac = fbx_anim("pack/X Bot.fbx"); xa = [o for o in nv if o.type == "ARMATURE"][0]; sc.frame_set(1); bpy.context.view_layer.update()
+TX = {b: rot(xa, b) for b in OSSOS if b in xa.pose.bones}; ESC_X = QUADRIL_T / pos(xa, M + "Hips").z
+print("XBOT escala %.3f" % ESC_X, "faltam", [b for b in OSSOS if b not in TX])
+for o in nv: bpy.data.objects.remove(o, do_unlink=True)
+# Golpes: começam 12 quadros antes do impacto, para o dano cair sempre em 0,4 s do clipe (IMPACTO no jogo), e vão até o corpo se recompor.
+IMP = 12
+for nome, arq, a, b in [("parado", PK + "idle (4).fbx", 0, None), ("atento", PK + "idle.fbx", 0, None), ("marchar", PK + "walk.fbx", 0, None), ("correr", PK + "run.fbx", 0, None),
+  ("golpeA", PK + "attack (4).fbx", 14 - IMP, None), ("golpeB", PK + "slash.fbx", 18 - IMP, None), ("golpeC", PK + "slash (3).fbx", 24 - IMP, None), ("golpeD", PK + "kick.fbx", 18 - IMP, None),
+  ("impactoA", PK + "impact (2).fbx", 1, None), ("impactoB", PK + "impact (3).fbx", 1, None), ("bloqueio", PK + "impact.fbx", 0, None),
+  ("cairTras", PK + "death.fbx", 16, None), ("cairFrente", PK + "death (2).fbx", 30, None),
+  ("andar", "trab/andar.fbx", 0, None), ("carregar", "trab/carregar.fbx", 0, None), ("machado", "trab/machado.fbx", 0, None), ("cavar", "trab/cavar.fbx", 0, None)]:
+    nv, ac = fbx_anim(arq); fa = [o for o in nv if o.type == "ARMATURE"][0]; sc.render.fps = FPS
+    f0, f1 = ac[0].frame_range; a = f0 + a; b = f1 if b is None else f0 + b; d_ = (b - a) / 30
+    CL[nome] = amostrar(fa, TX, ESC_X, a, b, max(3, round(d_ * FPS / PASSO) + 1)); DUR[nome] = d_
     for o in nv: bpy.data.objects.remove(o, do_unlink=True)
 antes = set(sc.objects); sc.render.fps = 30; ac0 = set(bpy.data.actions)
-bpy.ops.import_scene.gltf(filepath=ANDAR); nv = [o for o in sc.objects if o not in antes]
+bpy.ops.import_scene.gltf(filepath=ANTERIOR); nv = [o for o in sc.objects if o not in antes]
 sa = [o for o in nv if o.type == "ARMATURE"][0]; AC = {a.name.split(".")[0]: a for a in bpy.data.actions if a not in ac0}
-usar(sa, AC["TPose"]); sc.frame_set(0); bpy.context.view_layer.update(); TS = {b: rot(sa, b) for b in OSSOS if b in sa.pose.bones}
-print("SOLDADO T braco", (pos(sa, M + "LeftHand") - pos(sa, M + "LeftArm")).normalized()[:], "faltam", [b for b in OSSOS if b not in TS])
-esc = QUADRIL_T / pos(sa, M + "Hips").z
-for nome, o_ in (("andar", "Walk"), ("ocioso", "Idle")):
-    usar(sa, AC[o_]); a, b = AC[o_].frame_range; d_ = (b - a) / 30
-    print("CLIPE", nome, a, b); CL[nome] = amostrar(sa, TS, esc, a, b, round(d_ * FPS / PASSO) + 1); DUR[nome] = d_
-    # Este esqueleto olha para o outro lado: gira meia-volta.
-    Z = Quaternion((0, 0, 1), math.pi)
-    CL[nome] = [({b_: Z @ q @ Z.inverted() for b_, q in r_.items()}, Z @ h, [Z @ v for v in p]) for r_, h, p in CL[nome]]
+sa.animation_data_clear()
+for pb in sa.pose.bones: pb.matrix_basis.identity()
+bpy.context.view_layer.update(); TS = {b: rot(sa, b) for b in OSSOS if b in sa.pose.bones}
+usar(sa, AC["ocioso"]); a, b = AC["ocioso"].frame_range; DUR["ocioso"] = (b - a) / 30; CL["ocioso"] = amostrar(sa, TS, 1, a, b, round(b - a) + 1)
+malhas = [o.data for o in nv if o.type == "MESH"]
 for o in nv: bpy.data.objects.remove(o, do_unlink=True)
+for m in malhas: bpy.data.meshes.remove(m)  # libera os nomes para as malhas novas
+for a_ in list(bpy.data.actions): bpy.data.actions.remove(a_)  # e para os movimentos novos: senão a exportação pega os antigos de mesmo nome
 
 def sem_deriva(c):
     a, b = c[0][1].copy(), c[-1][1].copy(); n = len(c) - 1
     for k, (r_, h, p) in enumerate(c):
         dv = (b - a) * k / n; dv.z = 0; h -= dv
         for v in p: v -= dv
-for k in ("andar", "correr", "ocioso", "parado"): sem_deriva(CL[k])
-for c in CL.values():  # centra o quadril
-    m = sum((h for _, h, _ in c), Vector()) / len(c)
+LACO = ("andar", "marchar", "carregar", "correr", "ocioso", "parado", "atento", "machado", "cavar")
+for k in LACO: sem_deriva(CL[k])
+for nome, c in CL.items():  # centra o quadril: pela média nos laços, pelo começo nos que tocam uma vez (a queda se afasta de verdade)
+    m = sum((h for _, h, _ in c), Vector()) / len(c) if nome in LACO else c[0][1].copy()
     for _, h, p in c:
         h.x -= m.x; h.y -= m.y
 def vel_pe(nome):  # velocidade do pé apoiado = velocidade natural da passada
@@ -236,66 +249,23 @@ def vel_pe(nome):  # velocidade do pé apoiado = velocidade natural da passada
     for k in range(len(c) - 1):
         s_ = min((0, 1), key=lambda i: c[k][2][i].z + c[k + 1][2][i].z); v.append((c[k + 1][2][s_].y - c[k][2][s_].y) / dt)
     v.sort(); return v[len(v) // 2]
-print("VELOCIDADE andar %.2f correr %.2f m/s; duracao %.2f %.2f" % (vel_pe("andar"), vel_pe("correr"), DUR["andar"], DUR["correr"]))
+for k in ("andar", "marchar", "carregar", "correr"): print("VELOCIDADE", k, "%.2f m/s, dura %.2f s" % (vel_pe(k), DUR[k]))
 
 ESQ = [M + "Left" + x for x in ("Shoulder", "Arm", "ForeArm", "Hand")]; DIR = [M + "Right" + x for x in ("Shoulder", "Arm", "ForeArm", "Hand")]
 def copia(c): return [({b: q.copy() for b, q in r_.items()}, h.copy(), p) for r_, h, p in c]
 def mira(lado, v): return Vector((1 if lado == "Left" else -1, 0, 0)).rotation_difference(Vector(v).normalized())
 def braco(r_, lado, cima, baixo):
     r_[M + lado + "Arm"] = mira(lado, cima); r_[M + lado + "ForeArm"] = mira(lado, baixo); r_[M + lado + "Hand"] = r_[M + lado + "ForeArm"].copy()
-def perna(r_, lado, cx, can):
-    baixo_ = Vector((0, 0, -1)); a = baixo_.rotation_difference(Vector(cx).normalized()); c = baixo_.rotation_difference(Vector(can).normalized())
-    r_[M + lado + "UpLeg"] = a; r_[M + lado + "Leg"] = c
-RX = lambda g_: Quaternion((1, 0, 0), math.radians(g_))
-TRONCO = [M + x for x in ("Spine", "Spine1", "Spine2", "Neck", "Head")]
-# marchar: pernas da caminhada, escudo firme à frente, braço da espada com meio balanço
-c = copia(CL["andar"]); ref = CL["parado"][0][0]
-for r_, h, p in c:
-    for b in ESQ: r_[b] = r_[b].slerp(ref[b], .85)
-    for b in DIR: r_[b] = r_[b].slerp(ref[b], .45)
-CL["marchar"] = c; DUR["marchar"] = DUR["andar"]
+ref = CL["parado"][0][0]
 # guarda: em pé, relaxado, com o escudo ao lado e a espada baixa
 c = copia(CL["ocioso"])
 for r_, h, p in c:
     for b in ESQ: r_[b] = r_[b].slerp(ref[b], .55)
     for b in DIR: r_[b] = r_[b].slerp(ref[b], .2)
 CL["guarda"] = c; DUR["guarda"] = DUR["ocioso"]
-# carregar: caminhada com os braços segurando a carga sobre o ombro
-c = copia(CL["andar"])
-for r_, h, p in c:
-    braco(r_, "Left", (.55, -.25, .45), (-.25, -.1, 1)); braco(r_, "Right", (-.55, -.25, .45), (.25, -.1, 1))
-CL["carregar"] = c; DUR["carregar"] = DUR["andar"]
-# trabalhar: ergue a ferramenta com as duas mãos e desce com o corpo
-def suave(t): return t * t * (3 - 2 * t)
-N = 21; c = []
-for k in range(N):
-    t = k / (N - 1)
-    e = suave(t / .5) if t < .5 else (1 if t < .56 else 1 - suave((t - .56) / .16) if t < .72 else 0)  # 1 = erguido
-    r_, h, p = copia([CL["ocioso"][0]])[0]; h = h.copy(); h.z -= .05 + .07 * (1 - e); h.y = .05 * (1 - e)
-    ind = 34 * (1 - e) - 10 * e
-    for j, b in enumerate(TRONCO): r_[b] = RX(ind * min(1, (j + 1) / 3) * (.6 if j > 2 else 1))
-    perna(r_, "Left", (.16, -.42 - .1 * (1 - e), -1), (.04, .22, -1)); perna(r_, "Right", (-.2, .02, -1), (-.08, .48, -1))
-    up = Vector((0, -.35, 1)); dn = Vector((0, -.8, -.62)); d1 = dn.lerp(up, e); f1 = Vector((0, -1, -.75)).lerp(Vector((0, .35, 1)), e)
-    braco(r_, "Right", (-.38, d1.y, d1.z), (.30, f1.y, f1.z)); braco(r_, "Left", (.38, d1.y, d1.z), (-.42, f1.y, f1.z)); c.append((r_, h, p))
-CL["trabalhar"] = c; DUR["trabalhar"] = 1.5
-# morrer: os joelhos cedem, o corpo tomba e assenta (de costas ou de frente)
-def queda(sentido):
-    N = 20; c = []; base = CL["parado"][0]
-    for k in range(N):
-        t = k / (N - 1); j = suave(min(1, t / .42)); q = max(0, min(1, (t - .25) / .55)); q = q * q; as_ = max(0, (t - .8) / .2); tomb = q * 90 - 3 * math.sin(as_ * math.pi)
-        r_, h, p = copia([base])[0]; R = RX(-sentido * tomb)
-        alvo = {}
-        perna(alvo, "Left", (.14, -.75 * j * (1 - q * .6) - .05, -1), (.10, .75 * j * (1 - q * .75) + .05, -1)); perna(alvo, "Right", (-.16, -.45 * j * (1 - q * .4), -1), (-.12, .9 * j * (1 - q * .6), -1))
-        braco(alvo, "Left", (.9, -.1, -.35), (.8, -.35, .25)); braco(alvo, "Right", (-.9, .05, .25), (-.75, -.3, .6))
-        for b in TRONCO: alvo[b] = RX(-sentido * 14 * (1 - q) * j)
-        for b, v in alvo.items(): r_[b] = r_[b].slerp(v, j)
-        for s_ in ("Left", "Right"):
-            for b in ("Foot", "ToeBase"): r_[M + s_ + b] = r_[M + s_ + "Leg"].copy()
-        r_[M + "Hips"] = r_[M + "Hips"].slerp(Quaternion(), j)
-        r_ = {b: R @ v for b, v in r_.items()}
-        z0 = base[1].z; h = Vector((0, sentido * .35 * q, (z0 - .22 * j * (1 - q)) * math.cos(math.radians(tomb)) + .13 * math.sin(math.radians(max(0, tomb))))); c.append((r_, h, p))
-    return c
-CL["cairTras"] = queda(1); CL["cairFrente"] = queda(-1); DUR["cairTras"] = DUR["cairFrente"] = 1.05
+# carregar: o passo pesado do Mixamo, com os braços segurando a carga sobre a cabeça
+for r_, h, p in CL["carregar"]:
+    braco(r_, "Left", (.6, -.2, .75), (-.3, -.05, 1)); braco(r_, "Right", (-.6, -.2, .75), (.3, -.05, 1))
 
 # ---- grava no esqueleto reduzido
 so(arm); bpy.ops.object.mode_set(mode="EDIT")
@@ -310,7 +280,7 @@ def desce(b):
 for b in arm.data.bones:
     if not b.parent: desce(b)
 for nome, c in CL.items():
-    ac = bpy.data.actions.new(nome); ac.use_fake_user = True; arm.animation_data.action = ac; ant = {}
+    ac = bpy.data.actions.new(nome); assert ac.name == nome, ac.name; ac.use_fake_user = True; arm.animation_data.action = ac; ant = {}
     for k, (r_, h, p) in enumerate(c):
         f = 1 + k * DUR[nome] * FPS / (len(c) - 1); q_arm = {}
         for b in ordem:
@@ -375,5 +345,5 @@ for o in finais:
     bm.to_mesh(o.data); bm.free(); print("ESTICADAS", o.name, len(ruim), "migalhas", len(mig))
 so(arm, *finais)
 bpy.ops.export_scene.gltf(filepath=os.path.join(SAIDA, "tropa.glb"), use_selection=True, export_format="GLB", export_animation_mode="NLA_TRACKS", export_skins=True, export_yup=True,
-    export_force_sampling=True, export_frame_step=2, export_optimize_animation_size=True, export_tangents=False)
+    export_force_sampling=True, export_frame_step=1, export_optimize_animation_size=True, export_tangents=False)
 print("SALVO", os.path.getsize(os.path.join(SAIDA, "tropa.glb")))

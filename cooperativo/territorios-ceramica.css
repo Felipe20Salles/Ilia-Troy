@@ -1,0 +1,56 @@
+/* Direção de arte da Tróade: verniz preto, barro e figura negra. Cores em laboratorio/ceramica/direcao.html. */
+:root{--ink:#f1e2c3;--gold:#dda743;--line:#c8673a;--panel:#1c1311;--on-gold:#1c1311;--red:#e0654f;--muted:#cdb893;--verniz2:#2e1f19}
+#top,#goal,#reis,#panel,#fila,#quadro,#mini,#over>div,#cena>div,#espera,#manual .cx0{border:2px solid var(--line);border-radius:4px;background-color:var(--panel);box-shadow:0 0 0 2px #1c1311}
+.med{border-radius:50%;object-fit:contain}
+button svg{fill:currentColor}
+
+#top{padding:7px 10px 18px;gap:10px}
+.res{gap:10px;padding:2px 4px;min-width:92px}.res .ico{width:44px;height:44px}
+.res strong{font-size:19px;font-variant-numeric:tabular-nums}.res small{font-size:12px}.res small.neg{color:#ff9d78;font-weight:700}
+#season{border:0;min-width:128px;padding:0 6px}#season strong{font-size:18px;white-space:nowrap}
+/* A faixa de grega enche conforme a estação passa. */
+#season .bar{position:absolute;left:0;right:0;bottom:0;height:13px;border-top:2px solid var(--line);border-radius:0;background:none;
+ --grega:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 11'%3E%3Cpath d='M0 10h17V2H6v5h6V5M17 10h3' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E")}
+#season .bar:before,#season .bar i{-webkit-mask:var(--grega) 0 0/20px 11px repeat-x;mask:var(--grega) 0 0/20px 11px repeat-x}
+#season .bar:before{content:"";position:absolute;inset:0;background:#7d3f24}#season .bar i{position:absolute;left:0;top:0;height:100%;background:var(--gold)}
+#bts,#speed{display:flex;gap:4px;padding:0;border:0}
+#speed button,#atena,#som,#graf,#ajuda{display:grid;place-items:center;float:none;width:36px;min-width:36px;height:38px;min-height:38px;margin:0;padding:0;border:0;border-radius:4px;background:var(--verniz2);color:var(--ink);opacity:1}
+#bts button:hover,#speed button:hover{background:#4a2f23}#bts svg,#speed svg{width:20px;height:20px}
+#speed button.on{background:var(--line);color:#1c1311}#som:not(.on){opacity:.45}#graf.on{color:var(--gold)}
+#atena{position:relative}#atena img{width:32px;height:32px;display:block}#atena:disabled{opacity:1}#atena:disabled img{filter:grayscale(1) brightness(.6)}#atena.on{background:var(--gold)}#atena.on img{filter:none}
+#at-t:not(:empty){position:absolute;right:-3px;bottom:-4px;padding:0 4px;border-radius:3px;background:#1c1311;color:var(--ink);font:700 11px var(--body)}
+
+#goal{padding:11px 13px 12px}#goal h2{margin:0;color:var(--ink);font-size:19px;line-height:1.2}#goal p{margin-top:7px;font-size:13px;color:#e2d0ab}
+#goal .ops{display:flex;gap:6px;margin-top:11px}#goal .ops div{flex:1;display:grid;justify-items:center;align-content:start;gap:5px;font-size:12.5px;line-height:1.25;text-align:center}#goal .ops .ico{width:40px;height:40px}
+.anos{display:flex;align-items:center;gap:3px;margin-top:11px;font-size:12px;color:var(--muted)}.anos i{flex:1;height:7px;background:#4a3027}.anos i.on{background:var(--gold)}.anos span{margin-left:6px;white-space:nowrap}
+
+#reis{gap:0;padding:10px 0 4px}#reis h2{margin:0 13px 5px;color:var(--ink);font-size:19px}#reis .como{margin:0 13px 6px}
+.rei{border:0;border-radius:0;background:none;padding:6px 13px;grid-template-columns:36px minmax(0,1fr) auto}
+.rei>img{width:36px;height:36px;border:0;background:none}
+.rei:hover{background:var(--verniz2)}.rei.on{background:#4a2f23}
+.rei .gl{gap:5px}.rei .gl .ico{width:22px;height:22px}.rei .gl b{font-size:18px}.rei .st{color:var(--muted)}
+.rei.eu{background:var(--line);color:#1c1311}.rei.eu .st,.rei.eu .nm small{color:#1c1311;font-weight:600}.rei.eu .bg{background:#1c1311}
+.rei[data-f=t]{border-top:2px solid #7d3f24;margin-top:3px}
+@media (max-height:860px){#reis{padding:8px 0 3px}.rei{grid-template-columns:30px auto minmax(0,1fr) auto;padding:4px 11px 5px}.rei>img{width:30px;height:30px}}
+
+#panel .cu .ico,#manual .cu .ico{width:20px;height:20px}.lbl i .med{width:20px;height:20px}
+.rei-top img{border:0}.rei-top img[src*=rosto],.heroi .rosto,#cena .quem img{border-color:var(--line)}
+#panel button,.heroi .poder,#cena .ops button,#go,#sala .dl,#quadro .ord button,#todos,.ficha,#panel .state,#panel .slot,#panel .guarn{border-radius:4px}
+#panel button.sec,#cena .ops button+button,.heroi .poder:disabled,#sala .dl.sec,.ficha,#todos,#quadro .ord button,.povo,#sala .ops2>*,#manual .mc,#manual .mx,#manual footer button:not(.prox){background-color:var(--verniz2)}
+.ficha.on{background:#5a3827;border-color:var(--gold)}.ficha .ico{width:28px;height:28px}
+#log div.ev{border-radius:4px;border-color:#7d3f24;background:#1c1311f2}#log .evi{background:none;border:0}#log .evi .ico{width:30px;height:30px}
+
+.povo{position:relative;border:0;border-top:5px solid var(--c);border-radius:4px}.povo>img{aspect-ratio:3/3.7;object-position:50% 0;background:#f1e2c3}
+.povo .pv{position:relative;padding-top:12px}.povo .emb{position:absolute;right:8px;top:-34px;width:58px;height:58px}
+.povo:hover,.povo:focus-visible{outline:2px solid var(--gold)}
+
+#goal:has(#goal-p:empty){display:none}
+#over{overflow:auto}.lbl i em .med{margin-right:4px}
+@media (max-height:860px){.rei{column-gap:6px}.rei .gl{gap:4px}.rei .gl .ico{width:18px;height:18px}}
+/* Notebook baixo: retratos e objetivo mais curtos, para caber sem rolar. */
+@media (max-height:760px){
+ #over>div.larga{padding:12px 24px;gap:8px}#over h1{font-size:27px}.povo>img{aspect-ratio:3/2.3;object-position:50% 12%}.povo .emb{width:46px;height:46px;top:-26px}
+ #goal{padding:8px 12px 9px}#goal .ops{margin-top:7px}#goal .ops .ico{width:30px;height:30px}#goal .ops div{font-size:11.5px;gap:3px}.anos{margin-top:7px}#goal h2,#reis h2{font-size:17px}}
+#panel{top:100px;max-height:calc(100% - 282px)}#banner{top:104px}
+#panel{scrollbar-width:thin;scrollbar-color:#7d3f24 #1c1311}
+@media (max-height:860px){.rei .gl .ico{display:none}}

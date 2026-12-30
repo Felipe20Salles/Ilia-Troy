@@ -1,0 +1,56 @@
+/* Campo mais livre: placar em tira, tropa e ordens numa linha só. Os detalhes abrem com o mouse ou o teclado. */
+#top{padding:4px 8px 13px;gap:6px}
+.res{gap:6px;padding:0 4px;min-width:74px}.res .ico{width:30px;height:30px}.res strong{font-size:16px}.res small{font-size:11px}
+#season{min-width:0;padding:0 6px}#season strong{font-size:16px}
+#season .bar{height:9px;border-top-width:1px;--grega:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 11'%3E%3Cpath d='M0 10h17V2H6v5h6V5M17 10h3' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E")}
+#season .bar:before,#season .bar i{-webkit-mask-size:13px 7px;mask-size:13px 7px}
+#speed button,#atena,#som,#graf,#ajuda{width:30px;min-width:30px;height:32px;min-height:32px}#bts svg,#speed svg{width:17px;height:17px}#atena img{width:26px;height:26px}
+@media (max-width:1480px){#top{left:auto;right:12px;justify-content:flex-end}}
+
+#esq{top:10px;width:230px;pointer-events:none;overflow:visible;justify-items:start}#esq>*{pointer-events:auto}
+#goal{width:100%;padding:7px 11px 8px}#goal h2{font-size:16px}.anos{margin-top:5px;font-size:11px}.anos i{height:4px}
+#goal .ops,#goal p{display:none}
+#goal:hover .ops,#goal.novo .ops{display:flex}#goal:hover p,#goal.novo p{display:block}
+
+#reis{width:78px;padding:4px 0;gap:0}
+#placar{display:flex;align-items:center;justify-content:center;width:100%;height:20px;padding:0 9px;border:0;background:none;color:var(--muted);font:400 15px var(--display);cursor:pointer}
+#placar span{display:none}#placar svg{width:20px;height:20px}#placar:hover{color:var(--gold)}
+.aberto #placar{justify-content:space-between;height:26px}.aberto #placar span{display:block}.aberto #placar svg{transform:rotate(180deg)}
+#reis .rei{grid-template-columns:28px minmax(0,1fr);grid-template-rows:auto;column-gap:6px;padding:3px 7px 4px}
+#reis .rei>img{grid-row:1;width:28px;height:28px;border-radius:50%}
+#reis .rei .nm,#reis .rei .st{display:none}
+#reis .rei .gl{grid-column:2;grid-row:1;justify-self:end}#reis .rei .gl .ico{display:none}#reis .rei .gl b{font-size:15px}
+#reis .rei .bg{height:2px}
+/* Fechada, a tira ainda diz quem é inimigo e quem é aliado: anel no emblema. */
+#reis .rei:has(.st.guerra)>img{box-shadow:0 0 0 2px #e0654f}#reis .rei:has(.st.alianca)>img{box-shadow:0 0 0 2px #9fe09a}
+#reis.aberto{width:230px}
+#reis.aberto .rei{grid-template-columns:28px auto minmax(0,1fr) auto}
+#reis.aberto .rei .nm{display:flex}#reis.aberto .rei .nm small{display:none}
+#reis.aberto .rei .st{display:block;grid-column:3;grid-row:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reis.aberto .rei .gl{grid-column:4}
+
+#base{display:flex;align-items:stretch;gap:0;bottom:10px;border:2px solid var(--line);border-radius:4px;background:var(--panel);box-shadow:0 0 0 2px #1c1311}
+#fila,#quadro{border:0;box-shadow:none;background:none;padding:5px 8px}
+#fila{order:0;gap:8px;align-items:center}#quadro{order:1;gap:10px;border-left:1px solid #7d3f24}
+.heroi{display:flex;align-items:center;gap:6px;width:auto}.heroi>b{display:none}
+.heroi .rosto{flex:none;width:42px;height:42px}.heroi .vida{left:5px;right:5px;bottom:3px;height:4px}
+.heroi .poder{width:112px;min-height:38px;padding:2px 6px;font-size:11px;line-height:1.1}
+#tp{display:flex;align-items:center;gap:6px;width:auto;padding-left:8px;border-left:1px solid #7d3f24}#tp .tit{order:1}#tp .tit span{display:none}
+#todos{min-height:38px;padding:0 8px;white-space:nowrap}
+/* Exército grande não alarga a barra: as fichas se encostam. */
+#tropas{flex-wrap:nowrap;gap:3px;max-width:186px;max-height:none;overflow:hidden}#tropas small{width:120px;font-size:11px;line-height:1.2}
+.ficha{flex:0 1 28px;min-width:8px;width:28px;height:38px;padding:3px 2px;overflow:hidden}.ficha .ico{width:22px;height:22px}
+#quadro .qn{width:104px;gap:2px;align-content:center}#quadro .qn b{font-size:14px;overflow:hidden;text-overflow:ellipsis}#quadro .qn small{font-size:11px}
+#quadro .num{min-width:0}#quadro .num small{font-size:10.5px}#quadro .num b{font-size:13px}
+#quadro .ord{gap:3px}#quadro .ord button{position:relative;display:grid;place-items:center;width:36px;min-height:38px;padding:0}
+#quadro .ord svg{width:20px;height:20px}#quadro .ord kbd{position:absolute;right:3px;bottom:1px;display:block;font-size:9px}
+#quadro .ord button:is(:hover,:focus-visible):after{content:attr(aria-label);position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);padding:3px 9px;border-radius:4px;background:#1c1311;color:var(--ink);font:600 12.5px var(--body);white-space:nowrap}
+
+/* Mapinha na proporção do mundo (4:3); em tela baixa encolhe para não encostar no quadro da terra. */
+:root{--mh:clamp(140px,27.6vh,212px)}
+#mini{width:calc(var(--mh)*4/3);height:var(--mh);bottom:10px}
+#panel{top:72px;width:292px;padding:11px 13px;max-height:calc(100% - var(--mh) - 98px)}#banner{top:70px}
+#log{bottom:10px;width:262px;gap:4px}#log div.ev{grid-template-columns:26px 1fr;gap:7px;padding:4px 8px 4px 5px;font-size:12px}#log .evi{width:26px;height:26px}#log .evi .ico{width:24px;height:24px}
+/* Em tela estreita a barra da tropa vai para a esquerda e deixa o canto para o mapinha. */
+@media (max-width:1440px){#log{bottom:72px}#base{left:12px;right:auto;margin:0;transform:none}}
+@media (max-width:1100px){.res{min-width:0}.res small{display:none}#esq{top:64px}#quadro .num{display:none}}

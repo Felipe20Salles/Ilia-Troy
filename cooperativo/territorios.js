@@ -564,36 +564,29 @@ function traje(tp,f){
 // ---------- Tropa: modelo com esqueleto e movimento capturado (assets/tropa). Um corpo só para todos os povos; o pano e a armadura mudam de cor.
 // Se o modelo não carregar, ficam os bonecos simples de antes.
 const TROPA=(()=>{
- let mod=null,clips={},enc={};const MTR={},ESC=1.22,tl=new THREE.TextureLoader(),tc=tl.load('assets/tropa/tropa-cor.jpg'),tm=tl.load('assets/tropa/tropa-mascara.jpg');
- for(const t of[tc,tm]){t.flipY=false;t.anisotropy=4;}
- const MALHA={aqueu:'trabalhador',ajax:'heroi',chefe:'heroi',odisseu:'heroi'};
- const ARM={aqueu:0xcdbb92,hoplita:0xb98646,troiano:0x7d5236,heitor:0xd9a441,ajax:0xa87a42,chefe:0xe0b04f,aquiles:0xf0c75e,odisseu:0x9a7644,menelau:0xdcb050};
- // A foto do modelo só diz o que é cada parte (pano, armadura, pele, couro, ouro); a cor vem inteira da paleta, em dois tons.
- function material(pano,arma){const k=pano+'_'+arma;if(MTR[k])return MTR[k];const m=toon({map:tc,skinning:true,side:THREE.DoubleSide});
-  m.onBeforeCompile=s=>{s.uniforms.tMas={value:tm};s.uniforms.cPano={value:new THREE.Color(pano)};s.uniforms.cArma={value:new THREE.Color(arma)};
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tMas;uniform vec3 cPano,cArma;')
-    .replace('#include <map_fragment>',['vec3 b0=texture2D(map,vUv,1.3).rgb,kT=texture2D(tMas,vUv,1.3).rgb;float lu=dot(b0,vec3(.3,.59,.11)),q=b0.r-b0.b;',
-     'vec3 pl=mix(vec3(.9,.82,.66),mix(vec3(.77,.48,.305),vec3(.867,.655,.263),step(b0.r-b0.g,.19)),step(.17,q));',
-     'pl=mix(vec3(.17,.11,.09),pl,smoothstep(.17,.22,lu));',
-     'float d2=mix(.7,1.,smoothstep(.3,.36,lu));pl=mix(pl,cPano*d2*1.06,step(.4,kT.r));pl=mix(pl,cArma*d2*1.06,step(.4,kT.g));diffuseColor.rgb*=pl;'].join('\n'));};
-  m.customProgramCacheKey=()=>'tropa';return MTR[k]=m;}
+ let mod=null,clips={},enc={};const ESC=1.22,FG=FIGURAS(toon),MD=MODELOS(toon),HEROIS3D={aquiles:'aquiles',chefe:'agamemnon',menelau:'menelau',ajax:'ajax',odisseu:'odisseu',heitor:'heitor'},FEITAS={...HEROIS3D,hoplita:'guerreiro',troiano:'guerreiro',aqueu:'trabalhador'},HEROI_ESC={aquiles:'fti',chefe:'mic',menelau:'esp',ajax:'torre',odisseu:'ita'},fei={},escs={};let encM=null;
  const osso=(o,n)=>{let r=null;o.traverse(b=>{if(b.isBone&&b.name.endsWith(n)&&!r)r=b;});return r;};
  // Prende um objeto num osso de modo que, na pose medida, ele fique em pé e na posição dada (medidas do modelo).
  function prender(fig,no,geo,mt,e){const b=osso(fig.body,no);if(!b||!e)return;const m=new THREE.Mesh(geo,mt);m.castShadow=true;m.position.copy(e.p);m.quaternion.copy(e.q);m.scale.copy(e.s);b.add(m);return m;}
  function encaixe(o,no,desloc,quat){const b=osso(o,no);o.updateMatrixWorld(true);const alvo=new THREE.Matrix4().compose(new THREE.Vector3().setFromMatrixPosition(b.matrixWorld).add(desloc),quat||new THREE.Quaternion(),new THREE.Vector3(1,1,1));
   const l=new THREE.Matrix4().copy(b.matrixWorld).invert().multiply(alvo),r={p:new THREE.Vector3(),q:new THREE.Quaternion(),s:new THREE.Vector3()};l.decompose(r.p,r.q,r.s);return r;}
- let gMac=null,gPa=null,gCoroa=null,gPilos=null;
- function montar(tp,f){if(!mod)return null;const t=traje(tp,f),nm=MALHA[tp]||'guerreiro',rig=THREE.SkeletonUtils.clone(mod[nm]),root=new THREE.Group(),body=new THREE.Group();body.add(rig);root.add(body);
-  const mt=material(tp==='aqueu'?t.tun:t.capa||t.tun,ARM[tp]||ARM.hoplita);rig.traverse(m=>{if(m.isMesh){m.material=mt;m.castShadow=true;}});
+ let gMac=null,gPa=null,gLan=null,gEsp=null;
+ function montar(tp,f){if(!mod)return null;const t=traje(tp,f),povo=F[f]&&f!=='t'?f:'t',cp=povo==='t'?0xa32d22:F[f].cor,ff=fei[FEITAS[tp]],tx=ff&&(escs[tp]||escs[povo]),fe=(tx||ff&&tp==='aqueu')&&MD.montar(ff.cena,encM,tp==='aqueu'?null:tx,0,ff.leve?{cor:cp,leve:ff.leve}:{}),rig=fe?fe.rig:THREE.SkeletonUtils.clone(mod),root=new THREE.Group(),body=new THREE.Group();body.add(rig);root.add(body);
+  if(!fe)rig.traverse(m=>{if(m.isSkinnedMesh){m.geometry=FG.geometria(tp,povo,cp,m.skeleton);m.material=FG.material(povo,cp);m.castShadow=true;}});
   const fig={root,body,rig,mix:new THREE.AnimationMixer(rig),acts:{},cur:null};
-  if(tp==='aqueu'){gMac=gMac||mesclar([[Gb.cyl,COURO,0,.2,0,0,0,0,.035,.75,.035],[Gb.box,0x9a9a98,0,.52,.07,0,0,0,.035,.13,.19]]);gPa=gPa||mesclar([[Gb.cyl,COURO,0,.42,0,0,0,0,.035,1.15,.035],[Gb.box,0x9a9a98,0,1.08,0,0,0,0,.17,.26,.03]]);
+  if(tp==='aqueu'&&fe){fig.mac=fe.mac;fig.pic=fe.pic;fig.pa=fe.pa;fig.mE=fe.mE;fig.pe=fe.pe;fig.br=fe.br;}
+  else if(tp==='aqueu'){gMac=gMac||mesclar([[Gb.cyl,COURO,0,.2,0,0,0,0,.035,.75,.035],[Gb.box,0x9a9a98,0,.52,.07,0,0,0,.035,.13,.19]]);gPa=gPa||mesclar([[Gb.cyl,COURO,0,.42,0,0,0,0,.035,1.15,.035],[Gb.box,0x9a9a98,0,1.08,0,0,0,0,.17,.26,.03]]);
    fig.mac=prender(fig,'RightHand',gMac,MATV,enc.mao);fig.pa=prender(fig,'RightHand',gPa,MATV,enc.pa);if(fig.pa)fig.pa.visible=false;}
-  if(t.coroa){gCoroa=gCoroa||(()=>{const p=[[Gb.cyl,OURO,0,0,0,0,0,0,.215,.05,.235]];for(let i=0;i<8;i++){const a=i/8*Math.PI*2;p.push([Gb.cone,OURO,Math.sin(a)*.1,.05,Math.cos(a)*.11,0,0,0,.045,.09,.045]);}return mesclar(p);})();prender(fig,'Head',gCoroa,MATV,enc.cabeca);}
-  if(t.pilos){gPilos=gPilos||mesclar([[Gb.cone,0x8a6a42,0,.06,0,0,0,0,.25,.24,.26]]);prender(fig,'Head',gPilos,MATV,enc.cabeca);}
+  // Lança em pé na marcha e na guarda; na luta ela dá lugar à espada.
+  if(fe){fig.lan=fe.lan;fig.esp=fe.esp;fig.pu=fe.pu;fig.perto=fe.perto;}
+  else if(tp!=='aqueu'){gLan=gLan||mesclar([[Gb.cyl,0x6b3d22,0,.22,0,0,0,0,.032,2.1,.032],[Gb.cone,OURO,0,1.38,0,0,0,0,.085,.26,.05],[Gb.cyl,OURO,0,1.24,0,0,0,0,.045,.05,.045],[Gb.cone,OURO,0,-.88,0,Math.PI,0,0,.045,.12,.045]]);
+   gEsp=gEsp||mesclar([[Gb.cyl,COURO,0,0,0,0,0,0,.035,.13,.035],[Gb.box,OURO,0,.075,0,0,0,0,.15,.03,.045],[Gb.box,0xf1e2c3,0,.33,0,0,0,0,.05,.5,.014],[Gb.cone,0xf1e2c3,0,.62,0,0,0,0,.055,.1,.016],[Gb.sph,OURO,0,-.075,0,0,0,0,.05,.05,.05]]);
+   fig.lan=prender(fig,'RightHand',gLan,MATV,enc.lan.guarda);fig.esp=prender(fig,'RightHand',gEsp,MATV,enc.esp);if(fig.esp)fig.esp.visible=false;}
   const h={ajax:1.22,chefe:1.12,aquiles:1.14,odisseu:1.1,menelau:1.12,heitor:1.14}[tp]||(.96+Math.random()*.08);root.scale.setScalar(ESC*h);fig.esc=ESC*h;
   tocar(fig,tp==='aqueu'?'ocioso':'guarda',{fade:0});fig.mix.setTime(Math.random()*2);return fig;}
  // Troca de animação com transição; 'uma' toca uma vez e segura o fim, ajustada à duração pedida.
  function tocar(fig,n,o={}){if(!clips[n])return;const a=fig.acts[n]||(fig.acts[n]=fig.mix.clipAction(clips[n]));
+  if(fig.lan){const e=enc.lan[n],cai=/^cair/.test(n);if(!cai){fig.lan.visible=!!e;fig.esp.visible=!e;}if(e){if(!fig.pu)fig.lan.position.copy(e.p);fig.lan.quaternion.copy(e.q);}}
   if(fig.cur===n&&!o.uma){a.setEffectiveTimeScale(o.ts||1);return;}
   const ant=fig.cur&&fig.acts[fig.cur];a.reset();a.setLoop(o.uma?THREE.LoopOnce:THREE.LoopRepeat,o.uma?1:Infinity);a.clampWhenFinished=!!o.uma;a.setEffectiveWeight(1).setEffectiveTimeScale(o.dur?clips[n].duration/o.dur:o.ts||1);
   // Passos trocados entre si continuam no mesmo ponto da passada.
@@ -603,19 +596,24 @@ const TROPA=(()=>{
  const PASSOS={andar:.95,marchar:1.31,carregar:1.08,correr:3.52};
  const pronto=[];
  if(THREE.GLTFLoader&&THREE.SkeletonUtils)new THREE.GLTFLoader().load('assets/tropa/tropa.glb',g=>{
-  for(const a of g.animations)clips[a.name]=a;
+  for(const a of g.animations)clips[a.name]=MD.limpar(a);MD.guarda(clips);MD.aprumar(clips);encM=MD.medir(g.scene,clips);FG.soltarBracos(clips.ocioso,clips.andar);
   // Medidas para prender a ferramenta e a coroa.
   const o=THREE.SkeletonUtils.clone(g.scene),mx=new THREE.AnimationMixer(o),V=(x,y,z)=>new THREE.Vector3(x,y,z);
-  // Machado: na pose em T a mão fecha em volta de um cabo que aponta para a frente, com a lâmina para fora.
-  enc.mao=encaixe(o,'RightHand',V(-.07,-.03,.02),new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,-1,0),V(0,0,1),V(-1,0,0))));
+  // Espada e machado: na pose de repouso do modelo o punho fecha em volta deste eixo; a lâmina do machado continua o antebraço.
+  {const y=V(-.271,-.721,.638).normalize(),fz=V(-.36,-.93,.1),z=fz.clone().addScaledVector(y,-fz.dot(y)).normalize(),x=new THREE.Vector3().crossVectors(y,z);const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
+   enc.esp=encaixe(o,'RightHand',V(-.014,-.037,.004),q);enc.mao=enc.esp;}
   // Pá: sai da mão direita e passa pela esquerda.
   mx.clipAction(clips.cavar).play();mx.setTime(clips.cavar.duration*.3);o.updateMatrixWorld(true);{const m=n=>V(0,0,0).setFromMatrixPosition(osso(o,n).matrixWorld);enc.pa=encaixe(o,'RightHand',V(0,-.03,.03),new THREE.Quaternion().setFromUnitVectors(V(0,1,0),m('LeftHand').sub(m('RightHand')).normalize()));}
+  enc.lan={};for(const[n,incl,k]of[['guarda',.04,0],['atento',.1,0],['marchar',.12,.25],['correr',.95,.25]]){mx.stopAllAction();mx.clipAction(clips[n]).play();mx.setTime(clips[n].duration*k);enc.lan[n]=encaixe(o,'RightHand',V(0,-.03,0),new THREE.Quaternion().setFromEuler(new THREE.Euler(incl,0,0)));}
   mx.stopAllAction();mx.clipAction(clips.ocioso).play();mx.setTime(0);enc.cabeca=encaixe(o,'Head',new THREE.Vector3(0,.175,.0));enc.carga=encaixe(o,'Head',V(0,.4,.02));
-  const md={};for(const n of['guerreiro','heroi','trabalhador']){const c=THREE.SkeletonUtils.clone(g.scene),fora=[];c.traverse(m=>{if(m.isMesh&&m.name!==n)fora.push(m);else if(m.isMesh)m.geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.9,0),1.9);});fora.forEach(m=>m.parent.remove(m));md[n]=c;}
-  mod=md;pronto.forEach(fn=>fn());},undefined,()=>{});
+  const md=THREE.SkeletonUtils.clone(g.scene),fora=[];md.traverse(m=>{if(m.isMesh&&m.name!=='guerreiro')fora.push(m);});fora.forEach(m=>m.parent.remove(m));
+  // Figuras feitas a partir dos desenhos; a que não carregar fica com o corpo comum.
+  const glb=n=>new Promise((ok,no)=>new THREE.GLTFLoader().load('assets/figuras/'+n+'.glb',g=>ok(g.scene),undefined,no)),img=n=>new Promise((ok,no)=>new THREE.TextureLoader().load('assets/figuras/'+n+'.jpg',ok,undefined,no)),tenta=p=>p.catch(()=>{});
+  Promise.all([...Object.values(HEROIS3D).map(n=>tenta(glb(n).then(cena=>{fei[n]={cena};}))),...['guerreiro','trabalhador'].map(n=>tenta(Promise.all([glb(n),glb(n+'-leve')]).then(([cena,leve])=>{fei[n]={cena,leve};}))),
+   ...Object.keys(HEROI_ESC).map(k=>tenta(img('escudo-'+HEROI_ESC[k]).then(t=>{escs[k]=t;}))),...['mic','esp','sal','fti','ita','t'].map(p=>tenta(img('escudo-soldado-'+p).then(t=>{escs[p]=t;})))]).then(()=>{mod=md;pronto.forEach(fn=>fn());});},undefined,()=>{});
  // A carga acompanha a cabeça a cada passo.
- function naCabeca(fig,m){const b=osso(fig.body,'Head'),e=enc.carga;m.position.copy(e.p);m.quaternion.copy(e.q);m.scale.copy(e.s).multiplyScalar(1.35);b.add(m);}
- return{montar,tocar,naCabeca,PASSOS,IMPACTO:.4,dura:n=>clips[n]?clips[n].duration:0,quandoPronto:fn=>mod?fn():pronto.push(fn)};
+ function naCabeca(fig,m){if(fig.br){MD.naCabeca(fig,m,encM);return;}const b=osso(fig.body,'Head'),e=enc.carga;m.position.copy(e.p);m.quaternion.copy(e.q);m.scale.copy(e.s).multiplyScalar(1.35);b.add(m);}
+ return{montar,tocar,naCabeca,mirar:MD.mirar,cesto:MD.cesto,segurar:MD.segurar,PASSOS,IMPACTO:.4,dura:n=>clips[n]?clips[n].duration:0,quandoPronto:fn=>mod?fn():pronto.push(fn)};
 })();
 const FIGC={};
 function partesFigura(tp,f){
@@ -1589,11 +1587,12 @@ function pulsarDivisas(now){const d=new Map();for(const r of REG)if(r.explorado|
  if(!d.size){if(pulsou){pulsou=false;pintarBordas();}return;}
  if(!pulsou||now-pulsou>500){pintarBordas();pulsou=now;}const k=.5+.5*Math.sin(now/220);
  for(const B of BORDAS){const f=d.get(B.b)||d.get(B.a);if(!f)continue;B.mesh.visible=true;B.m.uniforms.traco.value=0;B.m.uniforms.op.value=.55+.45*k;B.m.uniforms.cor.value.setHex(F[f].cor).multiplyScalar(1+.5*k);}}
-function porCarga(u){if(u.fig.mix){if(u.fig.mac)u.fig.mac.visible=false;TROPA.naCabeca(u.fig,u.carga);return;}else u.carga.position.set(0,1.45,-.05);u.fig.body.add(u.carga);}
+function porCarga(u){const res=u.cargaRes,cr=res==='comida'?0xd9b45a:res==='madeira'?0x8a5d34:res==='bronze'?0xd39a48:0xeeeeaa;if(u.carga&&u.carga.parent)u.carga.parent.remove(u.carga);u.carga=u.fig.br?TROPA.cesto(cr,res==='madeira'):new THREE.Mesh(new THREE.BoxGeometry(.32,.26,.26),mat(cr));
+ if(u.fig.mix){for(const k of['mac','pic','pa'])if(u.fig[k])u.fig[k].visible=false;TROPA.naCabeca(u.fig,u.carga);return;}else u.carga.position.set(0,1.45,-.05);u.fig.body.add(u.carga);}
 function carregador(de,para,res){
  const c=F[de];if(!ociosos(de).length&&pop(de)>3){}
  const u=unidade('aqueu',c.rei.x+1,c.rei.z+1,{f:de,job:{kind:'levar',para,res,n:Math.round(10*((de===S.jog?para:de)==='ita'||S.jog==='ita'?1.5:1))}});
- u.carga=new THREE.Mesh(new THREE.BoxGeometry(.32,.26,.26),mat(res==='comida'?0xd9b45a:res==='madeira'?0x8a5d34:res==='bronze'?0xd39a48:0xeeeeaa));porCarga(u);
+ u.cargaRes=res;porCarga(u);
 }
 
 function passo(u,dt){
@@ -1662,14 +1661,16 @@ function animarTropa(u,dt){
    else if(novo&&!tr){const r=u.defende?'bloqueio':Math.random()<.5?'impactoA':'impactoB';u.rT=TROPA.dura(r)/1.35;T(f,r,{uma:true,ts:1.35,fade:.07});}
    else if(u.rT>0);
    else if(u.emLuta||u.defende)T(f,'parado',{ts:rt,fade:.2});
-   else if(tr&&u.noPosto&&u.job&&u.job.b&&!['pesca','altar'].includes(u.job.b.t)){const lenha=u.job.b.t==='lenha';if(f.pa){f.pa.visible=!lenha;f.mac.visible=lenha;}T(f,lenha?'machado':'cavar',{ts:rt*(lenha?1:1.25),fade:.3});}
+   else if(tr&&u.noPosto&&u.job&&u.job.b&&!['pesca','altar'].includes(u.job.b.t)){const lenha=u.job.b.t==='lenha',mina=!!f.pic&&u.job.b.t==='mina',bate=lenha||mina;if(f.pa){f.pa.visible=!bate;f.mac.visible=lenha;if(f.pic)f.pic.visible=mina;}T(f,bate?'machado':'cavar',{ts:rt*(bate?1:1.25),fade:.3});}
    else if(!u.mov){
     // Em paz, de vez em quando o soldado se põe atento e olha em volta.
     if(!tr){u.pT=(u.pT??4+Math.random()*20)-dt;if(u.pT<0){u.at=!u.at;u.pT=u.at?TROPA.dura('atento')/rt:9+Math.random()*22;}}
     T(f,tr?'ocioso':u.at?'atento':'guarda',{ts:rt,fade:.4});}}}
  // Fora da tela não gasta; de muito longe, atualiza um quadro sim, outro não.
  u.mdt=(u.mdt||0)+dt;const longe=Math.abs(u.x-cam.x)>cam.d*1.5||Math.abs(u.z-cam.z)>cam.d*1.7;if(!f.root.visible||longe){if(u.mdt>.5){f.mix.update(u.mdt);u.mdt=0;}return;}
- if(cam.d>60&&((u.nq=u.nq??(Math.random()*2|0))+quadroN)%2)return;f.mix.update(u.mdt);u.mdt=0;
+ // De perto, a versão caprichada; de longe, a simples.
+ if(f.perto)f.perto(cam.d<(LEVE?16:24)&&Math.hypot(u.x-cam.x,u.z-cam.z)<(LEVE?7:14));
+ if(cam.d>60&&((u.nq=u.nq??(Math.random()*2|0))+quadroN)%2)return;f.mix.update(u.mdt);u.mdt=0;if(f.mE&&f.pa.visible)TROPA.mirar(f);if(f.br&&u.carga&&u.carga.parent)TROPA.segurar(f,u.carga);
 }
 function animar(u,dt){
  if(u.fig.mix)return animarTropa(u,dt);

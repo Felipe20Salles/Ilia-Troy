@@ -1,1 +1,3 @@
 .netlify/
+# Dados embutidos das páginas de aprovação: gerados por scripts/blender/figuras/dados.py
+laboratorio/personagens/dados-*.js

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amostra: painéis em cerâmica grega</title>
+<style>
+@font-face{font-family:Marcellus;src:url('../../assets/fonts/marcellus.woff2') format('woff2')}
+@font-face{font-family:'DM Sans';src:url('../../assets/fonts/dm-sans.woff2') format('woff2');font-weight:400 700}
+:root{--verniz:#1c1311;--verniz2:#2b1d18;--barro:#cf6f3e;--barro2:#8c4526;--creme:#f1e2c3;--ocre:#dda743;--mar:#6d9aa8;
+ --display:Marcellus,Georgia,serif;--body:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;background:#24313a url(mapa.png) center/cover;color:var(--creme);font:14px var(--body)}
+body.antes{background-image:url(antes.png)}
+body.antes .novo{display:none}
+svg{display:block}
+.f{fill:var(--tinta,var(--verniz))}
+.r{fill:none;stroke:var(--fundo);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.painel{background:var(--verniz);border:2px solid var(--barro);box-shadow:0 0 0 2px var(--verniz)}
+.disco{flex:none;border-radius:50%;background:var(--fundo);box-shadow:0 0 0 2px var(--verniz),0 0 0 3.5px var(--fundo)}
+
+#topo{position:fixed;left:276px;right:14px;top:14px;border-radius:4px}
+#topo .linha{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px 8px}
+.res{display:flex;align-items:center;gap:11px}
+.res .disco{width:42px;height:42px}
+.res b{display:block;font:700 20px/1.05 var(--body);font-variant-numeric:tabular-nums}
+.res small{font-size:12px;color:#cdb893}.res small.neg{color:#ff9d78;font-weight:700}
+#est{font:400 18px var(--display);white-space:nowrap}
+.bts{display:flex;gap:5px}
+.bt{display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:4px;background:var(--verniz2);color:var(--creme);cursor:pointer}
+.bt svg{width:22px;height:22px;fill:currentColor}
+.bt:hover{background:#40291f}.bt.on{background:var(--barro);color:var(--verniz)}
+button:focus-visible{outline:2px solid var(--creme);outline-offset:2px}
+#grega{position:relative;height:14px;overflow:hidden;border-top:2px solid var(--barro)}
+#grega i{position:absolute;inset:0;background:var(--barro2);-webkit-mask:var(--m) 0 0/20px 12px repeat-x;mask:var(--m) 0 0/20px 12px repeat-x;opacity:.75}
+#grega i+i{background:var(--ocre);opacity:1;clip-path:inset(0 62% 0 0)}
+
+#esq{position:fixed;left:14px;top:14px;width:246px;display:grid;gap:14px}
+#obj{border-radius:4px;padding:11px 13px 12px}
+#obj h2,#placar h2{margin:0;font:400 19px/1.2 var(--display)}
+#obj .ops{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:12px 0 11px}
+#obj .ops div{display:grid;justify-items:center;gap:7px;font-size:12.5px;text-align:center}
+#obj .ops .disco{width:36px;height:36px}
+#anos{display:flex;gap:3px;align-items:center;font-size:12px;color:#cdb893}
+#anos i{flex:1;height:7px;background:#4a3027}#anos i.on{background:var(--ocre)}#anos span{margin-left:6px;white-space:nowrap}
+#placar{border-radius:4px;padding:11px 0 5px}
+#placar h2{padding:0 13px 7px}
+.povo{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:11px;width:100%;padding:6px 13px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.povo:hover{background:var(--verniz2)}
+.povo .disco{width:36px;height:36px}
+.povo b{display:block;font:400 17px/1.1 var(--display)}.povo small{font-size:12px;color:#cdb893}
+.povo .gl{display:flex;align-items:center;gap:5px;font:700 19px/1 var(--body);font-variant-numeric:tabular-nums}
+.povo .gl svg{width:20px;height:20px}.povo .gl{--tinta:var(--ocre)}
+.povo.eu{background:var(--barro);color:var(--verniz)}.povo.eu small{color:var(--verniz);font-weight:700}.povo.eu .gl{--tinta:var(--verniz)}
+.povo.troia{margin-top:4px;border-top:2px solid var(--barro2);padding-top:9px}.povo.troia small{color:#ff9d78;font-weight:700}
+#troca{position:fixed;left:14px;bottom:14px;min-height:46px;padding:0 22px;border:2px solid var(--verniz);border-radius:4px;background:var(--creme);color:var(--verniz);font:700 15px var(--body);cursor:pointer}
+@media(max-width:1180px){#est{display:none}}
+</style>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="comida" viewBox="0 0 48 48"><path class="f" d="M23 44V20h2v24z"/><g class="f"><path d="M24 4c4 5 4 9 0 13-4-4-4-8 0-13z"/><path id="g1" d="M23 23c-6 0-9-4-9-10 6 0 9 4 9 10zM25 23c6 0 9-4 9-10-6 0-9 4-9 10z"/><use href="#g1" y="8.5"/><use href="#g1" y="17"/></g></symbol>
+<symbol id="madeira" viewBox="0 0 48 48"><g class="f"><circle cx="24" cy="15" r="9"/><circle cx="14.2" cy="31.5" r="9"/><circle cx="33.8" cy="31.5" r="9"/></g><g class="r"><circle cx="24" cy="15" r="5.6"/><circle cx="14.2" cy="31.5" r="5.6"/><circle cx="33.8" cy="31.5" r="5.6"/><circle cx="24" cy="15" r="1.8"/><circle cx="14.2" cy="31.5" r="1.8"/><circle cx="33.8" cy="31.5" r="1.8"/></g></symbol>
+<symbol id="bronze" viewBox="0 0 48 48"><path class="f" d="M6 11c7 4 11 4 18 4s11 0 18-4c-4 9-4 17 0 26-7-4-11-4-18-4s-11 0-18 4c4-9 4-17 0-26z"/><path class="r" d="M12 17c2 5 2 9 0 14M36 17c-2 5-2 9 0 14M20 24h8M24 20v8"/></symbol>
+<symbol id="gloria" viewBox="0 0 48 48"><g id="gm"><path class="f" d="M24 43C11 41 5 30 9 16l2 .6C8 29 13 38 24 41z"/><g class="f"><path d="M10 17C6 13 7 8 11 5c3 5 3 9-1 12z"/><path d="M9 25c-6-1-8-6-7-10 5 1 8 5 7 10zM11 24c-1-6 2-9 7-10 0 6-2 9-7 10z"/><path d="M12 34c-6 1-9-2-10-7 5-1 9 2 10 7zM14 32c0-6 3-8 8-8 0 5-3 8-8 8z"/><path d="M19 41c-5 3-9 2-12-2 4-3 9-2 12 2z"/></g></g><use href="#gm" transform="matrix(-1 0 0 1 48 0)"/></symbol>
+<symbol id="pop" viewBox="0 0 48 48"><path class="f" d="M8 27C4 10 20 0 34 5c5 2 8 6 9 11l-4-1C34 9 22 8 17 16c-3 5-3 9-2 14-1 4-2 8-5 12-1-5-1-10-2-15z"/><path class="f" d="M18 19c4-8 16-9 20 0 1 3 1 5 1 7l-9-1-1 3 5 3-1 11-6-4-2 5H15c4-7 1-16 3-24z"/><path class="r" d="M13 27c-3-12 6-20 18-18M21 21c4-4 10-4 14 0M20 38l5-6"/></symbol>
+<symbol id="micenas" viewBox="0 0 48 48"><path class="f" d="M24 3l5 4 6-1 2 6 6 3-1 6 3 5-5 4 0 6-6 1-3 6-6-1-1 3-1-3-6 1-3-6-6-1 0-6-5-4 3-5-1-6 6-3 2-6 6 1z"/><path class="r" d="M12 17c0-4 5-5 7-2 3-2 7-2 10 0 2-3 7-2 7 2 0 2-1 3-2 4 1 8-3 16-10 16s-11-8-10-16c-1-1-2-2-2-4zM17 23c2-2 4-2 5 0M26 23c1-2 3-2 5 0M22 28h4l-2 3zM24 31v2M19 33c2 2 4 1 5 0 1 1 3 2 5 0"/></symbol>
+<symbol id="esparta" viewBox="0 0 48 48"><path class="f" d="M20 6h8l14 36h-9L24 17 15 42H6z"/></symbol>
+<symbol id="salamina" viewBox="0 0 48 48"><path class="f" d="M4 6c0 9 4 13 12 13l1-3h14l1 3c8 0 12-4 12-13 5 9 1 18-9 19l-3 1c0 8-2 12-3 16-2 4-8 4-10 0-1-4-3-8-3-16l-3-1C3 24-1 15 4 6z"/><path class="r" d="M18 26l3 1.500M30 26l-3 1.500M21 39h.1M27 39h.1M20 34c3-2 5-2 8 0M24 17v6"/></symbol>
+<symbol id="ftia" viewBox="0 0 48 48"><g class="f"><circle cx="24" cy="11" r="5.500"/><ellipse cx="24" cy="21" rx="4" ry="5"/><ellipse cx="24" cy="35" rx="7" ry="9.500"/></g><path d="M21 8c-1-4-4-5-7-5M27 8c1-4 4-5 7-5M21 19l-8-3-5-7M27 19l8-3 5-7M20 22H11l-6 5M28 22h9l6 5M21 25l-7 6-3 10M27 25l7 6 3 10" fill="none" stroke="#1c1311" stroke-width="2.400" stroke-linejoin="round" stroke-linecap="round"/><path class="r" d="M18.500 33h11M19 38h10"/></symbol>
+<symbol id="itaca" viewBox="0 0 48 48"><path class="f" d="M3 27c5 3 9 4 20 4s15-2 17-7c1-4-1-6-4-6 3-4 10-1 9 6-1 9-7 15-15 15H15C8 39 5 34 3 27z"/><path class="f" d="M22.800 5h2.400v26h-2.400zM10 8h28c-3 6-3 10 0 16H10c3-6 3-10 0-16z"/><path class="r" d="M19 8c-2 6-2 10 0 16M29 8c2 6 2 10 0 16M12 35h.1M18 35h.1M24 35h.1M30 35h.1"/></symbol>
+<symbol id="troia" viewBox="0 0 48 48"><path class="f" d="M12 45c-3-14 0-26 9-33l1-8 5 6c6 2 9 6 11 12l5 8c0 4-3 6-6 5l-8-5c-3 0-4 1-4 3 0 4 4 7 5 12z"/><path class="r" d="M20 14c-6 7-8 16-6 27M24 15c-5 6-7 13-6 22M31 18h.1M39 30h.1M26 28c2-1 3-3 3-5"/></symbol>
+</defs></svg>
+
+<div class="novo" id="esq">
+ <section id="obj" class="painel"><h2>Ocupe uma terra vizinha</h2>
+  <div class="ops"><div><svg class="disco" style="--fundo:#dda743"><use href="#comida"/></svg>Lagoa ou campo</div><div><svg class="disco" style="--fundo:#b4835a"><use href="#madeira"/></svg>Bosque</div><div><svg class="disco" style="--fundo:#cf6f3e"><use href="#bronze"/></svg>Colina</div></div>
+  <div id="anos"></div></section>
+ <section id="placar" class="painel"><h2>Placar de glória</h2></section>
+</div>
+<div class="novo painel" id="topo"><div class="linha" id="lin"></div><div id="grega" title="A estação passando"><i></i><i></i></div></div>
+<button id="troca" type="button">Ver como está hoje</button>
+<script>
+const $=s=>document.querySelector(s),d=(id,c)=>`<svg class="disco" style="--fundo:${c}" viewBox="-7 -7 62 62" aria-hidden="true"><use href="#${id}" width="48" height="48"/></svg>`;
+document.querySelectorAll('.ops svg').forEach(s=>{s.setAttribute('viewBox','-7 -7 62 62');const u=s.firstElementChild;u.setAttribute('width',48);u.setAttribute('height',48);});
+const m=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'><path d='M0 11h17V2H6v6h6V5' fill='none' stroke='black' stroke-width='2'/><path d='M17 11h3' stroke='black' stroke-width='2'/></svg>`;
+$('#grega').style.setProperty('--m',`url("data:image/svg+xml,${encodeURIComponent(m)}")`);
+$('#lin').innerHTML=[['comida','#dda743','Comida',27,'-0,3/s'],['madeira','#b4835a','Madeira',40,'parada'],['bronze','#cf6f3e','Bronze',75,'+0,2/s'],['gloria','#f1e2c3','Glória',0,'parada'],['pop','#6d9aa8','População','7/10','5 livres']]
+ .map(([i,c,n,v,t])=>`<div class="res" title="${n}">${d(i,c)}<div><b>${v}</b><small class="${t[0]=='-'?'neg':''}">${t}</small></div></div>`).join('')
+ +`<span id="est">Outono, ano 1</span><div class="bts">`
+ +[['Favor de Atena','M4 3l4 3h8l4-3v10c0 5-3 8-8 9-5-1-8-4-8-9zM8.500 8a2.500 2.500 0 1 0 .01 0zM15.500 8a2.500 2.500 0 1 0 .01 0zM12 13l-1.500 2 1.500 2 1.500-2z'],['Gráficos','M12 7a5 5 0 1 0 .01 0zM11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4 5.400L5.400 4l2.800 2.800-1.400 1.400zM15.800 17.200l1.400-1.400L20 18.600 18.600 20zM18.600 4L20 5.400l-2.800 2.800-1.400-1.400zM6.800 15.800l1.400 1.400L5.400 20 4 18.600z'],['Manual','M4 3h7l1 1 1-1h7v16h-7l-1 1-1-1H4zM6 6v1.500h4V6zM6 10v1.500h4V10zM14 6v1.500h4V6zM14 10v1.500h4V10z'],['Som','M3 9v6h4l6 5V4L7 9zM16 8c2 2 2 6 0 8l1.500 1.500c3-3 3-8 0-11z'],['Pausa','M6 4h4v16H6zM14 4h4v16h-4z'],['Velocidade normal','M7 4l12 8-12 8z'],['Velocidade tripla','M1 5l7 7-7 7zM8.500 5l7 7-7 7zM16 5l7 7-7 7z']].map(([n,p],i)=>`<button type="button" class="bt${i==6?' on':''}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${p}"/></svg></button>`).join('')+'</div>';
+$('#anos').innerHTML=Array.from({length:10},(_,i)=>`<i class="${i?'':'on'}"></i>`).join('')+'<span>Ano 1 de 10</span>';
+$('#placar').innerHTML+=[['micenas','#b088c9','Micenas','Você',0,'eu'],['esparta','#6f8fd0','Esparta','Em paz',0],['salamina','#dd9040','Salamina','Em paz',0],['ftia','#4fb0a4','Ftia','Em paz',0],['itaca','#83ab58','Ítaca','Em paz',0],['troia','#d4543f','Troia','Em guerra, 12 terras',null,'troia']]
+ .map(([i,c,n,s,g,k])=>`<button type="button" class="povo ${k||''}">${d(i,c)}<span><b>${n}</b><small>${s}</small></span>${g==null?'':`<span class="gl"><svg><use href="#gloria"/></svg>${g}</span>`}</button>`).join('');
+$('#troca').onclick=e=>{e.target.textContent=document.body.classList.toggle('antes')?'Ver a amostra nova':'Ver como está hoje';};
+</script>
+</body></html>

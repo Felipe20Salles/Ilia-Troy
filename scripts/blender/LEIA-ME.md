@@ -32,6 +32,8 @@ Os nomes das animações (parado, correr, golpeA/B/C, empurrao, bloqueio) são o
 
 ## Tropa do mapa (territorios.html)
 
-`tropa.py <pasta dos FBX> Soldier.glb <saida> <previa>` gera `tropa.glb` (guerreiro, heroi e trabalhador com
-22 ossos e 14 animações), `tropa-cor.png` e `tropa-mascara.png`. As imagens são convertidas para JPG em
+`tropa.py <pasta do modelo> <pasta das animações> <tropa.glb anterior> <saida>` gera `tropa.glb` (guerreiro, heroi e
+trabalhador com 22 ossos e 19 animações a 30 quadros/s), `tropa-cor.png` e `tropa-mascara.png`. A pasta das animações tem
+`pack` (Sword and Shield Pack do Mixamo, em T-pose) e `trab` (andar, carregar, machado e cavar.fbx). Os FBX ficam fora do
+repositório: a licença do Mixamo não permite redistribuí-los. As imagens são convertidas para JPG em
 `cooperativo/assets/tropa/`. Copie sempre os três juntos: o mapa de textura muda a cada geração.

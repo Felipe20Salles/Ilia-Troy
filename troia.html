@@ -1,6 +1,103 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilia · Guerra de Troia</title><link rel="stylesheet" href="portal.css"><script defer src="assets/audio.js"></script><style>.history-link{display:grid;gap:4px;max-width:790px;margin:24px 0 0;padding:18px 22px;border:1px solid #eac18466;border-radius:12px;background:#0b1a26cc;color:#fff0d8;text-decoration:none;text-align:left}.history-link:hover{border-color:#eac184}.history-link span{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#eac184}.history-link b{font:400 24px Georgia,serif}.history-link small{color:#c9bca5;font-size:14px}.digital-title{margin:40px 0 0}.modes.digital{margin-top:14px}</style></head><body class="troy-page">
-<header><a class="brand" href="index.html">← PORTAIS<small>VOLTAR AOS UNIVERSOS</small></a><span>ILIA · GUERRA DE TROIA</span></header>
-<main class="troy-main"><div class="troy-intro"><p class="eyebrow">DIANTE DAS MURALHAS, NASCEM AS LENDAS</p><h1>O destino de Troia<br>começa com vocês.</h1><p>Cinco heróis gregos. Uma expedição além da praia.<br>Explore, resista e encontre um caminho até a cidade.</p></div>
-<div class="modes"><section class="mode"><p class="eyebrow">CAMPANHA EM EQUIPE</p><h2>Cooperativo</h2><p>Conduza os heróis gregos em uma campanha de exploração, estratégia e união diante de Troia.</p><p class="details">1–5 jogadores</p><a class="button" href="cooperativo/">Entrar na campanha →</a></section>
-<section class="mode unavailable"><p class="eyebrow">GREGOS CONTRA TROIA</p><h2>Competitivo</h2><p>Dois lados da mesma guerra. Uma nova forma de disputar o destino da cidade está em preparação.</p><button class="button" disabled>Em breve</button></section></div><p class="eyebrow digital-title">JOGOS DIGITAIS · EM TESTE</p><div class="modes digital"><section class="mode"><p class="eyebrow">RPG · UM GUERREIRO</p><h2>A jornada de Ájax</h2><p>Explore a praia, fale com quem encontrar e lute em primeira pessoa. Capítulo por capítulo.</p><p class="details">1 jogador</p><a class="button" href="cooperativo/quest-ajax.html">Começar o capítulo 1 →</a><a class="sub-link" href="cooperativo/mundo.html">Teste do mundo em terceira pessoa</a></section><section class="mode"><p class="eyebrow">ESTRATÉGIA · TERRITÓRIOS</p><h2>A Tróade</h2><p>Escolha um dos cinco reis gregos. Cresça seu povo, troque, faça alianças ou guerra com os outros reis e dispute quem leva a glória de Troia.</p><p class="details">1 jogador · demonstração</p><a class="button" href="cooperativo/territorios.html">Abrir o mapa →</a></section></div><a class="history-link" href="cooperativo/historia.html"><span>Antes de partir</span><b>A história de Troia</b><small>Quem eram os gregos e os troianos, a geografia da cidade e as armas da Idade do Bronze.</small></a></main><footer>Campanha cooperativa em desenvolvimento</footer></body></html>
-
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilia · Guerra de Troia</title><link rel="stylesheet" href="portal.css"><script defer src="assets/audio.js"></script>
+<style>
+/* Tela de modos no formato de menu lateral: a coluna de escolhas à esquerda, a arte de Troia ocupando o resto. */
+.troy-page:before{background-image:linear-gradient(90deg,#030a14f2 0,#030a14b0 330px,#030a1420 62%),linear-gradient(0deg,#030a14b0,transparent 40%),url('assets/troy-heroes.png');background-position:62% center}
+.tela{display:grid;grid-template-columns:300px 1fr;min-height:100svh}
+.menu{display:flex;flex-direction:column;background:linear-gradient(180deg,#0c1824f0,#08121cf5);border-right:1px solid #eac18440;box-shadow:8px 0 40px #0008;position:relative;z-index:2}
+.menu:after{content:"";position:absolute;top:0;bottom:0;right:4px;width:1px;background:#eac18418}
+.voltar{display:block;padding:20px 26px 0;font:11px system-ui;letter-spacing:.22em;color:#c9bca5}
+.voltar:hover{color:var(--gold)}
+.selo{display:grid;justify-items:center;gap:6px;padding:34px 20px 26px;text-align:center}
+.selo svg{width:86px;height:86px;filter:drop-shadow(0 4px 12px #000a)}
+.selo b{font:400 26px Georgia,serif;letter-spacing:.22em;margin-top:6px}
+.selo small{font-size:9.5px;letter-spacing:.24em;color:var(--gold)}
+.grupo{font-size:9.5px;letter-spacing:.24em;color:#eac184aa;text-align:center;padding:16px 0 8px;display:flex;align-items:center;gap:10px;margin:0 22px}
+.grupo:before,.grupo:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#eac18466,transparent)}
+.item{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:0 20px;background:linear-gradient(180deg,#ffffff08,#ffffff02);border:0;border-top:1px solid #ffffff0d;border-bottom:1px solid #00000066;color:#efe4cf;font:400 17px Georgia,serif;letter-spacing:.03em;cursor:pointer;position:relative;transition:background .15s,color .15s}
+.item:hover,.item:focus-visible{background:linear-gradient(90deg,#eac1841a,#eac18433,#eac1841a);color:#fff6e4;outline:none}
+.item[aria-expanded=true]{background:linear-gradient(90deg,#eac18426,#eac18455,#eac18426);color:#fff}
+.item[aria-expanded=true]:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.item .tag{font:600 9px system-ui;letter-spacing:.14em;color:#c9bca5;border:1px solid #ffffff2a;border-radius:3px;padding:2px 5px}
+.item.off{color:#9a9488}
+.menu .rodape{margin-top:auto;padding:18px;text-align:center;font-size:10.5px;color:#8f8879;letter-spacing:.06em}
+.palco{position:relative;display:flex;flex-direction:column;align-items:center;padding:9vh 4vw 4vh;min-width:0}
+.logo{text-align:center;text-shadow:0 4px 30px #000c}
+.logo .eyebrow{text-shadow:0 2px 6px #000}
+.logo h1{font:400 clamp(44px,6.2vw,96px) Georgia,serif;letter-spacing:.32em;margin:6px 0 0 .32em;color:#f4e3c3;background:linear-gradient(180deg,#fff6e0,#e2bb7e 70%,#a87a3e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 18px #000)}
+.logo .sub{font:italic 400 clamp(16px,1.7vw,24px) Georgia,serif;color:#e9d7b8;letter-spacing:.12em;margin:4px 0 0}
+.logo .sub:before,.logo .sub:after{content:"◆";font-size:.5em;vertical-align:middle;margin:0 .8em;color:var(--gold)}
+/* Painel do modo escolhido: abre ao lado do menu, como os submenus. */
+.painel{position:absolute;left:0;top:50%;transform:translateY(-38%);width:min(420px,calc(100% - 4vw));margin-left:2vw;padding:26px 28px;background:linear-gradient(180deg,#0b1722f2,#07111bf5);border:1px solid #eac18466;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;box-shadow:0 20px 60px #000b;animation:abre .22s ease-out}
+.painel[hidden]{display:none}
+@keyframes abre{from{opacity:0;transform:translate(-14px,-38%)}to{opacity:1;transform:translateY(-38%)}}
+.painel h2{font-size:32px;margin:8px 0 10px}
+.painel p{line-height:1.65;font-size:14.5px;color:#e4ddd0;margin:0 0 10px}
+.painel .details{font-size:12px;color:var(--gold);margin:16px 0 20px}
+.painel .button{width:100%}
+.painel .button[aria-disabled=true]{background:#ffffff0d;color:#bbb;border:1px solid #ffffff25;box-shadow:none;cursor:not-allowed}
+.painel .sub-link{display:block;text-align:center;font-size:12.5px;text-decoration:underline;text-underline-offset:4px;margin-top:14px;color:#e4ddd0}
+.dica{position:absolute;bottom:4vh;left:0;right:0;text-align:center;font-size:12px;letter-spacing:.14em;color:#d8cdb8cc;text-shadow:0 2px 6px #000}
+@media(max-width:760px){
+ .troy-page:before{background-image:linear-gradient(0deg,#030a14f0 35%,#030a1430),url('assets/troy-heroes.png');background-position:65% top}
+ .tela{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ .menu{order:2;border-right:0;border-top:1px solid #eac18440;background:#08121ced}.menu:after{display:none}
+ .selo{display:none}.voltar{padding:14px 20px 4px}
+ .palco{order:1;padding:9vh 5vw 2vh;min-height:38svh}
+ .painel{position:static;transform:none;width:100%;margin:22px 0 0;border-left:1px solid #eac18466;border-top:3px solid var(--gold);border-radius:0 0 8px 8px;animation:none}
+ .dica{display:none}
+}
+</style></head><body class="troy-page">
+<div class="tela">
+<nav class="menu" aria-label="Modos de jogo">
+ <a class="voltar" href="index.html">← PORTAIS</a>
+ <div class="selo" aria-hidden="true">
+  <svg viewBox="0 0 100 100"><defs><linearGradient id="ou" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe2b0"/><stop offset=".6" stop-color="#d9a55c"/><stop offset="1" stop-color="#8f6127"/></linearGradient><linearGradient id="br" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e8ec"/><stop offset="1" stop-color="#7d8790"/></linearGradient></defs>
+   <circle cx="50" cy="52" r="42" fill="none" stroke="url(#br)" stroke-width="6"/><circle cx="50" cy="52" r="33" fill="url(#ou)" stroke="#5a3d17" stroke-width="2"/>
+   <path d="M30 60c0-14 9-25 20-25s20 11 20 25v8H59V56c0-6-4-10-9-10s-9 4-9 10v12H30z" fill="#3a2610"/><path d="M50 20c8 0 14 6 16 14-6-4-11-5-16-5s-10 1-16 5c2-8 8-14 16-14z" fill="#b8262a"/><path d="M47 22h6v24h-6z" fill="#3a2610"/>
+  </svg>
+  <b>ILIA</b><small>GUERRA DE TROIA</small>
+ </div>
+ <div class="grupo">À MESA</div>
+ <button class="item" type="button" data-m="coop" aria-expanded="false">Cooperativo</button>
+ <button class="item off" type="button" data-m="comp" aria-expanded="false">Competitivo <span class="tag">EM BREVE</span></button>
+ <div class="grupo">DIGITAL · EM TESTE</div>
+ <button class="item" type="button" data-m="ajax" aria-expanded="false">A jornada de Ájax</button>
+ <button class="item" type="button" data-m="troade" aria-expanded="false">A Tróade</button>
+ <div class="grupo">ANTES DE PARTIR</div>
+ <button class="item" type="button" data-m="historia" aria-expanded="false">A história de Troia</button>
+ <p class="rodape">Campanha cooperativa em desenvolvimento</p>
+</nav>
+<main class="palco">
+ <div class="logo"><p class="eyebrow">DIANTE DAS MURALHAS, NASCEM AS LENDAS</p><h1>ILIA</h1><p class="sub">Guerra de Troia</p></div>
+ <section class="painel" id="painel" hidden aria-live="polite"></section>
+ <p class="dica" id="dica">Escolha um modo no menu</p>
+</main>
+</div>
+<script>
+const MODOS={
+ coop:{e:'CAMPANHA EM EQUIPE',t:'Cooperativo',d:'Conduza os heróis gregos em uma campanha de exploração, estratégia e união diante de Troia.',q:'1–5 jogadores',b:['Entrar na campanha →','cooperativo/']},
+ comp:{e:'GREGOS CONTRA TROIA',t:'Competitivo',d:'Dois lados da mesma guerra. Uma nova forma de disputar o destino da cidade está em preparação.',q:'Em preparação',b:['Em breve',null]},
+ ajax:{e:'RPG · UM GUERREIRO',t:'A jornada de Ájax',d:'Explore a praia, fale com quem encontrar e lute em primeira pessoa. Capítulo por capítulo.',q:'1 jogador',b:['Começar o capítulo 1 →','cooperativo/quest-ajax.html'],s:['Teste do mundo em terceira pessoa','cooperativo/mundo.html']},
+ troade:{e:'ESTRATÉGIA · TERRITÓRIOS',t:'A Tróade',d:'Escolha um dos cinco reis gregos. Cresça seu povo, troque, faça alianças ou guerra com os outros reis e dispute quem leva a glória de Troia.',q:'1 jogador contra o computador, ou duelo online com um amigo',b:['Abrir o mapa →','cooperativo/territorios.html']},
+ historia:{e:'ANTES DE PARTIR',t:'A história de Troia',d:'Quem eram os gregos e os troianos, a geografia da cidade e as armas da Idade do Bronze.',q:'Leitura · alguns minutos',b:['Ler a história →','cooperativo/historia.html']}
+};
+const painel=document.getElementById('painel'),dica=document.getElementById('dica'),itens=[...document.querySelectorAll('.item')];
+function abrir(k){
+ const m=MODOS[k],aberto=itens.find(i=>i.dataset.m===k).getAttribute('aria-expanded')==='true';
+ itens.forEach(i=>i.setAttribute('aria-expanded',String(!aberto&&i.dataset.m===k)));
+ if(aberto){painel.hidden=true;dica.hidden=false;return;}
+ const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ painel.innerHTML='<p class="eyebrow">'+m.e+'</p><h2>'+esc(m.t)+'</h2><p>'+esc(m.d)+'</p><p class="details">'+esc(m.q)+'</p>'+
+  (m.b[1]?'<a class="button" href="'+m.b[1]+'">'+m.b[0]+'</a>':'<span class="button" aria-disabled="true">'+m.b[0]+'</span>')+
+  (m.s?'<a class="sub-link" href="'+m.s[1]+'">'+m.s[0]+'</a>':'');
+ painel.hidden=false;dica.hidden=true;
+ // reinicia a animação de abrir
+ painel.style.animation='none';void painel.offsetWidth;painel.style.animation='';
+ try{sessionStorage.setItem('ilia-modo',k);}catch(e){}
+}
+itens.forEach(i=>i.addEventListener('click',()=>abrir(i.dataset.m)));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!painel.hidden){const a=itens.find(i=>i.getAttribute('aria-expanded')==='true');if(a)abrir(a.dataset.m);}});
+// Ao voltar de um jogo, reabre o último modo visto.
+try{const k=sessionStorage.getItem('ilia-modo');if(k&&MODOS[k])abrir(k);}catch(e){}
+</script>
+</body></html>

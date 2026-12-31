@@ -1,3 +1,23 @@
 {
-  "aviso/atacados": ["atacados-1.m4a"]
+  "aviso/atacados": [
+    "atacados-1.m4a"
+  ],
+  "hoplita/escolher": 3,
+  "hoplita/mover": 1,
+  "hoplita/atacar": 1,
+  "menelau/escolher": 1,
+  "menelau/mover": 1,
+  "menelau/atacar": 1,
+  "agamemnon/escolher": 1,
+  "agamemnon/mover": 1,
+  "agamemnon/atacar": 1,
+  "ajax/escolher": 1,
+  "ajax/mover": 1,
+  "ajax/atacar": 1,
+  "aquiles/escolher": 1,
+  "aquiles/mover": 1,
+  "aquiles/atacar": 1,
+  "odisseu/escolher": 1,
+  "odisseu/mover": 1,
+  "odisseu/atacar": 1
 }

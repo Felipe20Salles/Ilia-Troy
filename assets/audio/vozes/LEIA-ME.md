@@ -46,9 +46,9 @@ Fala sem arquivo fica em silêncio. Os gatilhos estão em `cooperativo/territori
 - grito · dor · morte
 
 **menelau** (Esparta)
-- escolher: "Por Helena." · "Esparta está aqui."
+- escolher: "Estou aqui."
 - mover: "Esparta não recua." · "Em frente."
-- atacar: "Por Helena!" · "Páris, apareça!"
+- atacar: "Por Esparta!"
 - grito · dor · morte
 
 **ajax** (Ájax, Salamina)

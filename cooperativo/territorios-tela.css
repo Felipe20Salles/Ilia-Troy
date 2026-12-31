@@ -37,9 +37,9 @@
 .heroi .poder{width:112px;min-height:38px;padding:2px 6px;font-size:11px;line-height:1.1}
 #tp{display:flex;align-items:center;gap:6px;width:auto;padding-left:8px;border-left:1px solid #7d3f24}#tp .tit{order:1}#tp .tit span{display:none}
 #todos{min-height:38px;padding:0 8px;white-space:nowrap}
-/* Exército grande não alarga a barra: as fichas se encostam. */
-#tropas{flex-wrap:nowrap;gap:3px;max-width:186px;max-height:none;overflow:hidden}#tropas small{width:120px;font-size:11px;line-height:1.2}
-.ficha{flex:0 1 28px;min-width:8px;width:28px;height:38px;padding:3px 2px;overflow:hidden}.ficha .ico{width:22px;height:22px}
+/* Uma ficha por guerreiro, sempre inteira para clicar; exército grande ocupa duas fileiras e depois rola. */
+#tropas{gap:3px;max-width:307px;max-height:80px;overflow:hidden auto;scrollbar-width:thin}#tropas small{width:120px;font-size:11px;line-height:1.2}
+.ficha{flex:none;width:28px;height:38px;padding:3px 2px;overflow:hidden}.ficha .ico{width:22px;height:22px}.ficha.on{border-color:#ffd24a;background:#6b4a1c;box-shadow:0 0 0 1px #ffd24a}
 #quadro .qn{width:104px;gap:2px;align-content:center}#quadro .qn b{font-size:14px;overflow:hidden;text-overflow:ellipsis}#quadro .qn small{font-size:11px}
 #quadro .num{min-width:0}#quadro .num small{font-size:10.5px}#quadro .num b{font-size:13px}
 #quadro .ord{gap:3px}#quadro .ord button{position:relative;display:grid;place-items:center;width:36px;min-height:38px;padding:0}
@@ -54,3 +54,44 @@
 /* Em tela estreita a barra da tropa vai para a esquerda e deixa o canto para o mapinha. */
 @media (max-width:1440px){#log{bottom:72px}#base{left:12px;right:auto;margin:0;transform:none}}
 @media (max-width:1100px){.res{min-width:0}.res small{display:none}#esq{top:64px}#quadro .num{display:none}}
+
+/* Menu de uma terra sua. */
+#panel .mt2{display:flex;gap:7px;margin-bottom:8px}#panel .mt2>div{display:flex;align-items:center;gap:5px;padding:4px 7px;border-radius:4px;background:var(--verniz2)}#panel .guarda{flex:1}#panel .guarda b{flex:1;text-align:center;font-size:17px}#panel .mt2 .ico{width:26px;height:26px;flex:none}
+#panel .mt2 button{min-height:30px;min-width:28px;padding:0 7px;text-align:center;background:#4a2f23}#panel .livres{font-size:13px;white-space:nowrap}#panel .livres b{font-size:16px}
+#panel .lugs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#panel .lug{position:relative;aspect-ratio:1;min-height:0;padding:0;border:2px solid #7d3f24;border-radius:4px;background:var(--verniz2);color:var(--gold);font:400 25px/1 var(--body);text-align:center;overflow:hidden}
+#panel .lug img{display:block;width:100%;height:100%;object-fit:cover}#panel .lug.vazio{border-style:dashed}#panel .lug:hover{border-color:var(--gold)}#panel .lug[aria-pressed=true]{border-color:var(--ink);border-style:solid}#panel .lug.fogo{border-color:#ff6a3c;box-shadow:0 0 8px #ff6a3c}
+#panel .lug span{position:absolute;right:1px;bottom:1px;padding:0 4px;border-radius:3px;background:#1c1311;color:var(--ink);font:700 11px/16px var(--body)}#panel .lug span.z{color:#ff9d78}#panel .lug i,#panel .rec i{position:absolute;left:0;bottom:0;height:4px;background:var(--line)}
+#panel .det{margin:8px 0;padding:8px 10px;border-radius:4px;background:var(--verniz2);min-height:104px}#panel .det strong{display:block}#panel .det>small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+#panel .cab{display:flex;justify-content:space-between;align-items:center;gap:8px}#panel .dem{min-height:26px;padding:0 9px;font-size:12px;font-weight:600;background:none}
+#panel .det .guarn.ald{background:#1c1311;border-radius:4px;padding:5px 8px;margin-top:7px}#panel .det .guarn button{min-height:32px;text-align:center}
+#panel .conf{display:flex;gap:7px;margin-top:9px}#panel .conf button{flex:1;text-align:center}#panel .conf .perigo{background:#a32d22;color:#fff3e0}
+#panel .ops{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}#panel .ops button{display:grid;justify-items:center;align-content:start;gap:1px;padding:0 0 4px;border:2px solid var(--gold);background:#1c1311;color:var(--ink);font-size:12.5px;line-height:1.25;text-align:center;overflow:hidden}
+#panel .ops button>img{width:100%;height:46px;object-fit:cover}#panel .ops .cu,#panel .rec .cu{margin:0}#panel .ops button:disabled{opacity:1;border-color:#6d4a3a}#panel .ops button:disabled>img{filter:grayscale(.7) brightness(.7)}#panel .ops button:not(:disabled):hover{background:#3a261d}
+#panel .cu.falta{color:#ff9d78}#panel .ops .cu.falta .ico{width:16px;height:16px}
+#panel .recs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px}#panel .rec{position:relative}#panel .rec>button:first-child{position:relative;display:grid;grid-template-columns:40px 1fr;column-gap:7px;align-items:center;width:100%;height:48px;padding:3px 5px;overflow:hidden;line-height:1.15}
+#panel .rec img{grid-row:1/3;width:40px;height:40px;border-radius:4px;object-fit:cover;object-position:50% 20%}#panel .rec b{font-size:14.5px;align-self:end}#panel .rec small{align-self:start}#panel .rec button:disabled{opacity:1;background:#4a382a;color:var(--muted)}#panel .rec button:not(:disabled) .cu.falta{color:#8a2413}
+#panel .rec .nf{position:absolute;right:-5px;top:-7px;min-width:24px;min-height:24px;padding:0 5px;border:2px solid #1c1311;border-radius:12px;background:var(--line);color:#1c1311;font-size:12.5px;text-align:center}
+#panel .pe{display:flex;gap:7px}#panel .pe button{flex:1;padding:4px 6px;text-align:center}#panel .pe .cu{margin:0}
+#panel button:focus-visible{outline:3px solid #fff;outline-offset:1px}
+#panel{overflow-x:hidden}#panel .mt2 button{min-width:26px;padding:0 6px;font-size:12.5px}#panel .mt2 .ico{width:23px;height:23px}#panel .mt2>div{padding:4px 6px;gap:4px;min-width:0}#panel .guarda b{font-size:16px}
+#panel .ops.q4{grid-template-columns:repeat(4,1fr);gap:4px}#panel .ops.q4 button{font-size:11.5px}#panel .ops.q4 .cu .ico{width:16px;height:16px}#panel .ops .cu,#panel .rec .cu{white-space:nowrap}#panel .det{min-height:98px}
+#panel .rec .foto{grid-row:1/3;width:40px;height:40px;border-radius:4px;overflow:hidden}#panel .rec .foto img{width:100%;height:100%;transform:scale(1.9);transform-origin:47% 30%}
+@media (max-height:740px){#panel .lug{aspect-ratio:1.25}#panel .ops button>img{height:36px}#panel .det{min-height:84px;margin:6px 0;padding:6px 9px}#panel .kind{margin-bottom:5px}#panel .mt2{margin-bottom:6px}#panel .rec>button:first-child{height:44px}#panel .recs{margin-bottom:6px}#panel .pe button{min-height:32px;padding:2px 6px}}
+#panel .ops .cu.falta .ico{display:none}#panel .ops .cu.falta{height:20px;font-size:11.5px;font-weight:600}#panel .ops.q4 .cu.falta{font-size:10.5px}
+.res strong i{font-style:normal;font-weight:400;font-size:.72em;color:var(--muted)}.res.cheio strong,.res.cheio strong i{color:#ffb56b}
+#panel .pe{flex-wrap:wrap}#panel .pe button{flex:1 1 30%;min-width:76px}#panel .pe .perigo{background:#a32d22;color:#fff3e0}
+
+/* Cavalo de Troia no painel da terra. */
+#panel .cavt{min-height:0;border-color:var(--gold)}#panel .cavt .pe{margin-top:7px}#panel .cavt .prog{margin-top:7px}
+
+/* Volumes: abre no botão do som. */
+#volumes{position:fixed;z-index:14;width:250px;padding:12px 14px;border:2px solid var(--line);border-radius:4px;background:var(--verniz,#1c1311);color:var(--ink);font:14px/1.3 var(--body);box-shadow:0 8px 24px #0008}#volumes[hidden]{display:none}
+#volumes label{display:block;margin-bottom:9px}#volumes span{display:flex;justify-content:space-between}#volumes output{color:var(--gold);font-variant-numeric:tabular-nums}
+#volumes input{width:100%;height:26px;margin:0;accent-color:var(--gold);cursor:pointer}#volumes button{width:100%;min-height:34px;border:1px solid var(--line);border-radius:4px;background:var(--verniz2,#2a1c18);color:var(--ink);font:600 13px var(--body);cursor:pointer}
+
+/* Contagem da vitória: o cavalo está nos portões. */
+#contagem{position:fixed;z-index:9;left:50%;top:124px;transform:translateX(-50%);width:270px;max-width:calc(100% - 24px);box-sizing:border-box;padding:9px 14px 10px;border:2px solid var(--gold);border-radius:4px;background:var(--verniz,#1c1311);color:var(--ink);text-align:center;pointer-events:none;box-shadow:0 8px 24px #0008}#contagem[hidden]{display:none}
+#contagem strong{display:block;font:400 22px/1.2 var(--display);font-variant-numeric:tabular-nums}#contagem>div{display:flex;gap:4px;margin:6px 0 5px}#contagem i{flex:1;height:7px;background:#4a2f26}#contagem i b{display:block;height:100%;background:var(--gold)}#contagem small{display:block;font:13px/1.3 var(--body);color:var(--muted)}
+#contagem.parada,#contagem.rival{border-color:var(--red)}#contagem.parada small{color:#ffb39a}#contagem.parada i b{background:var(--red)}
+@media(max-height:520px){#contagem{top:112px;width:210px;padding:5px 10px 6px}#contagem strong{font-size:17px}#contagem small{font-size:12px}#contagem>div{margin:3px 0}}

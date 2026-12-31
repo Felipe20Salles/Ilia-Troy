@@ -1275,6 +1275,8 @@ const temQuartel=f=>REG.some(r=>r.dono===(f||S.jog)&&r.ed.some(b=>b.t==='quartel
 const quartelPronto=f=>REG.filter(r=>r.dono===(f||S.jog)).flatMap(r=>r.ed).find(b=>b.t==='quartel'&&b.pronto);
 const ESTACOES=['Primavera','Verão','Outono','Inverno'],DUR=45;
 const inverno=()=>S.est===3;
+// No inverno o acampamento queima lenha. Sem madeira, o povo trabalha mais devagar (menos os lenhadores) até ela voltar ou a primavera chegar.
+const QUEIMA=.06,FRIO=.7;
 
 function construir(r,slot,tipo,pronto){
  const g=predio(tipo,slot.x,slot.z,r.dono),b={t:tipo,slot,r,g,prog:pronto?1:0,pronto:!!pronto,tr:[],quer:1};slot.b=b;r.ed.push(b);if(!pronto){g.scale.set(1,.05,1);}return b;
@@ -1917,7 +1919,7 @@ function novaEstacao(){
  if(S.est===0){S.ano++;if(S.ano>10){if(DUELO){S.ano=10;const[a,b]=GREGOS,d=Math.floor(F[a].gloria)-Math.floor(F[b].gloria);vencer(d>0?a:d<0?b:null,'gloria');}else fim(false,'O décimo ano passou e Troia ainda está de pé.');return;}}
  cada(()=>banner(ESTACOES[S.est]+', ano '+S.ano));
  if(DUELO&&S.ano===2&&S.est===0)cada(()=>{banner('A trégua acabou');log('A trégua acabou: '+J().n+' e '+F[outroDe(S.jog)].n+' estão em guerra.','t',{ico:'guerra'});SOM.tocar('corneta',{vol:.5,dur:4});});
- if(S.est===3){cada(()=>log('Chega o inverno: as fazendas rendem metade e todos comem mais.','o'));gatilho('inverno',-1);}
+ if(S.est===3){cada(()=>log('Chega o inverno: as fazendas rendem metade, todos comem mais e o acampamento queima lenha.','o'));gatilho('inverno',-1);}
  if(S.ano===1&&S.est===2)gatilho('briseida',-1);
  if(S.est===0)reforcosTroia();
  // Ano 1: um ataque, no inverno. Ano 2: dois. Depois, um por estação; do ano 6 em diante, duas colunas no verão e no inverno.
@@ -2030,13 +2032,18 @@ function regras(dt){
  for(const h in S.cd)if(S.cd[h]>0)S.cd[h]=Math.max(0,S.cd[h]-dt);
  // Produção e consumo de cada povo.
  for(const f of GREGOS){const c=F[f],rate={comida:.25,madeira:0,bronze:0,gloria:0};rate[c.fartura]+=.2;c.rate=rate;}
- for(const r of REG){const c=F[r.dono];if(!c||r.dono==='t')continue;for(const b of r.ed){const nt=b.pronto&&ED[b.t].prod?b.tr.filter(u=>u.noPosto).length:0;if(!nt)continue;for(const k in ED[b.t].prod)c.rate[k]+=ED[b.t].prod[k]*RENDE[nt]*(b.t==='fazenda'&&inverno()?.5:1)*(b.t==='mina'&&r.veio?2:1)*(k===c.falta?.6:1);}}
+ for(const r of REG){const c=F[r.dono];if(!c||r.dono==='t')continue;for(const b of r.ed){const nt=b.pronto&&ED[b.t].prod?b.tr.filter(u=>u.noPosto).length:0;if(!nt)continue;for(const k in ED[b.t].prod)c.rate[k]+=ED[b.t].prod[k]*RENDE[nt]*(b.t==='fazenda'&&inverno()?.5:1)*(b.t==='mina'&&r.veio?2:1)*(k===c.falta?.6:1)*(c.frio&&b.t!=='lenha'?FRIO:1);}}
  for(const f of GREGOS){const c=F[f],rate=c.rate;
   rate.comida-=pop(f)*.08*(inverno()?1.5:1)*(pod(f).peste>0?1.7:1);
+  if(inverno())rate.madeira-=pop(f)*QUEIMA;
   for(const k in rate)c[k]+=rate[k]*dt;
+  if(c.madeira<0)c.madeira=0;
+  {const era=c.frio;c.frio=inverno()&&(c.madeira<=0||!!era&&c.madeira<4);if(c.frio!==!!era&&humano(f))para(f,()=>{if(c.frio){log('Estamos sem lenha: no frio, todos trabalham mais devagar. Ponha gente nos Lenhadores.','t',{ico:'madeira'});banner('Frio no acampamento');SOM.aviso('frio');}else log(inverno()?'A lenha voltou: o acampamento se aquece.':'A primavera chegou: o frio passou.','g',{ico:'madeira'});});}
   // O que passa do estoque se perde.
   {const l=c.lim=limites(f);for(const k in l)if(c[k]>=l[k]){c[k]=l[k];if(humano(f)&&!(c.cheio&&c.cheio[k])){(c.cheio=c.cheio||{})[k]=true;para(f,()=>log('Estoque de '+NOMES[k]+' cheio ('+l[k]+'). Gaste ou construa mais '+{comida:'pescarias e fazendas',madeira:'lenhadores',bronze:'minas'}[k]+'.','o',{ico:k}));}}else if(c.cheio&&c[k]<l[k]*.85)c.cheio[k]=false;}
-  if(c.comida<0){c.comida=0;c.fome+=dt;if(c.fome>8){c.fome=0;const v=vivos(u=>u.f===f&&u.tipo==='aqueu');if(v.length){morrer(v[0]);v[0].hp=0;if(humano(f))para(f,()=>{log('Um aldeão morreu de fome.','t');banner('Fome no acampamento');});}}}else c.fome=0;
+  // Avisa quando faltam uns 25 segundos para a comida acabar; só volta a avisar depois que a despensa se recupera.
+  {const q=rate.comida<0?c.comida/-rate.comida:1e9;if(q<25&&c.comida>0&&!c.poucaComida){c.poucaComida=true;if(humano(f))para(f,()=>{log('A comida está acabando! Ponha gente nas pescarias e fazendas.','t',{ico:'comida'});SOM.aviso('comida');});}else if(q>70&&c.comida>12)c.poucaComida=false;}
+  if(c.comida<0){c.comida=0;if(!c.semComida){c.semComida=true;if(humano(f))para(f,()=>{log('A comida acabou! Ponha gente nas pescarias e fazendas, antes que alguém morra de fome.','t',{ico:'comida'});SOM.aviso('fome');});}c.fome+=dt;if(c.fome>8){c.fome=0;const v=vivos(u=>u.f===f&&u.tipo==='aqueu');if(v.length){morrer(v[0]);v[0].hp=0;if(humano(f))para(f,()=>{log('Um aldeão morreu de fome.','t');banner('Fome no acampamento');});}}}else{c.fome=0;if(c.comida>6)c.semComida=false;}
   if(c.filaAq>0&&pop(f)<cap(f)){c.tAq+=dt;if(c.tAq>=AQ_T){c.tAq=0;c.filaAq--;const n=unidade('aqueu',c.rei.x+2.6,c.rei.z+3,{f});if(f===S.jog)SOM.voz(n,'pronto',{vol:.6});painelSujo=true;}}
   if(c.filaHop>0){const q=quartelPronto(f),u=q&&ociosos(f).sort((p,o)=>Math.hypot(p.x-q.slot.x,p.z-q.slot.z)-Math.hypot(o.x-q.slot.x,o.z-q.slot.z))[0];if(u){c.filaHop--;u.job={kind:'treinar',b:q,t:0};painelSujo=true;}}
   if(c.recolhido>0){c.recolhido-=dt;if(c.recolhido<=0&&f!==S.jog)log(HER[c.heroi].n+' sai das tendas e volta à guerra.','g');}
@@ -2427,8 +2434,8 @@ const SOM=(()=>{
  const passos=()=>DEST?DUELO&&EVENTOS.push(['p']):tocar('marcha',{vol:.5,int:2.5});
  // ---- Vozes dos bonecos: gravações em ../assets/audio/vozes/<grupo>/<fala>-<n>.mp3, listadas em vozes.json.
  // Sem o arquivo, a fala simplesmente não toca. Uma fala por vez; gritos e mortes com intervalo próprio.
- const VDIR='../assets/audio/vozes/',GRUPO={chefe:'agamemnon'},vbuf={},vult={};let VMAN=null,falaAte=0;
- const VINT={atacados:25,escolher:3,mover:6,atacar:6,pronto:2,explorar:1.5,grito:1.6,dor:1.2,morte:.5};
+ const VDIR='../assets/audio/vozes/',GRUPO={chefe:'agamemnon'},vbuf={},vult={};let VMAN=null,falaAte=0,falando=null,perigoAte=0;
+ const VINT={atacados:25,comida:25,fome:25,frio:25,escolher:3,mover:6,atacar:6,pronto:2,explorar:1.5,grito:1.6,dor:1.2,morte:.5};
  function vozesCarregar(){if(VMAN)return;VMAN={};fetch(VDIR+'vozes.json').then(r=>r.ok?r.json():{}).then(m=>{VMAN=m||{};
   for(const k in VMAN){const L=Array.isArray(VMAN[k])?VMAN[k].map(a=>k.split('/')[0]+'/'+a):Array.from({length:+VMAN[k]||0},(_,i)=>k+'-'+(i+1)+'.mp3');VMAN[k]=L.length;
    L.forEach((arq,i)=>{const n=k+'-'+(i+1);fetch(VDIR+arq).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>ctx.decodeAudioData(a)).then(b=>{vbuf[n]=aparar(b);}).catch(()=>{});});}}).catch(()=>{});}
@@ -2437,24 +2444,40 @@ const SOM=(()=>{
   if(pk<.001)return b;const th=pk*.06,sr=b.sampleRate,d0=C[0];let i0=0,i1=d0.length-1;while(i0<i1&&C.every(d=>Math.abs(d[i0])<th))i0++;while(i1>i0&&C.every(d=>Math.abs(d[i1])<th))i1--;
   i0=Math.max(0,i0-(sr*.04|0));i1=Math.min(d0.length-1,i1+(sr*.18|0));const n=i1-i0+1,o=ctx.createBuffer(b.numberOfChannels,n,sr),k=.9/pk,fi=sr*.12|0;
   C.forEach((d,c)=>{const q=o.getChannelData(c);for(let i=0;i<n;i++)q[i]=d[i0+i]*k*Math.min(1,(n-i)/fi);});return o;}
- function voz(u,fala,o={}){if(!ctx||!ligado||!u||DEST)return;const g=GRUPO[u.tipo]||u.tipo,k=g+'/'+fala,n=VMAN&&VMAN[k];if(!n)return;
-  const t=ctx.currentTime,fala1=!['grito','dor','morte'].includes(fala);if(fala1&&t<falaAte)return;if(vult[fala]&&t-vult[fala]<VINT[fala])return;
+ function voz(u,fala,o={}){if(!ctx||!ligado||!u||DEST)return;const perigo=u.tipo==='aviso',g=GRUPO[u.tipo]||u.tipo,k=g+'/'+fala,n=VMAN&&VMAN[k];if(!n)return;
+  const t=ctx.currentTime,fala1=!['grito','dor','morte'].includes(fala);if(fala1&&t<falaAte&&(!perigo||t<perigoAte)){if(perigo&&!o.dep)setTimeout(()=>voz(u,fala,{...o,dep:1}),(falaAte-t)*1000+350);return;}if(vult[fala]&&t-vult[fala]<VINT[fala])return;
   const g0=(o.vol??.85)*(fala1?1:perto(u.x,u.z));if(g0<.05)return;
-  const b=vbuf[k+'-'+(1+(Math.random()*n|0))];if(!b)return;vult[fala]=t;if(fala1)falaAte=t+b.duration;
-  const s=ctx.createBufferSource(),gn=ctx.createGain();s.buffer=b;s.playbackRate.value=fala1?1:.95+Math.random()*.1;gn.gain.value=g0;s.connect(gn);gn.connect(falas);s.start(t);}
+  const b=vbuf[k+'-'+(1+(Math.random()*n|0))];if(!b)return;vult[fala]=t;if(fala1){falaAte=t+b.duration;if(perigo){perigoAte=falaAte;if(falando)try{falando.stop();}catch(e){}}}
+  const s=ctx.createBufferSource(),gn=ctx.createGain();s.buffer=b;s.playbackRate.value=fala1?1:.95+Math.random()*.1;gn.gain.value=g0;s.connect(gn);gn.connect(falas);s.start(t);if(fala1)falando=s;return true;}
  // Aviso ao jogador, sem distância: "Estamos sendo atacados". No duelo, vai para a tela de quem é avisado.
  const aviso=k=>{if(DEST){if(DUELO)EVENTOS.push(['v',k]);return;}voz({tipo:'aviso'},k,{vol:.95});};
- return{VOL,volume,temVoz:u=>!!(VMAN&&VMAN[(GRUPO[u.tipo]||u.tipo)+'/escolher']),ligado:()=>ligado,niveis:()=>ctx&&[mestre,efeitos,falas,amb].map(g=>+g.gain.value.toFixed(3)),tocar,passos,quadro,alternar,botao,abrir,voz,vozesCarregar,aviso,vozes:()=>Object.fromEntries(Object.entries(vbuf).map(([k,b])=>[k,+b.duration.toFixed(2)]))};
+ return{VOL,volume,falando:()=>!!ctx&&ctx.currentTime<falaAte,perigoHa:()=>ctx&&perigoAte?ctx.currentTime-perigoAte:1e9,temVoz:u=>!!(VMAN&&VMAN[(GRUPO[u.tipo]||u.tipo)+'/escolher']),ligado:()=>ligado,niveis:()=>ctx&&[mestre,efeitos,falas,amb].map(g=>+g.gain.value.toFixed(3)),tocar,passos,quadro,alternar,botao,abrir,voz,vozesCarregar,aviso,vozes:()=>Object.fromEntries(Object.entries(vbuf).map(([k,b])=>[k,+b.duration.toFixed(2)]))};
 })();
 SOM.botao();
+// ---------- Sugestões do herói: a mesma frase para todos, na voz de quem o jogador escolheu. Uma de cada vez, com intervalo, e nunca por cima de um aviso de perigo.
+const CONSELHO=(()=>{const KEY='ilia-sugestoes-v1',GERAL=28,IGUAL=100,FIRME=4;let on=true,espera=22;try{on=localStorage.getItem(KEY)!=='nao';}catch(e){}
+ const taxa=k=>(J().rate&&J().rate[k])||0,erguendo=(...t)=>REG.some(r=>r.dono===S.jog&&r.ed.some(b=>t.includes(b.t)&&!b.pronto)),gastaLenha=()=>pop()*QUEIMA*(S.est===3?DUR-S.tEst:DUR);
+ const L=[
+  {k:'comida',t:'Precisamos de mais comida!',ico:'comida',se:()=>taxa('comida')<0&&J().comida<30-taxa('comida')*20&&!erguendo('pesca','fazenda')},
+  {k:'lenha',t:'Vamos juntar lenha!',ico:'madeira',se:()=>(S.est===2&&S.tEst>DUR*.35||S.est===3)&&J().madeira+Math.max(0,taxa('madeira')+(S.est===3?pop()*QUEIMA:0))*DUR*.5<gastaLenha()&&!erguendo('lenha')},
+  {k:'ociosos',t:'Tem gente sem trabalho!',ico:'pop',se:()=>ociosos().length>=3},
+  {k:'tendas',t:'Faltam tendas!',ico:'pop',se:()=>pop()>=cap()&&!erguendo('tenda')},
+  {k:'bronze',t:'Precisamos de bronze!',ico:'bronze',se:()=>temQuartel()&&J().bronze<precoHop(S.jog)&&taxa('bronze')<.1&&!erguendo('mina')},
+  {k:'soldados',t:'Vamos treinar soldados!',ico:'guerra',se:()=>quartelPronto(S.jog)&&exercito(S.jog).length<5+S.ano&&J().bronze>=precoHop(S.jog)+4&&!J().filaHop&&pop()<cap()},
+  {k:'terras',t:'Vamos tomar mais terras!',ico:'terra',se:()=>donos().length<4+S.ano&&J().comida>=custoOcupar(S.jog)+25&&!REG.some(r=>r.ocupar>=0&&r.ocupante===S.jog)&&REG.some(r=>!r.dono&&r.explorado&&r.i!==ILION&&adjDe(r.i)&&alcanca(r.i))}];
+ const E={};
+ function ver(dt){if(!dt||!on||!S.jogando||S.fim||S.cena||!S.jog)return;espera-=dt;for(const d of L){const e=E[d.k]||(E[d.k]={firme:0,ate:0});e.ate-=dt;e.firme=d.se()?e.firme+dt:0;}
+  if(espera>0||SOM.falando()||SOM.perigoHa()<7)return;const h=vivos(u=>u.f===S.jog&&heroi(u))[0];if(!h)return;
+  const d=L.find(d=>E[d.k].firme>=FIRME&&E[d.k].ate<=0);if(!d)return;E[d.k].ate=IGUAL;espera=GERAL;SOM.voz(h,'dica-'+d.k,{vol:.8});log(HER[J().heroi].n+': “'+d.t+'”','o',{ico:d.ico});}
+ return{ver,ligado:()=>on,ligar:v=>{on=v;try{localStorage.setItem(KEY,v?'sim':'nao');}catch(e){}},L,E,pressa:v=>{espera=v;}};})();
 // Botão do som: abre os volumes. Soltar um controle toca uma amostra dele.
 {const b=$('#som'),el=document.createElement('div');el.id='volumes';el.hidden=true;el.setAttribute('role','group');el.setAttribute('aria-label','Volume do som');
  const L=[['geral','Volume geral'],['efeitos','Batalhas e avisos'],['vozes','Vozes'],['ambiente','Mar, vento e fogueira']];
- el.innerHTML=L.map(([k,n])=>'<label><span>'+n+'<output>'+SOM.VOL[k]+'</output></span><input type="range" min="0" max="100" step="5" value="'+SOM.VOL[k]+'" data-v="'+k+'"></label>').join('')+'<button type="button"></button>';document.body.append(el);
+ el.innerHTML=L.map(([k,n])=>'<label><span>'+n+'<output>'+SOM.VOL[k]+'</output></span><input type="range" min="0" max="100" step="5" value="'+SOM.VOL[k]+'" data-v="'+k+'"></label>').join('')+'<label class="lig"><input type="checkbox" id="dicas"'+(CONSELHO.ligado()?' checked':'')+'>Sugestões do herói</label><button type="button"></button>';document.body.append(el);
  const mudo=el.querySelector('button'),diz=()=>{mudo.textContent=SOM.ligado()?'Desligar todo o som':'Ligar o som';},abre=v=>{el.hidden=!v;b.setAttribute('aria-expanded',String(v));if(v){diz();const r=b.getBoundingClientRect();el.style.top=r.bottom+12+'px';el.style.right=Math.max(8,innerWidth-r.right-60)+'px';}};
  b.title='Som e volume';b.setAttribute('aria-expanded','false');b.addEventListener('click',()=>abre(el.hidden));
- el.addEventListener('input',e=>{const k=e.target.dataset.v;SOM.volume(k,+e.target.value);e.target.previousElementSibling.querySelector('output').textContent=e.target.value;diz();});
- el.addEventListener('change',e=>{const k=e.target.dataset.v;if(k==='geral'||k==='efeitos')SOM.tocar('espada',{vol:.5});else if(k==='vozes')SOM.aviso('atacados');e.target.blur();});
+ el.addEventListener('input',e=>{if(e.target.id==='dicas'){CONSELHO.ligar(e.target.checked);return;}const k=e.target.dataset.v;SOM.volume(k,+e.target.value);e.target.previousElementSibling.querySelector('output').textContent=e.target.value;diz();});
+ el.addEventListener('change',e=>{if(e.target.id==='dicas'){e.target.blur();return;}const k=e.target.dataset.v;if(k==='geral'||k==='efeitos')SOM.tocar('espada',{vol:.5});else if(k==='vozes')SOM.aviso('atacados');e.target.blur();});
  mudo.addEventListener('click',()=>{SOM.alternar();diz();});
  addEventListener('pointerdown',e=>{if(!el.hidden&&!el.contains(e.target)&&!b.contains(e.target))abre(false);});addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.hidden){abre(false);e.stopImmediatePropagation();}},true);}
 
@@ -2534,7 +2557,7 @@ function frame(now){
   if(ch0&&cam.d>62){tmpV.set(ch0.x,chao(ch0.x,ch0.z)+1.2,ch0.z).project(camera);armyTag.hidden=false;armyTag.textContent='Seu exército · '+ex.length;armyTag.style.transform='translate('+((tmpV.x+1)/2*innerWidth)+'px,'+((1-tmpV.y)/2*innerHeight)+'px) translate(22px,-50%)';}else armyTag.hidden=true;
   for(const h in HTAG){const u=vivos(x=>x.tipo===h)[0],t=HTAG[h];if(!u||cam.d>70||!u.fig.root.visible){t.hidden=true;continue;}tmpV.set(u.x,chao(u.x,u.z)+(u.fig.esc?u.fig.esc*2.05:2.4),u.z).project(camera);tmpV.y+=20/innerHeight;t.hidden=false;t.style.transform='translate('+((tmpV.x+1)/2*innerWidth)+'px,'+((1-tmpV.y)/2*innerHeight)+'px) translate(-50%,-100%)';}
  }
- hudT-=raw;if(hudT<=0){hudT=.25;hud();}
+ hudT-=raw;if(hudT<=0){hudT=.25;hud();CONSELHO.ver(dt>0?.25:0);}
 }
 const hexc=f=>'#'+F[f].cor.toString(16).padStart(6,'0');
 function hud(){
@@ -2650,7 +2673,7 @@ function quadroRecebido(q){const agora=performance.now(),c=J();
   else if(e[0]==='p')SOM.passos();
   else if((e[0]==='h'||e[0]==='f')&&e.slice(1,5).every(Number.isFinite))pedrada(e[1],e[2],e[3],e[4],e[0]==='f');
   else if(e[0]==='w'&&GESTO[e[2]]&&Array.isArray(e[3]))efeitoPoder(e[1],e[2],e[3].filter(i=>REG[i]).slice(0,30));
-  else if(e[0]==='v'&&e[1]==='atacados')SOM.aviso('atacados');
+  else if(e[0]==='v'&&['atacados','comida','fome','frio'].includes(e[1]))SOM.aviso(e[1]);
   else if(e[0]==='a'&&REG[e[1]])avisoTerra(e[1],String(e[2]).slice(0,6));}
  if(cor)recolor();painelSujo=true;
 }
@@ -2674,12 +2697,14 @@ function fimDuelo(v,m){if(S.fim)return;S.fim=true;S.jogando=false;S.espera=false
  const t={campo:()=>q+' tomou o acampamento de '+HER[p.heroi].n+'.',cavalo:()=>q+' deixou o cavalo de madeira nos portões de Troia e segurou o lugar por duas estações, no ano '+S.ano+'.',homens:()=>'Não sobrou nenhum homem de '+p.n+' de pé na Tróade.',gloria:()=>v?'O décimo ano passou, e '+q+' tem mais glória.':'O décimo ano passou com a mesma glória para os dois.',saiu:()=>'O outro jogador saiu da partida.'}[m];
  const rank=[eu,ele].map(f=>[f,Math.floor(F[f].gloria)]).sort((a,b)=>(b[0]===v)-(a[0]===v)||b[1]-a[1]);$('#over').hidden=false;
  $('#over').firstElementChild.innerHTML='<h1>'+(!v?'Empate':ganhei?'Vitória':'Derrota')+'</h1><p>'+(t?t():'')+'</p><ol class="rank">'+rank.map(([f,g])=>'<li'+(f===eu?' class="eu"':'')+'><b>'+F[f].n+'</b> · '+HER[F[f].heroi].n+'<span>'+g+' de glória · '+donos(f).length+(donos(f).length===1?' terra':' terras')+'</span></li>').join('')+'</ol><button id="go" type="button">Voltar ao início</button>';
- $('#go').onclick=()=>{location.href=location.pathname;};objetivo();}
+ $('#go').onclick=()=>{location.href=location.pathname+'?modo=multi';};objetivo();}
 // ---- Sala: criar, entrar com o código, cada um escolhe o povo
 const SALA=$('#sala'),PK={eu:null,ele:null};let salaSt='';
+// O menu de modos abre a tela já no lugar certo: ?modo=solo mostra só os reis; ?modo=multi, só a sala.
+const MODO=new URLSearchParams(location.search).get('modo');if(MODO==='solo')[...document.querySelectorAll('#over p.soinicio')].pop().textContent='Clique num rei para começar.';
 function sala(st,x){salaSt=st;const ini=st==='',esc=st==='escolha';ESC.hidden=!ini&&!esc;for(const el of document.querySelectorAll('#over .soinicio'))el.hidden=!ini;$('#over h1').textContent=ini?'A Tróade':esc?'Escolha o seu povo':'Duelo online';
- SALA.innerHTML=ini?'<div class="ini"><button type="button" class="dl sec" data-manual>Manual<small>o que é e o que faz cada coisa do jogo</small></button><button type="button" class="dl" data-s="menu">Jogar com um amigo<small>duelo online: crie a sala e mande o link</small></button></div>'
-  :st==='menu'?'<p>Cada um joga com um povo, e Troia ataca os dois. No primeiro ano há trégua entre vocês; depois, guerra. Vence quem tomar o acampamento do outro ou levar o cavalo até os portões de Troia. No fim do ano 10, vence quem tiver mais glória.</p><div class="ops2"><div><h2>Criar sala</h2><p>Você recebe um código e um link para mandar.</p><button type="button" class="dl" data-s="criar">Criar sala</button></div><form><h2>Entrar numa sala</h2><label>Código<input id="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="submit" class="dl">Entrar</button></form></div><p class="erro" role="alert"></p><button type="button" class="vt" data-s="inicio">← Voltar</button>'
+ SALA.innerHTML=ini?'<div class="ini"><button type="button" class="dl sec" data-manual>Manual<small>o que é e o que faz cada coisa do jogo</small></button>'+(MODO==='solo'?'':'<button type="button" class="dl" data-s="menu">Jogar com um amigo<small>duelo online: crie a sala e mande o link</small></button>')+'</div>'
+  :st==='menu'?'<p>Cada um joga com um povo, e Troia ataca os dois. No primeiro ano há trégua entre vocês; depois, guerra. Vence quem tomar o acampamento do outro ou levar o cavalo até os portões de Troia e segurar o lugar por duas estações. No fim do ano 10, vence quem tiver mais glória.</p><div class="ops2"><div><h2>Criar sala</h2><p>Você recebe um código e um link para mandar.</p><button type="button" class="dl" data-s="criar">Criar sala</button></div><form><h2>Entrar numa sala</h2><label>Código<input id="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="submit" class="dl">Entrar</button></form></div><p class="erro" role="alert"></p>'+(MODO==='multi'?'<button type="button" class="vt" data-manual>Abrir o manual</button>':'<button type="button" class="vt" data-s="inicio">← Voltar</button>')
   :st==='abrindo'?'<p role="status">'+x+'</p><button type="button" class="vt" data-s="cancelar">Cancelar</button>'
   :st==='espera'?'<p>Mande o link ou o código para a outra pessoa. A sala vale por 30 minutos.</p><div class="cod">'+escT(x)+'</div><button type="button" class="dl" data-s="copiar">Copiar o link</button><p role="status">Esperando a outra pessoa entrar…</p><button type="button" class="vt" data-s="cancelar">Cancelar</button>'
   :'<p role="status" id="pk"></p><button type="button" class="vt" data-manual>Abrir o manual</button>';
@@ -2693,7 +2718,7 @@ function talvezComecar(){if(REDE.papel!=='anfitriao'||DUELO||!PK.eu||!PK.ele||PK
 async function entrarSala(c){c=String(c).trim().toUpperCase();if(!/^[A-Z2-9]{5}$/.test(c)){sala('menu','O código tem cinco letras ou números.');return;}sala('abrindo','Entrando na sala '+c+'…');try{await REDE.entrar(c);}catch(e){if(salaSt==='abrindo'){REDE.fechar();sala('menu',e.message);}}}
 SALA.addEventListener('submit',e=>{e.preventDefault();entrarSala($('#cod').value);});
 SALA.addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;
- if(s==='menu')sala('menu');else if(s==='inicio')sala('');else if(s==='cancelar'){REDE.fechar();sala('menu');}
+ if(s==='menu')sala('menu');else if(s==='inicio'){if(MODO==='multi')location.href='../troia.html';else sala('');}else if(s==='cancelar'){REDE.fechar();sala('menu');}
  else if(s==='criar'){sala('abrindo','Abrindo a sala…');try{await REDE.criar(c=>{SALA.dataset.cod=c;sala('espera',c);});}catch(x){if(salaSt==='abrindo'||salaSt==='espera'){REDE.fechar();sala('menu',x.message);}}}
  else if(s==='copiar'){const l=location.origin+location.pathname+'?sala='+SALA.dataset.cod;try{await navigator.clipboard.writeText(l);b.textContent='Link copiado';}catch(x){b.textContent=l;}}});
 REDE.aoAbrir=()=>{PK.eu=PK.ele=null;sala('escolha');SOM.tocar('encontro',{vol:.4});};
@@ -2708,11 +2733,11 @@ REDE.aoCair=()=>{if(DUELO&&!S.fim){S.espera=true;$('#espera').hidden=false;}};RE
 REDE.aoPerder=m=>{if(DUELO){if(!S.fim)fimDuelo(EU,'saiu');}else sala('menu',m);};
 addEventListener('beforeunload',e=>{if(DUELO&&!S.fim){e.preventDefault();e.returnValue='';}});addEventListener('pagehide',()=>REDE.fechar());
 // O convite vem antes dos reis: clicar num rei já começa a partida sozinho.
-sala('');{const c=new URLSearchParams(location.search).get('sala');if(c)entrarSala(c);}
+sala(MODO==='multi'?'menu':'');{const c=new URLSearchParams(location.search).get('sala');if(c)entrarSala(c);}
 // Manual: abre na tela inicial, no botão do alto ou com H. Sozinho, o jogo pausa; no duelo, a partida segue.
 const LIVRO=MANUAL({ED,ICO,TIPO,HER,F,STATS,DEF,txtCusto,NOMES,GREGOS,DUR,POV:['mic','esp','sal','fti','ita'],aoMudar:v=>{S.manual=v;keys.clear();}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-manual]'))LIVRO.abrir();});
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!S.cena&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.target.closest('input')){e.preventDefault();LIVRO.abrir();}});
 recolor();painel();requestAnimationFrame(frame);
-window.TERR={CAV,CAVALO,fazerCavalo,porNoCavalo,levarCavalo,lugarCavalo,pertoPortao,PORTAO,efeitoPoder,ONDAS,pesqueiros,proximaTropa,obras,naObra,chamarObreiro,fazerPonte,ponteEm,limites,GUARDA,trilha,caminho,reto,agua,lado,TRAV,VAUS,SITIO,PONTES,NOS,noDe,vigiaMapa,piso,demolir,vigiar,unidade,explorarCom,quemExplora,batedor,LAGOS,margem,seco,mover,alcanca,livresDe,barra,campo:contorno,ociosos,maisAldeao,menosAldeao,trabZona,vagasZona,alvoTroia,troiaToma,abrigo,ARDEM,inimigoEm,botaoDireito,porCarga,regiaoEm,altura,ADJ_:()=>ADJ,recrutar,treinar,erguerBarricada,precoHop,custoHop,BARR,vencer,mandarQuadro,duelo:()=>DUELO,humanos:()=>HUM,simular,pod,guarnicao,colocar,retirar,campanha,terrasTroia,coluna,SELE,naTela,tropaEm,ordemPonto,ordemAlvo,comandoTropa,escolherTropa,ataque,defesa,separar,SOM,construir,PALI,posicionarExercito,S,F,REG,U,ADJ,cam,regras,passo,hud,recolor,poder,gatilho,pensar,declararGuerra,escolher:f=>{ESC.querySelector('[data-f="'+f+'"]').click();}};
+window.TERR={CONSELHO,inverno,CAV,CAVALO,fazerCavalo,porNoCavalo,levarCavalo,lugarCavalo,pertoPortao,PORTAO,efeitoPoder,ONDAS,pesqueiros,proximaTropa,obras,naObra,chamarObreiro,fazerPonte,ponteEm,limites,GUARDA,trilha,caminho,reto,agua,lado,TRAV,VAUS,SITIO,PONTES,NOS,noDe,vigiaMapa,piso,demolir,vigiar,unidade,explorarCom,quemExplora,batedor,LAGOS,margem,seco,mover,alcanca,livresDe,barra,campo:contorno,ociosos,maisAldeao,menosAldeao,trabZona,vagasZona,alvoTroia,troiaToma,abrigo,ARDEM,inimigoEm,botaoDireito,porCarga,regiaoEm,altura,ADJ_:()=>ADJ,recrutar,treinar,erguerBarricada,precoHop,custoHop,BARR,vencer,mandarQuadro,duelo:()=>DUELO,humanos:()=>HUM,simular,pod,guarnicao,colocar,retirar,campanha,terrasTroia,coluna,SELE,naTela,tropaEm,ordemPonto,ordemAlvo,comandoTropa,escolherTropa,ataque,defesa,separar,SOM,construir,PALI,posicionarExercito,S,F,REG,U,ADJ,cam,regras,passo,hud,recolor,poder,gatilho,pensar,declararGuerra,escolher:f=>{ESC.querySelector('[data-f="'+f+'"]').click();}};
 })();

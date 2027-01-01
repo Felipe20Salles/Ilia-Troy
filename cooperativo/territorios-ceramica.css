@@ -36,21 +36,46 @@ button svg{fill:currentColor}
 #panel .cu .ico,#manual .cu .ico{width:20px;height:20px}.lbl i .med{width:20px;height:20px}
 .rei-top img{border:0}.rei-top img[src*=rosto],.heroi .rosto,#cena .quem img{border-color:var(--line)}
 #panel button,.heroi .poder,#cena .ops button,#go,#sala .dl,#quadro .ord button,#todos,.ficha,#panel .state,#panel .slot,#panel .guarn{border-radius:4px}
-#panel button.sec,#cena .ops button+button,.heroi .poder:disabled,#sala .dl.sec,.ficha,#todos,#quadro .ord button,.povo,#sala .ops2>*,#manual .mc,#manual .mx,#manual footer button:not(.prox){background-color:var(--verniz2)}
+#panel button.sec,#cena .ops button+button,.heroi .poder:disabled,#sala .dl.sec,.ficha,#todos,#quadro .ord button,#sala .ops2>*,#manual .mc,#manual .mx,#manual footer button:not(.prox){background-color:var(--verniz2)}
 .ficha.on{background:#5a3827;border-color:var(--gold)}.ficha .ico{width:28px;height:28px}
 #log div.ev{border-radius:4px;border-color:#7d3f24;background:#1c1311f2}#log .evi{background:none;border:0}#log .evi .ico{width:30px;height:30px}
 
-.povo{position:relative;border:0;border-top:5px solid var(--c);border-radius:4px}.povo>img{aspect-ratio:3/3.7;object-position:50% 0;background:#f1e2c3}
-.povo .pv{position:relative;padding-top:12px}.povo .emb{position:absolute;right:8px;top:-34px;width:58px;height:58px}
-.povo:hover,.povo:focus-visible{outline:2px solid var(--gold)}
 
 #goal:has(#goal-p:empty){display:none}
 #over{overflow:auto}.lbl i em .med{margin-right:4px}
 @media (max-height:860px){.rei{column-gap:6px}.rei .gl{gap:4px}.rei .gl .ico{width:18px;height:18px}}
 /* Notebook baixo: retratos e objetivo mais curtos, para caber sem rolar. */
 @media (max-height:760px){
- #over>div.larga{padding:12px 24px;gap:8px}#over h1{font-size:27px}.povo>img{aspect-ratio:3/2.3;object-position:50% 12%}.povo .emb{width:46px;height:46px;top:-26px}
+ 
  #goal{padding:8px 12px 9px}#goal .ops{margin-top:7px}#goal .ops .ico{width:30px;height:30px}#goal .ops div{font-size:11.5px;gap:3px}.anos{margin-top:7px}#goal h2,#reis h2{font-size:17px}}
 #panel{top:100px;max-height:calc(100% - 282px)}#banner{top:104px}
 #panel{scrollbar-width:thin;scrollbar-color:#7d3f24 #1c1311}
 @media (max-height:860px){.rei .gl .ico{display:none}}
+
+/* Janela inicial: carregando, sala do duelo e escolha do líder. O placar vazio só aparece quando a partida começa. */
+.inicio #top,.inicio #esq,.inicio #mini{visibility:hidden}
+#over:has(#carrega:not([hidden])){background:var(--panel)}
+#over>div.larga:has(.cab){width:min(800px,100%);padding:0;gap:0;overflow:hidden}
+.cab{display:grid;grid-template-columns:190px 1fr 190px;align-items:center;width:100%;padding:7px 12px;border-bottom:2px solid var(--line)}#over .cab h1{font-size:22px}
+.volta{display:inline-flex;align-items:center;gap:7px;justify-self:start;padding:3px 12px 3px 4px;border:2px solid var(--line);border-radius:4px;color:var(--ink);font:400 15px var(--display);text-decoration:none;white-space:nowrap}
+.volta img{width:26px;height:26px;border-radius:50%}.volta:hover{background:var(--line);color:var(--panel)}
+.vman{justify-self:end;min-height:36px;padding:0 10px;border:0;background:none;color:var(--muted);font:14px var(--body);cursor:pointer}.vman:hover{color:var(--ink)}
+#over .cred{width:100%;padding:8px 14px;border-top:1px solid #000;font-size:12px;color:var(--muted)}.cred a{color:inherit}
+#carrega{display:grid;justify-items:center;gap:6px;padding:44px 20px}#carrega[hidden],#lider[hidden],#escolha[hidden]{display:none}
+#carrega img{width:84px;height:84px;margin-bottom:8px;animation:rumo 2.6s ease-in-out infinite alternate}#carrega b{font:400 24px var(--display)}#carrega span{color:var(--muted);font-size:14px}
+@keyframes rumo{from{transform:rotate(-35deg)}to{transform:rotate(35deg)}}
+#sala{padding:22px 24px}#sala:empty{display:none}#sala:has(#pk){padding:9px 20px;border-bottom:1px solid #000}
+#lider{display:grid;grid-template-columns:236px 1fr;width:100%;text-align:left}
+#lider>img{width:100%;height:342px;object-fit:cover;background:#f5dab6;border-right:5px solid var(--c);display:block}
+.ldt{display:grid;align-content:center;justify-items:start;gap:11px;padding:12px 30px}.ldt h2{margin:0;font:400 38px/1.1 var(--display)}
+.ldt .de{display:flex;align-items:center;gap:8px;font-size:16px}.ldt .de img{width:30px;height:30px}
+.ldl{display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:center;font-size:14px;line-height:1.35;color:var(--muted)}.ldl img{width:38px;height:38px;border-radius:50%}.ldl b{display:block;font-size:15px;color:var(--ink)}.ldl.fraca img{filter:grayscale(1) brightness(.75)}
+#jogar{min-height:44px;margin-top:3px;padding:0 24px;border:0;border-radius:4px;background:var(--gold);color:var(--on-gold);font:700 16px var(--body);cursor:pointer}#jogar:hover{filter:brightness(1.1)}#jogar:disabled{background:var(--verniz2);color:var(--muted);filter:none;cursor:default}
+#escolha{display:grid;grid-template-columns:repeat(5,1fr);width:100%;border-top:2px solid var(--line)}
+.povo{display:flex;align-items:center;gap:9px;min-width:0;padding:7px 10px;border:0;border-right:1px solid #000;background:none;color:var(--ink);font:400 16px/1.2 var(--display);text-align:left;cursor:pointer}
+.povo img{flex:none;width:38px;height:38px;border:2px solid var(--c);border-radius:50%}.povo small{display:block;font:12px var(--body);color:var(--muted)}
+.povo:not([aria-pressed=true]):not(:disabled):hover{background:var(--verniz2)}.povo[aria-pressed=true]{background:var(--c);color:#1c1311}.povo[aria-pressed=true] small{color:#1c1311}.povo[aria-pressed=true] img{border-color:#1c1311}
+.povo:disabled{opacity:.45;cursor:default}.povo:disabled img{filter:grayscale(1)}
+#over button:focus-visible,.volta:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+@media (max-width:760px){.cab{grid-template-columns:auto 1fr auto}#over .cab h1{font-size:17px}#lider{grid-template-columns:120px 1fr}#lider>img{height:100%;min-height:240px}.ldt{padding:12px 14px}.ldt h2{font-size:28px}.povo{justify-content:center;padding:7px 2px}.povo span{display:none}}
+@media (prefers-reduced-motion:reduce){#carrega img{animation:none}}

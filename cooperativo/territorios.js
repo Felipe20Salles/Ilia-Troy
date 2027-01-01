@@ -2584,10 +2584,18 @@ function hud(){
 
 // ---------- Escolha do povo
 const ESC=$('#escolha');
-ESC.innerHTML=GREGOS.map(f=>{const c=F[f],h=HER[c.heroi];return '<button type="button" class="povo" data-f="'+f+'" style="--c:'+hexc(f)+'"><img src="assets/ceramica/rei-'+h.av+'.webp" alt=""><span class="pv"><img class="emb" src="assets/ceramica/povo-'+f+'.webp" alt=""><b>'+c.n+'</b><small>'+h.n+'</small><span class="forca">'+c.forca+'</span><span class="fraq">'+c.fraq+'</span></span></button>';}).join('');
-ESC.addEventListener('click',e=>{const b=e.target.closest('.povo');if(!b||b.disabled)return;if(salaSt==='escolha'){escolherPovo(b.dataset.f);return;}
- if(S.jogando)return;S.jog=b.dataset.f;iniciar();entrarNoJogo();});
-function entrarNoJogo(){montarReis();montarHeroi();
+ESC.innerHTML=GREGOS.map(f=>{const c=F[f],h=HER[c.heroi];return '<button type="button" class="povo" data-f="'+f+'" style="--c:'+hexc(f)+'" aria-label="'+h.n+', '+c.n+'"><img src="assets/ceramica/rosto-'+h.av+'.webp" alt=""><span>'+h.n+'<small>'+c.n+'</small></span></button>';}).join('');
+// Clicar num rosto só mostra o líder; quem confirma é o botão. Sozinho, a partida começa; no duelo, avisa a outra pessoa.
+const ICO_FORCA={mic:'bronze',esp:'pop',sal:'barricada',fti:'guerra',ita:'troca'};let VISTO='fti';
+function verLider(f){VISTO=f;const c=F[f],h=HER[c.heroi],duelo=salaSt==='escolha',t=duelo&&TXD[f]||[],img=n=>'<img src="assets/ceramica/'+n+'.webp" alt="">',li=(ico,b,x,k)=>'<div class="ldl'+(k||'')+'">'+img(ico)+'<div><b>'+b+'</b>'+x+'</div></div>',dele=duelo&&PK.ele===f,seu=duelo&&PK.eu===f,box=$('#lider');
+ box.style.setProperty('--c',hexc(f));
+ box.innerHTML=img('rei-'+h.av)+'<div class="ldt"><h2>'+h.n+'</h2><div class="de">'+img('povo-'+f)+(f==='fti'?'Príncipe de ':'Rei de ')+c.n+'</div>'+li(duelo&&f==='ita'?'explorar':ICO_FORCA[f],'Força',t[0]||c.forca)+li('fome','Fraqueza',t[1]||c.fraq,' fraca')+li('rosto-'+h.av,'Poder: '+h.p,h.d)
+  +'<button type="button" id="jogar"'+(dele||seu?' disabled':'')+'>'+(dele?'O outro jogador escolheu este':seu?'Pronto. Esperando o outro jogador…':duelo?'Estou pronto':'Jogar com '+h.n)+'</button></div>';
+ for(const b of ESC.children){b.setAttribute('aria-pressed',b.dataset.f===f);b.disabled=duelo&&PK.ele===b.dataset.f;}}
+ESC.addEventListener('click',e=>{const b=e.target.closest('.povo');if(b&&!b.disabled)verLider(b.dataset.f);});
+$('#lider').addEventListener('click',e=>{if(!e.target.closest('#jogar'))return;if(salaSt==='escolha'){escolherPovo(VISTO);return;}
+ if(S.jogando)return;S.jog=VISTO;iniciar();entrarNoJogo();});
+function entrarNoJogo(){document.documentElement.classList.remove('inicio');montarReis();montarHeroi();
  $('#over').hidden=true;$('#reis').hidden=false;$('#base').hidden=false;S.jogando=true;painelSujo=true;hud();
  log('Ano 1 da guerra. '+HER[J().heroi].n+' desembarca com o povo de '+J().n+'.','o');
  SOM.abrir();SOM.tocar('corneta',{vol:.45,dur:4});setTimeout(()=>SOM.tocar('acampamento',{vol:.3,dur:3}),900);}
@@ -2701,18 +2709,17 @@ function fimDuelo(v,m){if(S.fim)return;S.fim=true;S.jogando=false;S.espera=false
 // ---- Sala: criar, entrar com o código, cada um escolhe o povo
 const SALA=$('#sala'),PK={eu:null,ele:null};let salaSt='';
 // O menu de modos abre a tela já no lugar certo: ?modo=solo mostra só os reis; ?modo=multi, só a sala.
-const MODO=new URLSearchParams(location.search).get('modo');if(MODO==='solo')[...document.querySelectorAll('#over p.soinicio')].pop().textContent='Clique num rei para começar.';
-function sala(st,x){salaSt=st;const ini=st==='',esc=st==='escolha';ESC.hidden=!ini&&!esc;for(const el of document.querySelectorAll('#over .soinicio'))el.hidden=!ini;$('#over h1').textContent=ini?'A Tróade':esc?'Escolha o seu povo':'Duelo online';
- SALA.innerHTML=ini?'<div class="ini"><button type="button" class="dl sec" data-manual>Manual<small>o que é e o que faz cada coisa do jogo</small></button>'+(MODO==='solo'?'':'<button type="button" class="dl" data-s="menu">Jogar com um amigo<small>duelo online: crie a sala e mande o link</small></button>')+'</div>'
-  :st==='menu'?'<p>Cada um joga com um povo, e Troia ataca os dois. No primeiro ano há trégua entre vocês; depois, guerra. Vence quem tomar o acampamento do outro ou levar o cavalo até os portões de Troia e segurar o lugar por duas estações. No fim do ano 10, vence quem tiver mais glória.</p><div class="ops2"><div><h2>Criar sala</h2><p>Você recebe um código e um link para mandar.</p><button type="button" class="dl" data-s="criar">Criar sala</button></div><form><h2>Entrar numa sala</h2><label>Código<input id="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="submit" class="dl">Entrar</button></form></div><p class="erro" role="alert"></p>'+(MODO==='multi'?'<button type="button" class="vt" data-manual>Abrir o manual</button>':'<button type="button" class="vt" data-s="inicio">← Voltar</button>')
+const MODO=new URLSearchParams(location.search).get('modo');
+function sala(st,x){salaSt=st;const ini=st==='',esc=st==='escolha';ESC.hidden=$('#lider').hidden=!ini&&!esc;$('#carrega').hidden=true;$('#over h1').textContent=ini||esc?'Escolha seu líder':'Duelo online';
+ SALA.innerHTML=ini?(MODO==='solo'?'':'<div class="ini"><button type="button" class="dl" data-s="menu">Jogar com outra pessoa<small>duelo online: crie a sala e mande o link</small></button></div>')
+  :st==='menu'?'<p>Cada um joga com um povo, e Troia ataca os dois. No primeiro ano há trégua entre vocês; depois, guerra. Vence quem tomar o acampamento do outro ou levar o cavalo até os portões de Troia e segurar o lugar por duas estações. No fim do ano 10, vence quem tiver mais glória.</p><div class="ops2"><div><h2>Criar sala</h2><p>Você recebe um código e um link para mandar.</p><button type="button" class="dl" data-s="criar">Criar sala</button></div><form><h2>Entrar numa sala</h2><label>Código<input id="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="submit" class="dl">Entrar</button></form></div><p class="erro" role="alert"></p>'+(MODO==='multi'?'':'<button type="button" class="vt" data-s="inicio">← Voltar</button>')
   :st==='abrindo'?'<p role="status">'+x+'</p><button type="button" class="vt" data-s="cancelar">Cancelar</button>'
   :st==='espera'?'<p>Mande o link ou o código para a outra pessoa. A sala vale por 30 minutos.</p><div class="cod">'+escT(x)+'</div><button type="button" class="dl" data-s="copiar">Copiar o link</button><p role="status">Esperando a outra pessoa entrar…</p><button type="button" class="vt" data-s="cancelar">Cancelar</button>'
-  :'<p role="status" id="pk"></p><button type="button" class="vt" data-manual>Abrir o manual</button>';
- if(st==='menu'&&x)SALA.querySelector('.erro').textContent=x;textoPovos(esc);if(esc)marcarPovos();else for(const b of ESC.children){b.classList.remove('meu');b.disabled=false;}}
+  :'<p role="status" id="pk"></p>';
+ if(st==='menu'&&x)SALA.querySelector('.erro').textContent=x;if(esc)marcarPovos();else if(ini)verLider(VISTO);}
 // Sem comércio nem amizade no duelo, estes povos têm outro texto no cartão.
 const TXD={mic:['Tesouro: começa com muito mais bronze.','Pouca comida para tanta gente.'],sal:[0,'Pouca comida.'],fti:[0,'Pouca madeira para construir.'],ita:['Astúcia: ocupar terras custa 40% menos.',0]};
-function textoPovos(d){for(const b of ESC.querySelectorAll('.povo')){const f=b.dataset.f,t=d&&TXD[f]||[];b.querySelector('.forca').textContent=t[0]||F[f].forca;b.querySelector('.fraq').textContent=t[1]||F[f].fraq;}}
-function marcarPovos(m){for(const b of ESC.querySelectorAll('.povo')){const f=b.dataset.f;b.classList.toggle('meu',PK.eu===f);b.disabled=PK.ele===f;}const p=$('#pk');if(p)p.textContent=m||(PK.eu?'Você joga com '+F[PK.eu].n+'. ':'')+(PK.ele?'A outra pessoa escolheu '+F[PK.ele].n+'. ':'')+(!PK.eu?'Escolha o seu povo.':!PK.ele?'Esperando a outra pessoa escolher…':'');}
+function marcarPovos(m){verLider(VISTO);const p=$('#pk');if(p)p.textContent=m||(PK.eu?'Você joga com '+F[PK.eu].n+'. ':'')+(PK.ele?'A outra pessoa escolheu '+F[PK.ele].n+'. ':'')+(!PK.eu?'Veja os líderes e clique em Estou pronto.':!PK.ele?'Esperando a outra pessoa escolher…':'');}
 function escolherPovo(f){if(PK.ele===f)return;PK.eu=f;REDE.enviar({k:'p',f});marcarPovos();talvezComecar();}
 function talvezComecar(){if(REDE.papel!=='anfitriao'||DUELO||!PK.eu||!PK.ele||PK.eu===PK.ele)return;REDE.enviar({k:'ini',a:PK.eu,b:PK.ele});comecarDuelo(PK.eu,PK.ele);}
 async function entrarSala(c){c=String(c).trim().toUpperCase();if(!/^[A-Z2-9]{5}$/.test(c)){sala('menu','O código tem cinco letras ou números.');return;}sala('abrindo','Entrando na sala '+c+'…');try{await REDE.entrar(c);}catch(e){if(salaSt==='abrindo'){REDE.fechar();sala('menu',e.message);}}}
@@ -2724,7 +2731,7 @@ SALA.addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(
 REDE.aoAbrir=()=>{PK.eu=PK.ele=null;sala('escolha');SOM.tocar('encontro',{vol:.4});};
 REDE.aoReceber=d=>{
  if(!DUELO){if(d.k==='p'&&FI.includes(d.f)&&d.f!=='t'){if(d.f===PK.eu){if(REDE.papel==='anfitriao')REDE.enviar({k:'np'});return;}PK.ele=d.f;marcarPovos();talvezComecar();}
-  else if(d.k==='np'&&REDE.papel==='convidado'){PK.eu=null;marcarPovos('A outra pessoa pegou esse povo primeiro. Escolha outro.');}
+  else if(d.k==='np'&&REDE.papel==='convidado'){PK.eu=null;marcarPovos('A outra pessoa pegou esse líder primeiro. Escolha outro.');}
   else if(d.k==='ini'&&REDE.papel==='convidado'&&d.a!==d.b&&[d.a,d.b].every(f=>f!=='t'&&FI.includes(f)))comecarDuelo(d.b,d.a);return;}
  if(NET==='a'){if(d.k==='o')ordemRecebida(d);}
  else if(d.k==='q'&&!S.fim){try{quadroRecebido(d);}catch(e){console.error(e);}}

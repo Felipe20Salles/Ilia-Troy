@@ -86,7 +86,7 @@
 #panel .cavt{min-height:0;border-color:var(--gold)}#panel .cavt .pe{margin-top:7px}#panel .cavt .prog{margin-top:7px}
 
 /* Volumes: abre no botão do som. */
-#volumes{position:fixed;z-index:14;width:250px;padding:12px 14px;border:2px solid var(--line);border-radius:4px;background:var(--verniz,#1c1311);color:var(--ink);font:14px/1.3 var(--body);box-shadow:0 8px 24px #0008}#volumes[hidden]{display:none}
+#volumes{position:fixed;z-index:21;width:250px;padding:12px 14px;border:2px solid var(--line);border-radius:4px;background:var(--verniz,#1c1311);color:var(--ink);font:14px/1.3 var(--body);box-shadow:0 8px 24px #0008}#volumes[hidden]{display:none}
 #volumes label{display:block;margin-bottom:9px}#volumes span{display:flex;justify-content:space-between}#volumes output{color:var(--gold);font-variant-numeric:tabular-nums}
 #volumes .lig{display:flex;align-items:center;gap:9px;min-height:32px;cursor:pointer}#volumes .lig input{width:18px;height:18px}
 #volumes input:not([type=checkbox]){width:100%;height:26px;margin:0;accent-color:var(--gold);cursor:pointer}#volumes button{width:100%;min-height:34px;border:1px solid var(--line);border-radius:4px;background:var(--verniz2,#2a1c18);color:var(--ink);font:600 13px var(--body);cursor:pointer}

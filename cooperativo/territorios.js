@@ -873,7 +873,9 @@ function predio(tipo,x,z,f){
  else if(tipo==='fazenda'){campo(g,x,z,y);const c=galpao(g,1.4,1.2,1);c.position.set(-1.5,0,-.4);cestos(g,[[-1.4,.9,0],[-1,1.1,0]]);PECAS.por(g,'fazenda',{cor:fc,larg:3});}
  else if(tipo==='mina'){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(1.2,0),mat(0xbf6a3e));r.scale.set(1.3,.8,1);r.position.set(0,.5,-.3);r.castShadow=true;g.add(r);
   unir([[Gb.box,0x1c1511,0,.45,.72,0,0,0,.7,.85,.2],[Gb.box,MAD,-.42,.5,.78,0,0,0,.14,1,.14],[Gb.box,MAD,.42,.5,.78,0,0,0,.14,1,.14],[Gb.box,MAD,0,1,.78,0,0,0,1.05,.14,.16],
-   [Gb.box,0x5a4130,1.2,.25,.9,0,.3,0,.6,.35,.45],[Gb.sph,0x8cc0a4,1.2,.45,.9,0,0,0,.45,.2,.35],[Gb.box,MAD2,.6,.03,1.6,0,0,0,.08,.06,1.6]],g);PECAS.por(g,'mina',{larg:3.6});}
+   [Gb.box,0x5a4130,1.2,.25,.9,0,.3,0,.6,.35,.45],[Gb.sph,0x8cc0a4,1.2,.45,.9,0,0,0,.45,.2,.35],[Gb.box,MAD2,.6,.03,1.6,0,0,0,.08,.06,1.6]],g);PECAS.por(g,'mina',{larg:3.6}).then(()=>{
+   // O cesto grande do lado de fora, onde os mineiros despejam o bronze.
+   const c=new THREE.Group();unir([[Gb.cylT,0xc98d58,0,.3,0,0,0,0,.62,.6,.62],[Gb.cyl,0x8a4f2a,0,.58,0,0,0,0,.66,.07,.66],[Gb.sph,0xd39a48,0,.6,0,0,0,0,.52,.3,.52],[Gb.sph,0xe0ac5a,.14,.72,.08,0,0,0,.2,.16,.2],[Gb.sph,0x8cc0a4,-.15,.7,-.06,0,0,0,.18,.15,.18]],c);c.position.set(CESTO_MINA[0],0,CESTO_MINA[1]);c.scale.setScalar(.8);g.add(c);});}
  else if(tipo==='torre'){const p=[];for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])p.push([Gb.box,MAD,a*.7,1.6,b*.7,0,0,0,.18,3.2,.18]);p.push([Gb.box,MAD2,0,3.2,0,0,0,0,1.9,.14,1.9],[Gb.cone,0xc8673a,0,4.5,0,0,Math.PI/4,0,2.4,1,2.4]);unir(p,g);PECAS.por(g,'torre',{cor:fc,alt:5});}
  else if(tipo==='altar'){caixa(2.2,.3,2.2,0xf1e2c3,0,.15,0,g);for(const[a,b]of[[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]])cilindro(.12,.14,1.4,0xf4e8cf,a,1,b,g,8);caixa(2.1,.2,2.1,0xf1e2c3,0,1.8,0,g);caixa(.6,.5,.6,0xc8673a,0,.55,0,g);const f=cone(.22,.55,0xffa53a,0,1.05,0,g,5);f.material=new THREE.MeshBasicMaterial({color:0xffb347});f.castShadow=false;FOGOS.push(f);PECAS.por(g,'altar',{larg:3.2,feito:(m,h)=>{f.visible=true;f.position.set(.5,h*.75,.05);}});}
  else if(tipo==='quartel'){const p=[];for(let i=0;i<9;i++)for(const s of[-1,1]){p.push([Gb.cyl,MAD,-1.6+i*.4,.35,s*1.4,0,0,0,.1,.7,.1],[Gb.cyl,MAD,s*1.6,.35,-1.4+i*.35,0,0,0,.1,.7,.1]);}
@@ -1085,7 +1087,7 @@ function buscar(u,dt){const j=u.job;if(!j.casa||u.posto!==j.casa||u.mira||u.defe
 function inimigo(u,raio){
  if(u.mira){const q=regiaoEm(u.mira.x,u.mira.z);if(!u.mira.morto&&hostis(u.f,u.mira.f)&&u.mira.fig.root.visible&&(q<0||alcanca(q,u.f)))return u.foco=u.mira;u.mira=null;u.posto={x:u.x,z:u.z,dir:u.face};}
  let best=null,bd=1e9;
- for(const e of U){if(e.morto||!hostis(u.f,e.f))continue;if(e.dentro||e.job&&e.job.kind==='treinar'||batedor(e))continue;
+ for(const e of U){if(e.morto||!hostis(u.f,e.f))continue;if(e.dentro||e.naMina||e.job&&e.job.kind==='treinar'||batedor(e))continue;
   if(u.f!=='t'){const q=regiaoEm(e.x,e.z);if(q>=0&&q!==regiaoEm(u.x,u.z)&&Math.hypot(e.x-u.x,e.z-u.z)>3&&!alcanca(q,u.f))continue;}
   if(u.casa>=0&&Math.hypot(e.x-u.posto.x,e.z-u.posto.z)>(u.casa===PORTAO?6:11))continue;
   if(u.raid&&u.raid.fase!=='volta'&&Math.hypot(e.x-REG[u.raid.r].x,e.z-REG[u.raid.r].z)>10&&Math.hypot(e.x-u.x,e.z-u.z)>3)continue;
@@ -1250,7 +1252,7 @@ function tirarAldeao(b,u){u=u||b.tr[b.tr.length-1];if(!u)return;b.tr.splice(b.tr
 function maisAldeao(r,b){b=b||r.ed.filter(e=>e.tr.length<vagasDe(e)).sort((x,y)=>x.tr.length-y.tr.length)[0];if(!b||b.tr.length>=vagasDe(b))return false;const u=pertoDe(ociosos(),b.slot);if(!u)return false;porAldeao(b,u);b.quer=b.tr.length;return true;}
 function menosAldeao(r,b){b=b||r.ed.filter(e=>e.tr.length).sort((x,y)=>y.tr.length-x.tr.length)[0];if(!b||!b.tr.length)return false;tirarAldeao(b);b.quer=b.tr.length;return true;}
 // Onde cada um trabalha: do lado de fora da construção; na fazenda, dentro do campo.
-const LUGT={fazenda:[[1.3,1.2],[2.9,-.6],[3.4,1.3]],outro:[[1.6,2.2],[-1.5,2.4],[2.5,.4]]},lugarT=u=>{const s=u.job.b.slot;if(u.job.b.t==='pesca'){const p=pesqueiros(u.job.b)[u.job.k||0];if(p)return[p.x,p.z,p.a];}const [a,c]=(LUGT[u.job.b.t]||LUGT.outro)[u.job.k||0];return[s.x+a,s.z+c];};
+const CESTO_MINA=[1.9,2.5],LUGT={fazenda:[[1.3,1.2],[2.9,-.6],[3.4,1.3]],outro:[[1.6,2.2],[-1.5,2.4],[2.5,.4]]},lugarT=u=>{const s=u.job.b.slot;if(u.job.b.t==='pesca'){const p=pesqueiros(u.job.b)[u.job.k||0];if(p)return[p.x,p.z,p.a];}const [a,c]=(LUGT[u.job.b.t]||LUGT.outro)[u.job.k||0];return[s.x+a,s.z+c];};
 // Pescadores ficam na beira da água mais perto da pescaria, virados para ela. Sem água por perto, ficam junto da cabana.
 function pesqueiros(b){const s=b.slot;if(s.peixe)return s.peixe;const L=[],m=lado(s.x,s.z);
  for(let i=-40;i<=40;i++)for(let j=-40;j<=40;j++){const x=s.x+i*.5,z=s.z+j*.5,d=Math.hypot(i,j)*.5;if(d<3.8||d>20||altura(x,z)<.05||agua(x,z)||lado(x,z)!==m)continue;
@@ -1271,6 +1273,19 @@ function pescaria(u,p,dt){const b=u.job.b,s=b.slot;if(u.pesB!==b){u.pesB=b;u.ent
   return;}
  if(!u.entrega&&u.noPosto&&Math.hypot(u.x-p.x,u.z-p.z)<.9||mover(u,p.x,p.z,dt,u.entrega?2.1:3.6)||Math.hypot(u.x-p.x,u.z-p.z)<.45){u.mov=false;u.noPosto=true;u.entrega=0;girar(u,p.a,dt,5);u.pesT+=dt;if(u.pesT>=TROPA.PESCA){u.entrega=1;u.pesT=0;}}
  else if(!u.entrega)u.noPosto=false;}
+// Mineiro: entra pela boca da mina, cava lá dentro, sai com o cesto na cabeça e despeja no cesto de fora.
+// Como na pesca, o bronze rende igual o tempo todo (noPosto continua valendo). Os pontos giram junto com a mina.
+function sairMina(u){u.naMina=u.leva=false;u.minB=null;}
+function mineirar(u,dt){const b=u.job.b,s=b.slot,q=b.g.rotation.y,k=u.job.k||0,lugar=(a,c)=>[s.x+a*Math.cos(q)+c*Math.sin(q),s.z-a*Math.sin(q)+c*Math.cos(q)],
+  vai=(a,c,v,perto)=>{const[x,z]=lugar(a,c);return mover(u,x,z,dt,v)||Math.hypot(u.x-x,u.z-z)<perto;};
+ if(u.minB!==b){sairMina(u);u.minB=b;u.minF='vem';u.noPosto=false;}
+ if(u.minF==='vem'){if(vai(0,2.5,u.noPosto?2.1:3.6,.7)){u.noPosto=true;u.minF='entra';}}
+ // Na boca da mina ninguém desvia da pedra: passa reto.
+ else if(u.minF==='entra'){u.fura=.2;if(vai(0,-.8,1.7,.4)){u.mov=false;u.naMina=true;u.minT=4.5+k*1.6;u.minF='cava';}}
+ else if(u.minF==='cava'){u.mov=false;u.minT-=dt;if(u.minT<=0){u.naMina=false;u.leva=true;u.face=q;u.minF='sai';}}
+ else if(u.minF==='sai'){u.fura=.2;if(vai(0,2.1,1.6,.5)){u.fura=0;u.minF='leva';}}
+ else if(u.minF==='leva'){const[a,c]=[[-.75,.35],[-.1,.85],[.75,.5]][k]||[0,1];if(vai(CESTO_MINA[0]+a,CESTO_MINA[1]+c,1.7,.45)){u.mov=false;u.minT=1.3;u.minF='despeja';}}
+ else{u.mov=false;const[x,z]=lugar(...CESTO_MINA);girar(u,Math.atan2(x-u.x,z-u.z),dt,8);u.minT-=dt;if(u.minT<.8)u.leva=false;if(u.minT<=0)u.minF='vem';}}
 const temQuartel=f=>REG.some(r=>r.dono===(f||S.jog)&&r.ed.some(b=>b.t==='quartel'));
 const quartelPronto=f=>REG.filter(r=>r.dono===(f||S.jog)).flatMap(r=>r.ed).find(b=>b.t==='quartel'&&b.pronto);
 const ESTACOES=['Primavera','Verão','Outono','Inverno'],DUR=45;
@@ -2143,6 +2158,7 @@ function passo(u,dt){
   if(p)u.medo=5;else if(u.medo>0)u.medo-=dt;
   const foge=!(u.job&&['levar','treinar'].includes(u.job.kind))&&(u.medo>0||(u.job?u.job.b&&u.job.b.r.abrigo:REG[F[u.f].camp].abrigo));
   if(u.dentro&&(!foge||!abrigo(u.dentro)))u.dentro=null;
+  if(u.minB&&(foge||!u.job||u.job.b!==u.minB))sairMina(u);
   if(foge){u.noPosto=false;u.pesB=null;if(u.dentro){u.mov=false;return;}
    const b=pertoDe(tendasDe(u.f).map(b=>({b,x:b.slot.x,z:b.slot.z})),u);
    if(b){if(mover(u,b.x,b.z+2.6,dt,5.6)||Math.hypot(u.x-b.x,u.z-b.z-2.6)<1){u.mov=false;u.dentro=b.b;}}
@@ -2152,7 +2168,7 @@ function passo(u,dt){
     const outro=u.f===S.jog?u.job.para:u.f;if(outro!==S.jog&&(u.f===S.jog||u.job.para===S.jog)){amizade(outro,1);}
     if(u.job.para===S.jog)log('Chegam '+u.job.n+' de '+NOMES[u.job.res]+' de '+F[u.f].n+'.','g');
     morrerSem(u);return;}}
-  else if(u.job&&u.job.kind==='trab'){const b=u.job.b;if(!b.g.parent||b.r.dono!==u.f){if(b.tr.includes(u))tirarAldeao(b,u);u.job=null;u.noPosto=false;}else if(la=pontoPesca(u))pescaria(u,la,dt);else if(([lx,lz,la]=lugarT(u),u.noPosto&&Math.hypot(u.x-lx,u.z-lz)<.9||mover(u,lx,lz,dt,3.6)||Math.hypot(u.x-lx,u.z-lz)<.7)){u.mov=false;u.noPosto=true;girar(u,la??Math.atan2(b.slot.x-u.x,b.slot.z-u.z),dt,4);}else u.noPosto=false;}
+  else if(u.job&&u.job.kind==='trab'){const b=u.job.b;if(!b.g.parent||b.r.dono!==u.f){if(b.tr.includes(u))tirarAldeao(b,u);u.job=null;u.noPosto=false;}else if(b.t==='mina')mineirar(u,dt);else if(la=pontoPesca(u))pescaria(u,la,dt);else if(([lx,lz,la]=lugarT(u),u.noPosto&&Math.hypot(u.x-lx,u.z-lz)<.9||mover(u,lx,lz,dt,3.6)||Math.hypot(u.x-lx,u.z-lz)<.7)){u.mov=false;u.noPosto=true;girar(u,la??Math.atan2(b.slot.x-u.x,b.slot.z-u.z),dt,4);}else u.noPosto=false;}
   else if(u.job&&u.job.kind==='treinar'){const b=u.job.b;if(mover(u,b.slot.x,b.slot.z+1.4,dt)||Math.hypot(u.x-b.slot.x,u.z-b.slot.z-1.4)<1.2){u.mov=false;u.job.t+=dt;if(u.job.t>2.5){morrerSem(u);unidade('hoplita',u.x,u.z,{f:u.f,comprado:true});posicionarExercito(u.f,F[u.f].exReg,false);if(humano(u.f)){para(u.f,()=>log('Um novo hoplita se junta ao exército.','g'));painelSujo=true;}return;}}}
   else{u.vagar-=dt;if(!u.dest||u.vagar<0){u.vagar=3+rnd()*5;const a=rnd()*6.3,d=3.4+rnd()*4;let x=casa.x+Math.cos(a)*d,z=casa.z+Math.sin(a)*d;if(altura(x,z)<.3){x=casa.x*2-x;z=casa.z*2-z;}const rc=REG[F[u.f].camp];for(const s of rc.slot){const sx=x-s.x,sz=z-s.z,sd=Math.hypot(sx,sz)||.1;if(s.b&&sd<3.2){x=s.x+sx/sd*3.4;z=s.z+sz/sd*3.4;}}u.dest={x,z};u.vagar=4+rnd()*9;}if(mover(u,u.dest.x,u.dest.z,dt,1.4))u.mov=false;}
  }else if(u.job&&u.job.kind==='obra'&&obrar(u,dt)){
@@ -2179,7 +2195,7 @@ function vigiar(dt){vigT-=dt;if(vigT>0)return;vigT=1;for(const r of REG){if(!r.d
 // Sai do mapa sem animação de morte (treino, entrega, volta para Troia).
 function morrerSem(u){u.morto=true;scene.remove(u.fig.root);U.splice(U.indexOf(u),1);}
 // Afasta quem se amontoa.
-function separar(dt){const kS=Math.min(1,dt*9);for(let a=0;a<U.length;a++){const p=U[a];if(p.morto||p.dentro)continue;const sp=soldado(p);for(let b=a+1;b<U.length;b++){const q=U[b];if(q.morto||q.dentro)continue;const dx=q.x-p.x,dz=q.z-p.z;if(Math.abs(dx)>1.4||Math.abs(dz)>1.4)continue;
+function separar(dt){const kS=Math.min(1,dt*9);for(let a=0;a<U.length;a++){const p=U[a];if(p.morto||p.dentro||p.naMina)continue;const sp=soldado(p);for(let b=a+1;b<U.length;b++){const q=U[b];if(q.morto||q.dentro||q.naMina)continue;const dx=q.x-p.x,dz=q.z-p.z;if(Math.abs(dx)>1.4||Math.abs(dz)>1.4)continue;
  const D=sp&&soldado(q)?1.4:1,d=Math.hypot(dx,dz);if(d>0&&d<D){const k=(D-d)/2/d*kS;if(!agua(p.x-dx*k,p.z-dz*k)){p.x-=dx*k;p.z-=dz*k;}if(!agua(q.x+dx*k,q.z+dz*k)){q.x+=dx*k;q.z+=dz*k;}}}}}
 
 // Escolhe a animação pelo que a pessoa faz de fato; a passada segue a distância andada.
@@ -2188,6 +2204,8 @@ function animarTropa(u,dt){
  const f=u.fig;if(!u.morto)f.root.position.set(u.x,piso(u.x,u.z),u.z),f.root.rotation.y=u.face;
  if(dt<=0)return;
  const v=Math.hypot(u.x-(u.ax??u.x),u.z-(u.az??u.z))/dt;u.ax=u.x;u.az=u.z;u.sp=lerp(u.sp||0,v,Math.min(1,dt*10));if(u.levou>0)u.levou-=dt;
+ // Cesto de bronze do mineiro na cabeça, só enquanto ele leva.
+ if(u.leva&&!u.morto&&!u.carga){u.cargaRes='bronze';porCarga(u);u.cestoMina=true;}else if(u.cestoMina&&(!u.leva||u.morto)){if(u.carga&&u.carga.parent)u.carga.parent.remove(u.carga);u.carga=null;u.cestoMina=false;if(f.pic)f.pic.visible=!u.morto;}
  let pesc=null;
  if(!u.morto){const T=TROPA.tocar,tr=u.tipo==='aqueu',n=u.sp/f.esc;
   // Golpe inteiro: o preparo se ajusta para a lâmina chegar junto com o dano; depois o corpo se recompõe no ritmo natural, enquanto não houver outra coisa a fazer.
@@ -2209,6 +2227,7 @@ function animarTropa(u,dt){
    else if(!tr&&u.noPosto){const c=u.job&&u.job.kind==='explorar';T(f,'rastrear',{uma:f.cur!=='rastrear',ts:c?1:1.9,fade:.25});}
    else if(u.emLuta||u.defende)T(f,'parado',{ts:rt,fade:.2});
    else if(pesc&&!u.mov){const c=Math.hypot(u.x-pesc.x,u.z-pesc.z)<1.2?'pescar':'despejar';if(f.cur!==c){T(f,c,{uma:true,fade:.35});f.acts[c].time=Math.min(u.pesT||0,TROPA.dura(c)-.1);}if(c==='despejar')f.peixes=0;else f.peixes=4;}
+   else if(tr&&u.noPosto&&u.job&&u.job.b&&u.job.b.t==='mina'){if(f.pa)f.pa.visible=f.mac.visible=false;T(f,u.leva?'parado':'cavar',{ts:rt*1.2,fade:.25});}
    else if(tr&&u.noPosto&&u.job&&u.job.b&&!['pesca','altar'].includes(u.job.b.t)){const lenha=u.job.b.t==='lenha',mina=!!f.pic&&u.job.b.t==='mina',bate=lenha||mina;if(f.pa){f.pa.visible=!bate;f.mac.visible=lenha;if(f.pic)f.pic.visible=mina;}T(f,bate?'machado':'cavar',{ts:rt*(bate?1:1.25),fade:.3});}
    else if(!u.mov){
     // Em paz, de vez em quando o soldado se põe atento e olha em volta.
@@ -2364,7 +2383,7 @@ const SOM=(()=>{
  let ctx=null,mestre=null,efeitos=null,amb=null,musica=null;const buf={},carregando={},ultimo={};
  const BASE='../assets/audio/sfx/';
  // Sons próprios da Tróade, escolhidos por ele; os outros modos seguem com os de sfx.
- const PROPRIO=new Set(['marcha','feito','caixa','favor','queda','acampamento']);
+ const PROPRIO=new Set(['marcha','feito','caixa','favor','queda','acampamento','descoberta']);
  function abrir(){if(ctx)return ctx;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;ctx=new AC();setTimeout(()=>vozesCarregar(),0);
   mestre=ctx.createGain();mestre.gain.value=ligado?ganho('geral'):0;mestre.connect(ctx.destination);
   efeitos=ctx.createGain();efeitos.gain.value=.8*ganho('efeitos');efeitos.connect(mestre);falas=ctx.createGain();falas.gain.value=.8*ganho('vozes');falas.connect(mestre);amb=ctx.createGain();amb.gain.value=ganho('ambiente');amb.connect(mestre);
@@ -2427,7 +2446,7 @@ const SOM=(()=>{
   if(gMar){const dc=Math.abs(costa(cam.x,cam.z));gMar.gain.value+=((.3*(1-Math.min(1,Math.max(0,(dc-4)/45)))*(1-Math.min(.6,(cam.d-30)/150)))-gMar.gain.value)*.05;}
   if(gVento){const alvo=.018+Math.min(.05,cam.d/2600)+(inverno()?.05:0)+Math.sin(t/3100)*.008;gVento.gain.value+=(alvo-gVento.gain.value)*.03;fVento.frequency.value=380+Math.sin(t/1700)*120+(inverno()?160:0);}}
  function alternar(){ligado=!ligado;try{localStorage.setItem(KEY,JSON.stringify(ligado));}catch(e){}abrir();acertar();botao();}
- function botao(){const b=$('#som');if(b){b.setAttribute('aria-label',ligado?'Som ligado':'Som desligado');b.setAttribute('aria-pressed',String(ligado));b.classList.toggle('on',ligado);}}
+ function botao(){const b=$('#som');if(b){b.setAttribute('aria-label',ligado?'Som ligado':'Som desligado');b.setAttribute('aria-pressed',String(ligado));b.classList.toggle('on',ligado);}for(const v of document.querySelectorAll('.vsom'))v.classList.toggle('on',ligado);}
  // O navegador só libera áudio depois de um gesto do jogador.
  addEventListener('pointerdown',()=>abrir(),{once:true});addEventListener('keydown',()=>abrir(),{once:true});
  // Ordem de andar: só passos na terra.
@@ -2474,12 +2493,14 @@ const CONSELHO=(()=>{const KEY='ilia-sugestoes-v1',GERAL=28,IGUAL=100,FIRME=4;le
 {const b=$('#som'),el=document.createElement('div');el.id='volumes';el.hidden=true;el.setAttribute('role','group');el.setAttribute('aria-label','Volume do som');
  const L=[['geral','Volume geral'],['efeitos','Batalhas e avisos'],['vozes','Vozes'],['ambiente','Mar, vento e fogueira']];
  el.innerHTML=L.map(([k,n])=>'<label><span>'+n+'<output>'+SOM.VOL[k]+'</output></span><input type="range" min="0" max="100" step="5" value="'+SOM.VOL[k]+'" data-v="'+k+'"></label>').join('')+'<label class="lig"><input type="checkbox" id="dicas"'+(CONSELHO.ligado()?' checked':'')+'>Sugestões do herói</label><button type="button"></button>';document.body.append(el);
- const mudo=el.querySelector('button'),diz=()=>{mudo.textContent=SOM.ligado()?'Desligar todo o som':'Ligar o som';},abre=v=>{el.hidden=!v;b.setAttribute('aria-expanded',String(v));if(v){diz();const r=b.getBoundingClientRect();el.style.top=r.bottom+12+'px';el.style.right=Math.max(8,innerWidth-r.right-60)+'px';}};
+ const mudo=el.querySelector('button'),diz=()=>{mudo.textContent=SOM.ligado()?'Desligar todo o som':'Ligar o som';},abre=(v,de=b)=>{el.hidden=!v;b.setAttribute('aria-expanded',String(v));if(v){diz();const r=de.getBoundingClientRect();el.style.top=r.bottom+12+'px';el.style.right=Math.max(8,innerWidth-r.right-60)+'px';}};
  b.title='Som e volume';b.setAttribute('aria-expanded','false');b.addEventListener('click',()=>abre(el.hidden));
+ // O mesmo botão na janela inicial, antes de a partida começar.
+ for(const v of document.querySelectorAll('.vsom'))v.addEventListener('click',()=>abre(el.hidden,v));
  el.addEventListener('input',e=>{if(e.target.id==='dicas'){CONSELHO.ligar(e.target.checked);return;}const k=e.target.dataset.v;SOM.volume(k,+e.target.value);e.target.previousElementSibling.querySelector('output').textContent=e.target.value;diz();});
  el.addEventListener('change',e=>{if(e.target.id==='dicas'){e.target.blur();return;}const k=e.target.dataset.v;if(k==='geral'||k==='efeitos')SOM.tocar('espada',{vol:.5});else if(k==='vozes')SOM.aviso('atacados');e.target.blur();});
  mudo.addEventListener('click',()=>{SOM.alternar();diz();});
- addEventListener('pointerdown',e=>{if(!el.hidden&&!el.contains(e.target)&&!b.contains(e.target))abre(false);});addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.hidden){abre(false);e.stopImmediatePropagation();}},true);}
+ addEventListener('pointerdown',e=>{if(!el.hidden&&!el.contains(e.target)&&!b.contains(e.target)&&!e.target.closest('.vsom'))abre(false);});addEventListener('keydown',e=>{if(e.key==='Escape'&&!el.hidden){abre(false);e.stopImmediatePropagation();}},true);}
 
 // ---------- Vida no mapa: gaivotas na costa, fumaça das fogueiras, poeira e faíscas no combate.
 const VIDA=(()=>{
@@ -2534,7 +2555,7 @@ function frame(now){
  quadroN++;for(const u of U){animar(u,dt);if(u.tocha||u.fig.toc)naMao(u,now);const m=u.noPosto&&!u.morto&&u.job&&u.job.kind==='obra'&&!(u.gP>0);if(m||u.fig.mar)martelo(u,m);}
  pontesQuadro(now);cavalosQuadro();
  for(const gd of GUARDAS){gd.ph+=raw;if(gd.fig.mix){gd.fig.mix.update(raw);gd.fig.root.rotation.y=-Math.PI/4+Math.sin(gd.ph*.25)*.5;continue;}gd.fig.armR.rotation.x=-.35;gd.fig.hand.rotation.x=.35;gd.fig.body.rotation.y=Math.sin(gd.ph*.4)*.3;}
- for(const u of U){const r=u.f===S.jog?-1:regiaoEm(u.x,u.z);u.fig.root.visible=!u.dentro&&(u.morto||r<0||REG[r].explorado);}
+ for(const u of U){const r=u.f===S.jog?-1:regiaoEm(u.x,u.z);u.fig.root.visible=!u.dentro&&!(u.naMina&&!u.morto)&&(u.morto||r<0||REG[r].explorado);}
  for(const b of ARDEM)chamar(b,now);pedras(raw);cinzas(raw);ondas(dt);auras(dt);
  if(quadroN%5===0)desenharVisao();
  // Luz da estação.
@@ -2617,7 +2638,7 @@ function comecarDuelo(eu,ele){
 // ---- Anfitrião
 const ENV={u:new Map(),r:[],t:0};
 function serU(u){const j=u.job;return[u.id,TI.indexOf(u.tipo),FI.indexOf(u.f),int(u.x*100),int(u.z*100),int(u.face*50),int(u.hp*100),int(u.max*100),int(u.atk*100),
- (u.mov?1:0)|(u.emLuta?2:0)|(u.defende?4:0)|(u.morto?8:0)|(u.noPosto?16:0)|(u.marcha?32:0)|(u.solto?64:0)|(u.atkT>=0?128:0)|(u.levou>0?256:0)|(u.mira?512:0)|(u.raid&&u.raid.fase!=='volta'?1024:0)|(u.lado>0?2048:0)|(u.dentro?4096:0)|(u.tocha?8192:0),
+ (u.mov?1:0)|(u.emLuta?2:0)|(u.defende?4:0)|(u.morto?8:0)|(u.noPosto?16:0)|(u.marcha?32:0)|(u.solto?64:0)|(u.atkT>=0?128:0)|(u.levou>0?256:0)|(u.mira?512:0)|(u.raid&&u.raid.fase!=='volta'?1024:0)|(u.lado>0?2048:0)|(u.dentro?4096:0)|(u.tocha?8192:0)|(u.naMina?16384:0)|(u.leva?32768:0),
  u.foco&&!u.foco.morto?u.foco.id:0,int(u.posto.x*10),int(u.posto.z*10),u.casa,u.raid?u.raid.r:-1,j?JI.indexOf(j.kind):0,j&&j.b?EI.indexOf(j.b.t):-1,u.nome?NOMESH.indexOf(u.nome):-1];}
 function serR(r,f){return[r.i,FI.indexOf(r.dono),r.ocupar<0?-1:int(r.ocupar*50),FI.indexOf(r.ocupante),r.toma?[FI.indexOf(r.toma.f),int(r.toma.p*50),r.toma.parado?1:0]:0,
  r.ed.map(b=>[r.slot.indexOf(b.slot),EI.indexOf(b.t),int(b.prog*25),b.pronto?1:0,b.pronto?b.tr.length:naObra(b).length,int((b.fogo||0)*20),b.brasa>0?1:0]),r.expl[f]?1:0,r.bate[f]?1:0,r.barr?int(r.barr.hp):-1,FI.indexOf(r.barrAtk),int((r.barrAng||0)*10),r.abrigo?1:0,(p=>p?[int(p.prog*50),p.pronto?1:0,p.fogo?Math.max(1,int(p.fogo*20)):0,FI.indexOf(p.f),naObra(p).length]:0)(PONTES[r.i]),r.obBarr?[int(r.obBarr.prog*25),naObra(r.obBarr).length]:0];}
@@ -2666,7 +2687,7 @@ function quadroRecebido(q){const agora=performance.now(),c=J();
   if(!u){if(b&8)continue;u=unidade(tipo,x,z,{f});u.id=+a[0];u.nome=NOMESH[a[17]]||u.nome;u.face=u.a1=u.a0=a[5]/50;u.x0=u.x1=x;u.z0=u.z1=z;u.t0=agora;por.set(u.id,u);u.hp=a[6]/100;}
   if(u.morto)continue;
   if(Math.hypot(x-u.x,z-u.z)>8){u.x=x;u.z=z;}u.x0=u.x;u.z0=u.z;u.a0=u.face;u.x1=x;u.z1=z;u.a1=a[5]/50;u.t0=agora;
-  const hp=+a[6]/100;u.max=+a[7]/100;u.atk=+a[8]/100;u.mov=!!(b&1);u.emLuta=!!(b&2);u.defende=!!(b&4);u.noPosto=!!(b&16);u.marcha=!!(b&32);u.solto=!!(b&64);u.dentro=!!(b&4096);u.tocha=!!(b&8192);if(b&256)u.levou=.3;
+  const hp=+a[6]/100;u.max=+a[7]/100;u.atk=+a[8]/100;u.mov=!!(b&1);u.emLuta=!!(b&2);u.defende=!!(b&4);u.noPosto=!!(b&16);u.marcha=!!(b&32);u.solto=!!(b&64);u.dentro=!!(b&4096);u.tocha=!!(b&8192);u.naMina=!!(b&16384);u.leva=!!(b&32768);if(b&256)u.levou=.3;
   if(b&128){if(!u.bt){u.atkT=0;u.hit=false;}u.bt=true;}else u.bt=false;
   u.posto={x:a[11]/10,z:a[12]/10};u.casa=+a[13];u.raid=b&1024&&REG[a[14]]?{r:a[14],fase:'ida'}:null;const jk=JI[a[15]];u.job=jk?{kind:jk,b:EI[a[16]]?{t:EI[a[16]]}:null}:null;
   if(hp<u.hp-.01)u.perdeu=u.hp-hp;u.hp=hp;lidos.push([u,a[10],b&512]);
@@ -2710,11 +2731,13 @@ function fimDuelo(v,m){if(S.fim)return;S.fim=true;S.jogando=false;S.espera=false
 const SALA=$('#sala'),PK={eu:null,ele:null};let salaSt='';
 // O menu de modos abre a tela já no lugar certo: ?modo=solo mostra só os reis; ?modo=multi, só a sala.
 const MODO=new URLSearchParams(location.search).get('modo');
-function sala(st,x){salaSt=st;const ini=st==='',esc=st==='escolha';ESC.hidden=$('#lider').hidden=!ini&&!esc;$('#carrega').hidden=true;$('#over h1').textContent=ini||esc?'Escolha seu líder':'Duelo online';
+const ROSTO=n=>'<img class="drosto" src="assets/ceramica/rei-'+n+'.webp" alt="">';
+function sala(st,x){salaSt=st;const ini=st==='',esc=st==='escolha';ESC.hidden=$('#lider').hidden=!ini&&!esc;$('#carrega').hidden=true;$('#over h1').textContent=ini||esc?'Escolha seu líder':st==='espera'?'Chame o outro jogador':'Duelo online';
  SALA.innerHTML=ini?(MODO==='solo'?'':'<div class="ini"><button type="button" class="dl" data-s="menu">Jogar com outra pessoa<small>duelo online: crie a sala e mande o link</small></button></div>')
-  :st==='menu'?'<p>Cada um joga com um povo, e Troia ataca os dois. No primeiro ano há trégua entre vocês; depois, guerra. Vence quem tomar o acampamento do outro ou levar o cavalo até os portões de Troia e segurar o lugar por duas estações. No fim do ano 10, vence quem tiver mais glória.</p><div class="ops2"><div><h2>Criar sala</h2><p>Você recebe um código e um link para mandar.</p><button type="button" class="dl" data-s="criar">Criar sala</button></div><form><h2>Entrar numa sala</h2><label>Código<input id="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="submit" class="dl">Entrar</button></form></div><p class="erro" role="alert"></p>'+(MODO==='multi'?'':'<button type="button" class="vt" data-s="inicio">← Voltar</button>')
-  :st==='abrindo'?'<p role="status">'+x+'</p><button type="button" class="vt" data-s="cancelar">Cancelar</button>'
-  :st==='espera'?'<p>Mande o link ou o código para a outra pessoa. A sala vale por 30 minutos.</p><div class="cod">'+escT(x)+'</div><button type="button" class="dl" data-s="copiar">Copiar o link</button><p role="status">Esperando a outra pessoa entrar…</p><button type="button" class="vt" data-s="cancelar">Cancelar</button>'
+  :st==='menu'?'<div class="due"><div class="dl1">'+ROSTO('aquiles')+'<div class="dtx"><h2>Chamar outro jogador</h2><p>Você recebe um código para mandar.</p><button type="button" class="dl" data-s="criar">Criar sala</button></div></div><img class="dmeio" src="assets/ceramica/guerra.webp" alt=""><div class="dl1 dir">'+ROSTO('ajax')+'<form class="dtx"><h2>Fui chamado</h2><label>Código da sala<input id="cod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button type="submit" class="dl">Entrar</button></form></div></div><p class="erro" role="alert"></p>'
+   +'<div class="regras">'+[['paz','Primeiro ano: trégua entre vocês'],['guerra','Tome o acampamento do outro e vença'],['povo-t','Ou segure o cavalo nos portões de Troia por duas estações'],['gloria','No fim do ano 10, vence a maior glória']].map(r=>'<div><img src="assets/ceramica/'+r[0]+'.webp" alt="">'+r[1]+'</div>').join('')+'</div>'+(MODO==='multi'?'':'<button type="button" class="vt" data-s="inicio">← Voltar</button>')
+  :st==='abrindo'?'<div class="abr"><img src="assets/ceramica/guerra.webp" alt=""><p role="status">'+escT(x)+'</p><button type="button" class="vt" data-s="cancelar">Cancelar</button></div>'
+  :st==='espera'?'<div class="due"><div class="dl1">'+ROSTO('aquiles')+'<div class="dtx"><p>Código da sala</p><div class="cod">'+escT(x)+'</div><button type="button" class="dl" data-s="copiar">Copiar o link</button></div></div><div class="dvazio"><svg viewBox="0 0 100 110" aria-hidden="true"><path d="M50 4C25 4 14 24 14 48v40l20 16V64l-12-8 22-4 6 14 6-14 22 4-12 8v40l20-16V48C86 24 75 4 50 4z"/></svg><p class="esp" role="status">Esperando o outro jogador…</p><p>A sala vale por 30 minutos.</p><button type="button" class="vt" data-s="cancelar">Cancelar a sala</button></div></div>'
   :'<p role="status" id="pk"></p>';
  if(st==='menu'&&x)SALA.querySelector('.erro').textContent=x;if(esc)marcarPovos();else if(ini)verLider(VISTO);}
 // Sem comércio nem amizade no duelo, estes povos têm outro texto no cartão.

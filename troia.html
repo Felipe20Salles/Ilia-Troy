@@ -1,112 +1,134 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilia · Guerra de Troia</title><link rel="stylesheet" href="portal.css"><script defer src="assets/audio.js"></script>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilia · Guerra de Troia</title><script defer src="assets/audio.js"></script>
 <style>
-/* Tela de modos no formato de menu lateral: a coluna de escolhas à esquerda, a arte de Troia ocupando o resto. */
-.troy-page:before{background-image:linear-gradient(90deg,#030a14f2 0,#030a14b0 330px,#030a1420 62%),linear-gradient(0deg,#030a14b0,transparent 40%),url('assets/troy-heroes.png');background-position:62% center}
-.tela{display:grid;grid-template-columns:300px 1fr;min-height:100svh}
-.menu{display:flex;flex-direction:column;background:linear-gradient(180deg,#0c1824f0,#08121cf5);border-right:1px solid #eac18440;box-shadow:8px 0 40px #0008;position:relative;z-index:2}
-.menu:after{content:"";position:absolute;top:0;bottom:0;right:4px;width:1px;background:#eac18418}
-.selo{display:grid;justify-items:center;gap:6px;padding:34px 20px 26px;text-align:center}
-.selo svg{width:86px;height:86px;filter:drop-shadow(0 4px 12px #000a)}
-.selo b{font:400 26px Georgia,serif;letter-spacing:.22em;margin-top:6px}
-.selo small{font-size:9.5px;letter-spacing:.24em;color:var(--gold)}
-.item{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:0 20px;background:linear-gradient(180deg,#ffffff08,#ffffff02);border:0;border-top:1px solid #ffffff0d;border-bottom:1px solid #00000066;color:#efe4cf;font:400 17px Georgia,serif;letter-spacing:.03em;cursor:pointer;position:relative;transition:background .15s,color .15s}
-.item:hover,.item:focus-visible{background:linear-gradient(90deg,#eac1841a,#eac18433,#eac1841a);color:#fff6e4;outline:none}
-.item[aria-expanded=true]{background:linear-gradient(90deg,#eac18426,#eac18455,#eac18426);color:#fff}
-.item[aria-expanded=true]:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;background:var(--gold);box-shadow:0 0 10px var(--gold)}
-.item .tag{font:600 9px system-ui;letter-spacing:.14em;color:#c9bca5;border:1px solid #ffffff2a;border-radius:3px;padding:2px 5px}
-.item>*{pointer-events:none}
-.item[data-sub]:after{content:"";width:7px;height:7px;border:solid var(--gold);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
-.item[data-sub][aria-expanded=true]:after{transform:rotate(225deg) translate(-2px,-2px)}
-.submenu{background:#0006;box-shadow:inset 0 6px 14px #0006}.submenu[hidden]{display:none}
-.submenu .item{min-height:44px;font-size:15px;background:none;color:#d9cdb6}
-.submenu .item:hover,.submenu .item:focus-visible{background:linear-gradient(90deg,transparent,#eac18426,transparent)}
-.submenu .item[aria-expanded=true]{background:linear-gradient(90deg,transparent,#eac18440,transparent);color:#fff}
-.palco{position:relative;display:flex;flex-direction:column;align-items:center;padding:9vh 4vw 4vh;min-width:0}
-.logo{text-align:center;text-shadow:0 4px 30px #000c}
-.logo .eyebrow{text-shadow:0 2px 6px #000}
-.logo h1{font:400 clamp(44px,6.2vw,96px) Georgia,serif;letter-spacing:.32em;margin:6px 0 0 .32em;color:#f4e3c3;background:linear-gradient(180deg,#fff6e0,#e2bb7e 70%,#a87a3e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 18px #000)}
-.logo .sub{font:italic 400 clamp(16px,1.7vw,24px) Georgia,serif;color:#e9d7b8;letter-spacing:.12em;margin:4px 0 0}
-.logo .sub:before,.logo .sub:after{content:"◆";font-size:.5em;vertical-align:middle;margin:0 .8em;color:var(--gold)}
-/* Painel do modo escolhido: abre ao lado do menu, como os submenus. */
-.painel{position:absolute;left:0;top:50%;transform:translateY(-38%);width:min(420px,calc(100% - 4vw));margin-left:2vw;padding:26px 28px;background:linear-gradient(180deg,#0b1722f2,#07111bf5);border:1px solid #eac18466;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;box-shadow:0 20px 60px #000b;animation:abre .22s ease-out}
-.painel[hidden]{display:none}
-@keyframes abre{from{opacity:0;transform:translate(-14px,-38%)}to{opacity:1;transform:translateY(-38%)}}
-.painel h2{font-size:32px;margin:8px 0 10px}
-.painel p{line-height:1.65;font-size:14.5px;color:#e4ddd0;margin:0 0 10px}
-.painel .details{font-size:12px;color:var(--gold);margin:16px 0 20px}
-.painel .button{width:100%}
-.painel .button[aria-disabled=true]{background:#ffffff0d;color:#bbb;border:1px solid #ffffff25;box-shadow:none;cursor:not-allowed}
-.painel .sub-link{display:block;text-align:center;font-size:12.5px;text-decoration:underline;text-underline-offset:4px;margin-top:14px;color:#e4ddd0}
-.dica{position:absolute;bottom:4vh;left:0;right:0;text-align:center;font-size:12px;letter-spacing:.14em;color:#d8cdb8cc;text-shadow:0 2px 6px #000}
-@media(max-width:760px){
- .troy-page:before{background-image:linear-gradient(0deg,#030a14f0 35%,#030a1430),url('assets/troy-heroes.png');background-position:65% top}
- .tela{grid-template-columns:1fr;grid-template-rows:auto 1fr}
- .menu{order:2;border-right:0;border-top:1px solid #eac18440;background:#08121ced}.menu:after{display:none}
- .selo{display:none}
- .palco{order:1;padding:9vh 5vw 2vh;min-height:38svh}
- .painel{position:static;transform:none;width:100%;margin:22px 0 0;border-left:1px solid #eac18466;border-top:3px solid var(--gold);border-radius:0 0 8px 8px;animation:none}
- .dica{display:none}
+/* Menu de modos em cerâmica: a lista à esquerda, a arte do modo escolhido à direita e o botão de entrar embaixo. */
+@font-face{font-family:Marcellus;src:url('assets/fonts/marcellus.woff2') format('woff2')}
+@font-face{font-family:'DM Sans';src:url('assets/fonts/dm-sans.woff2') format('woff2');font-weight:400 700}
+:root{color-scheme:dark;--verniz:#1c1311;--verniz2:#2e1f19;--barro:#c8673a;--creme:#f5dab6;--claro:#f1e2c3;--ouro:#dda743;--apagado:#cdb893;
+--grega:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 11'%3E%3Cpath d='M0 10h17V2H6v5h6V5M17 10h3' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E")}
+*{box-sizing:border-box}
+body{margin:0;background:var(--verniz);color:var(--claro);font:16px/1.5 'DM Sans',sans-serif}
+h1,h2{font-family:Marcellus,serif;font-weight:400;margin:0;line-height:1.1}p{margin:0}a{color:inherit;text-decoration:none}
+.tela{display:grid;grid-template-columns:330px 1fr;height:100vh;height:100svh;overflow:hidden}
+.lado{display:flex;flex-direction:column;min-height:0;background:var(--verniz);border-right:3px solid var(--barro);z-index:2}
+.nome{padding:30px 32px 20px}.nome h1{font-size:62px;letter-spacing:.1em}.nome p{color:var(--ouro);font-size:18px}
+.faixa{flex:none;height:15px;position:relative}.faixa:before{content:"";position:absolute;inset:2px 0;background:var(--barro);-webkit-mask:var(--grega) 0 0/20px 11px repeat-x;mask:var(--grega) 0 0/20px 11px repeat-x}
+.lista{padding:12px 0;overflow:auto;min-height:0}
+.item{display:flex;align-items:center;gap:14px;width:100%;padding:8px 32px;border:0;background:none;color:inherit;font:400 22px/1.2 Marcellus,serif;text-align:left;cursor:pointer}
+.item img{width:40px;height:40px;border-radius:50%}.item small{display:block;margin-top:2px;font:13px/1.3 'DM Sans',sans-serif;color:var(--apagado)}
+.item:not([aria-expanded=true]):hover{background:var(--verniz2)}.item[aria-expanded=true]{background:var(--barro);color:var(--verniz)}.item[aria-expanded=true] small{color:var(--verniz)}
+.item:focus-visible{outline:3px solid var(--ouro);outline-offset:-3px}
+.portais{align-self:flex-start;margin:auto 0 12px 24px;padding:6px 8px;font-size:14px;color:var(--apagado)}.portais:hover{color:var(--claro);text-decoration:underline;text-underline-offset:4px}.portais:focus-visible{outline:3px solid var(--ouro)}
+.palco{position:relative;min-width:0;overflow:hidden;background:#d9904f}
+/* A cena usa as medidas da pintura (1672 por 941) e cresce até cobrir o espaço; --z e --o aproximam a câmera do modo escolhido. */
+.cena{position:absolute;right:0;bottom:0;width:max(100%,calc(100svh*1.7768));aspect-ratio:1672/941;overflow:hidden;container-type:size;transform:scale(var(--z,1));transform-origin:var(--o,50% 100%);transition:transform 1.8s cubic-bezier(.45,0,.2,1)}
+.cena>*{position:absolute}.cena .tudo{inset:0;width:100%;height:100%;display:block}.cena .frente{left:0;bottom:0;width:100%;display:block}
+/* Frota: cada navio vem do horizonte à esquerda e cresce até a praia à direita. */
+.nau{left:0;top:0;width:22.7cqw;animation:vem 150s linear infinite;animation-delay:var(--d);will-change:transform}
+.nau img{display:block;width:100%;transform-origin:50% 85%;animation:balanco 5.2s ease-in-out infinite alternate;animation-delay:var(--b)}
+.nau:after{content:"";position:absolute;left:4%;right:10%;bottom:-1%;height:9%;border-radius:50%;background:radial-gradient(closest-side,#dfe9df88,#9fc4c044 60%,transparent);transform:rotate(9deg);animation:espuma 2.6s ease-in-out infinite alternate}
+@keyframes vem{from{transform:translate(-9cqw,57.5cqh) scale(.2)}to{transform:translate(98cqw,52cqh) scale(1)}}
+.nau{transform-origin:0 0}
+@keyframes balanco{from{transform:rotate(-5.5deg) translateY(1.2%)}to{transform:rotate(-2.5deg) translateY(-1.2%)}}
+@keyframes espuma{from{opacity:.5;transform:rotate(9deg) scaleX(.92)}to{opacity:1;transform:rotate(9deg) scaleX(1.04)}}
+.ave{left:0;top:0;width:2.1cqw;animation:voa 70s linear infinite;animation-delay:var(--d)}
+.ave svg{display:block;width:100%;overflow:visible}.ave path{fill:none;stroke:#3a2418;stroke-width:3.4;stroke-linecap:round;animation:asa .8s ease-in-out infinite alternate;animation-delay:var(--b);transform-origin:20px 12px}
+@keyframes voa{from{transform:translate(104cqw,var(--y))}50%{transform:translate(48cqw,calc(var(--y) - 7cqh))}to{transform:translate(-6cqw,var(--y))}}
+@keyframes asa{from{transform:scaleY(1)}to{transform:scaleY(.15)}}
+.fogo{left:48.3%;bottom:5.5%;width:15%;height:43%}
+.brilho{left:42%;bottom:-6%;width:27.5%;height:27%;background:radial-gradient(closest-side,#ffb44d66,#ff8a2a22 60%,transparent);animation:brilha 1.7s ease-in-out infinite alternate}
+@keyframes brilha{from{opacity:.55}60%{opacity:.8}to{opacity:1}}
+/* O modo escolhido se abre na própria lista. */
+.abre{padding:12px 32px 16px;background:var(--verniz2);border-bottom:3px solid var(--barro)}.abre[hidden]{display:none}.abre p{font-size:15px;line-height:1.45;color:var(--creme)}
+.rostos{display:flex;gap:5px;margin:0 0 9px}.rostos img{width:42px;height:42px;border-radius:50%;border:2px solid var(--barro)}
+.ouro{display:block;margin-top:11px;padding:11px 16px;border-radius:4px;background:var(--ouro);color:var(--verniz);font-weight:700;font-size:16px;text-align:center}.ouro:hover{background:#ecbb5c}.ouro[aria-disabled=true]{background:#46312a;color:var(--apagado);cursor:default}.ouro:focus-visible,.extra:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.extra{display:block;margin-top:9px;text-align:center;font-size:13px;color:var(--apagado);text-decoration:underline;text-underline-offset:3px}.extra:hover{color:var(--claro)}
+.audio-control{position:fixed;z-index:5;right:14px;top:14px;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border:2px solid var(--barro);border-radius:4px;background:var(--verniz);color:var(--claro);font:400 16px Marcellus,serif;cursor:pointer}.audio-control b{font-weight:400}.audio-control:hover{background:var(--verniz2)}.audio-control.muted{color:var(--apagado)}.audio-control:focus-visible{outline:3px solid var(--ouro)}
+@media(min-width:801px) and (max-height:700px){.nome{padding:14px 32px 10px}.nome h1{font-size:46px}.nome p{font-size:16px}.lista{padding:6px 0}.item{padding:5px 32px;font-size:20px}.item img{width:36px;height:36px}.portais{margin-bottom:6px}}
+@media(max-width:800px){
+ .audio-control{position:absolute}
+ .tela{display:flex;flex-direction:column;height:auto;min-height:100svh;overflow:visible}
+ .palco{order:-1;height:38svh;flex:none;border-bottom:3px solid var(--barro)}.cena{width:max(100%,calc(38svh*1.7768))}
+ .lado{flex:1;border:0}.nome{padding:12px 20px}.nome h1{font-size:36px}.nome p{font-size:16px}.item{padding:6px 20px;font-size:20px}.abre{padding:12px 20px 16px}.portais{margin-left:12px}
 }
-@media(min-width:761px) and (max-height:620px){.selo{display:none}.item{min-height:46px}}
-</style></head><body class="troy-page">
+@media(prefers-reduced-motion:reduce){.cena,.cena *{animation-play-state:paused!important;transition:none}}
+</style></head><body>
 <div class="tela">
-<nav class="menu" aria-label="Modos de jogo">
- <div class="selo" aria-hidden="true">
-  <svg viewBox="0 0 100 100"><defs><linearGradient id="ou" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe2b0"/><stop offset=".6" stop-color="#d9a55c"/><stop offset="1" stop-color="#8f6127"/></linearGradient><linearGradient id="br" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e8ec"/><stop offset="1" stop-color="#7d8790"/></linearGradient></defs>
-   <circle cx="50" cy="52" r="42" fill="none" stroke="url(#br)" stroke-width="6"/><circle cx="50" cy="52" r="33" fill="url(#ou)" stroke="#5a3d17" stroke-width="2"/>
-   <path d="M30 60c0-14 9-25 20-25s20 11 20 25v8H59V56c0-6-4-10-9-10s-9 4-9 10v12H30z" fill="#3a2610"/><path d="M50 20c8 0 14 6 16 14-6-4-11-5-16-5s-10 1-16 5c2-8 8-14 16-14z" fill="#b8262a"/><path d="M47 22h6v24h-6z" fill="#3a2610"/>
-  </svg>
-  <b>ILIA</b><small>GUERRA DE TROIA</small>
- </div>
- <div class="lista">
- <button class="item" type="button" data-m="solo" aria-expanded="false">Jogador Único</button>
- <button class="item" type="button" data-m="multi" aria-expanded="false">Multijogador</button>
- <button class="item" type="button" data-m="historia" aria-expanded="false">Crônicas de Troia</button>
- <button class="item" type="button" data-sub="mesa" aria-expanded="false" aria-controls="sub-mesa"><span>À Mesa</span><span class="tag">EM BREVE</span></button>
- <div class="submenu" id="sub-mesa" hidden>
-  <button class="item" type="button" data-m="coop" aria-expanded="false">Cooperativo</button>
-  <button class="item" type="button" data-m="comp" aria-expanded="false">Competitivo</button>
- </div>
- <button class="item" type="button" data-m="jornada" aria-expanded="false"><span>Jornada</span><span class="tag">EM DESENVOLVIMENTO</span></button>
- <a class="item" href="index.html">← Portais</a>
- </div>
+<nav class="lado" aria-label="Modos de jogo">
+ <div class="nome"><h1>ILIA</h1><p>Guerra de Troia</p></div><div class="faixa"></div>
+ <div class="lista" id="lista"></div>
+ <a class="portais" href="index.html">← Portais</a>
 </nav>
-<main class="palco">
- <div class="logo"><p class="eyebrow">DIANTE DAS MURALHAS, NASCEM AS LENDAS</p><h1>ILIA</h1><p class="sub">Guerra de Troia</p></div>
- <section class="painel" id="painel" hidden aria-live="polite"></section>
- <p class="dica" id="dica">Escolha um modo no menu</p>
+<main class="palco" aria-label="A frota grega chega a Troia ao entardecer">
+ <div class="cena" id="cena" aria-hidden="true"><img class="tudo" id="fundo" src="cooperativo/assets/ceramica/menu-cenario.webp" alt=""><canvas class="tudo" id="vivo"></canvas>
+ <div class="ave" style="--d:-12s;--y:24cqh;--b:-0.1s"><svg viewBox="0 0 40 24"><path d="M2 4Q12 2 20 14Q28 2 38 4"/></svg></div><div class="ave" style="--d:-14s;--y:27cqh;--b:-0.5s"><svg viewBox="0 0 40 24"><path d="M2 4Q12 2 20 14Q28 2 38 4"/></svg></div><div class="ave" style="--d:-15s;--y:22cqh;--b:-0.3s"><svg viewBox="0 0 40 24"><path d="M2 4Q12 2 20 14Q28 2 38 4"/></svg></div><div class="ave" style="--d:-47s;--y:17cqh;--b:-0.6s"><svg viewBox="0 0 40 24"><path d="M2 4Q12 2 20 14Q28 2 38 4"/></svg></div><div class="ave" style="--d:-49s;--y:20cqh;--b:-0.2s"><svg viewBox="0 0 40 24"><path d="M2 4Q12 2 20 14Q28 2 38 4"/></svg></div>
+ <div class="nau" style="--d:-16s;--b:-1s"><img src="cooperativo/assets/ceramica/menu-nau-roxa.webp" alt=""></div><div class="nau" style="--d:-45s;--b:-3.1s"><img src="cooperativo/assets/ceramica/menu-nau-azul.webp" alt=""></div><div class="nau" style="--d:-74s;--b:-2s"><img src="cooperativo/assets/ceramica/menu-nau-verde.webp" alt=""></div><div class="nau" style="--d:-103s;--b:-4.2s"><img src="cooperativo/assets/ceramica/menu-nau-verm.webp" alt=""></div><div class="nau" style="--d:-133s;--b:-0.4s"><img src="cooperativo/assets/ceramica/menu-nau-roxa.webp" alt=""></div>
+ <img class="frente" src="cooperativo/assets/ceramica/menu-frente.webp" alt=""><div class="brilho"></div><canvas class="fogo" id="fogo" width="250" height="404"></canvas></div>
 </main>
 </div>
 <script>
-const MODOS={
- historia:{e:'ANTES DE PARTIR',t:'Crônicas de Troia',d:'Quem eram os gregos e os troianos, a geografia da cidade e as armas da Idade do Bronze.',q:'Leitura · alguns minutos',b:['Ler as crônicas →','cooperativo/historia.html']},
- coop:{pai:'mesa',e:'À MESA · EM BREVE',t:'Cooperativo',d:'Conduza os heróis gregos em uma campanha de exploração, estratégia e união diante de Troia.',q:'1–5 jogadores · em preparação',b:['Ver a versão de teste →','cooperativo/']},
- comp:{pai:'mesa',e:'À MESA · EM BREVE',t:'Competitivo',d:'Dois lados da mesma guerra. Uma nova forma de disputar o destino da cidade está em preparação.',q:'Em preparação',b:['Em breve',null]},
- solo:{e:'A TRÓADE · CONTRA A IA',t:'Jogador Único',d:'Escolha um dos cinco líderes gregos. Cresça seu povo, comercie ou guerreie com os outros reis e leve o cavalo de madeira até os portões de Troia.',q:'1 jogador',b:['Escolher o líder →','cooperativo/territorios.html?modo=solo']},
- multi:{e:'A TRÓADE · DUELO COM OUTRO JOGADOR',t:'Multijogador',d:'Crie uma sala e mande o código para um amigo, ou entre na sala dele. Cada um comanda um povo, e Troia ataca os dois.',q:'2 jogadores, cada um no seu computador',b:['Criar ou entrar numa sala →','cooperativo/territorios.html?modo=multi']},
- jornada:{e:'MODO HISTÓRIA · EM DESENVOLVIMENTO',t:'Jornada',d:'A guerra contada pelos olhos de cada herói. A primeira é a de Ájax: explore a praia, fale com quem encontrar e lute.',q:'1 jogador · em desenvolvimento',b:['Experimentar a jornada de Ájax →','cooperativo/quest-ajax.html'],s:['Teste do mundo em terceira pessoa','cooperativo/mundo.html']}
-};
-const painel=document.getElementById('painel'),dica=document.getElementById('dica'),itens=[...document.querySelectorAll('.item[data-m]')],pais=[...document.querySelectorAll('.item[data-sub]')];
-function submenu(k){pais.forEach(p=>{const on=p.dataset.sub===k;p.setAttribute('aria-expanded',String(on));document.getElementById('sub-'+p.dataset.sub).hidden=!on;});}
-function fechar(){itens.forEach(i=>i.setAttribute('aria-expanded','false'));painel.hidden=true;dica.hidden=false;}
+const C='cooperativo/assets/ceramica/',$=i=>document.getElementById(i);
+const rostos=l=>'<div class="rostos">'+l.map(n=>'<img src="'+C+'rosto-'+n+'.webp" alt="">').join('')+'</div>';
+// z e o: quanto a câmera se aproxima e de que ponto da pintura.
+const MODOS=[
+ {k:'solo',t:'Jogador Único',s:'Contra a IA',i:'heroi',d:'Escolha um líder grego, faça seu povo crescer e leve o cavalo até Troia.',b:['Escolher o líder','cooperativo/territorios.html?modo=solo'],a:rostos(['agamemnon','menelau','ajax','aquiles','odisseu']),z:1,o:'60% 100%'},
+ {k:'multi',t:'Multijogador',s:'Duelo com outro jogador',i:'guerra',d:'Cada um comanda um povo, e Troia ataca os dois.',b:['Criar ou entrar numa sala','cooperativo/territorios.html?modo=multi'],z:1.3,o:'52% 82%'},
+ {k:'historia',t:'Crônicas de Troia',s:'A história da guerra',i:'altar',d:'Quem eram os gregos e os troianos, a cidade e as armas.',b:['Ler as crônicas','cooperativo/historia.html'],z:1.5,o:'94% 12%'},
+ {k:'mesa',t:'À Mesa',s:'Em breve',i:'tenda',d:'O jogo de tabuleiro, com o computador narrando e comandando Troia.',b:['Em breve',null],z:1.5,o:'100% 100%'},
+ {k:'jornada',t:'Jornada',s:'Em desenvolvimento',i:'explorar',d:'A guerra pelos olhos de cada herói. A primeira é a de Ájax.',b:['Experimentar','cooperativo/quest-ajax.html'],x:['Teste do mundo em terceira pessoa','cooperativo/mundo.html'],z:1.5,o:'56% 100%'}
+];
+$('lista').innerHTML=MODOS.map(m=>'<button class="item" type="button" data-m="'+m.k+'" aria-controls="abre-'+m.k+'"><img src="'+C+m.i+'.webp" alt=""><span>'+m.t+'<small>'+m.s+'</small></span></button><div class="abre" id="abre-'+m.k+'" hidden>'+(m.a||'')+'<p>'+m.d+'</p>'+
+ // Modo fechado: sem endereço, o botão não leva a lugar nenhum.
+ (m.b[1]?'<a class="ouro" href="'+m.b[1]+'">'+m.b[0]+'</a>':'<span class="ouro" aria-disabled="true">'+m.b[0]+'</span>')+(m.x?'<a class="extra" href="'+m.x[1]+'">'+m.x[0]+'</a>':'')+'</div>').join('');
 function abrir(k){
- const m=MODOS[k],aberto=itens.find(i=>i.dataset.m===k).getAttribute('aria-expanded')==='true';
- itens.forEach(i=>i.setAttribute('aria-expanded',String(!aberto&&i.dataset.m===k)));
- submenu(m.pai||null);
- if(aberto){fechar();return;}
- const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- painel.innerHTML='<p class="eyebrow">'+m.e+'</p><h2>'+esc(m.t)+'</h2><p>'+esc(m.d)+'</p><p class="details">'+esc(m.q)+'</p>'+
-  (m.b[1]?'<a class="button" href="'+m.b[1]+'">'+m.b[0]+'</a>':'<span class="button" aria-disabled="true">'+m.b[0]+'</span>')+
-  (m.s?'<a class="sub-link" href="'+m.s[1]+'">'+m.s[0]+'</a>':'');
- painel.hidden=false;dica.hidden=true;
- // reinicia a animação de abrir
- painel.style.animation='none';void painel.offsetWidth;painel.style.animation='';
- try{sessionStorage.setItem('ilia-modo',k);}catch(e){}
+ const m=MODOS.find(m=>m.k===k)||MODOS[0];
+ for(const b of document.querySelectorAll('[data-m]')){const on=b.dataset.m===m.k;b.setAttribute('aria-expanded',String(on));$('abre-'+b.dataset.m).hidden=!on;}
+ $('cena').style.setProperty('--z',m.z);$('cena').style.setProperty('--o',m.o);
+ try{sessionStorage.setItem('ilia-modo',m.k);}catch(e){}
 }
-itens.forEach(i=>i.addEventListener('click',()=>abrir(i.dataset.m)));
-pais.forEach(p=>p.addEventListener('click',()=>{const abre=p.getAttribute('aria-expanded')!=='true';fechar();submenu(abre?p.dataset.sub:null);}));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!painel.hidden){const a=itens.find(i=>i.getAttribute('aria-expanded')==='true');if(a)abrir(a.dataset.m);}});
+$('lista').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)abrir(b.dataset.m);});
 // Ao voltar de um jogo, reabre o último modo visto.
-try{const k=sessionStorage.getItem('ilia-modo');if(k&&MODOS[k])abrir(k);}catch(e){}
+let ultimo=null;try{ultimo=sessionStorage.getItem('ilia-modo');}catch(e){}
+abrir(ultimo);
+
+// ---------- Cena viva. Sem WebGL ou com "menos movimento" no sistema, fica a pintura parada.
+const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function mar(){
+ const cv=$('vivo'),gl=cv.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'});if(!gl)return null;
+ const sh=(t,c)=>{const o=gl.createShader(t);gl.shaderSource(o,c);gl.compileShader(o);return o;},pr=gl.createProgram();
+ gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
+ // u.y cresce para baixo. Máscara: vermelho = mar, verde = nuvens. As ondas crescem do horizonte (.606) até a praia.
+ gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 u;uniform sampler2D f,m;uniform float t;
+ void main(){vec4 k=texture2D(m,u);float p=clamp((u.y-.606)/.3,0.,1.),e=mix(260.,52.,sqrt(p));vec2 d;
+ d.x=(sin(u.y*e+t*.9)+.6*sin(u.y*e*1.7-t*1.3+u.x*14.))*mix(.0012,.0055,p);
+ d.y=(sin(u.x*mix(90.,26.,p)+t*.8+u.y*40.)+.5*sin(u.x*mix(150.,47.,p)-t*1.1))*mix(.0006,.0042,p);
+ d*=k.r;
+ d.x+=k.g*.009*sin(t*.11+u.y*5.);d.y+=k.g*.0016*sin(t*.17+u.x*7.);
+ vec3 c=texture2D(f,u+d).rgb;
+ // brilho do sol correndo na água
+ float s=exp(-pow((u.x-.55)/.085,2.))*k.r*(1.-p*.75),b=sin(u.y*e*1.9-t*1.6+sin(u.x*38.+t)*1.4);
+ c+=vec3(1.,.72,.36)*s*smoothstep(.72,1.,b)*.38;
+ gl_FragColor=vec4(c,1.);}`));
+ gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;gl.useProgram(pr);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(pr,0,'p');gl.vertexAttribPointer(gl.getAttribLocation(pr,'p'),2,gl.FLOAT,false,0,0);
+ const tex=(n,im)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);for(const[a,b]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b);};
+ return Promise.all([$('fundo').src,C+'menu-mascara.webp'].map(s=>{const i=new Image();i.src=s;return i.decode().then(()=>i);})).then(l=>{
+  l.forEach((i,n)=>tex(n,i));gl.uniform1i(gl.getUniformLocation(pr,'f'),0);gl.uniform1i(gl.getUniformLocation(pr,'m'),1);
+  const T=gl.getUniformLocation(pr,'t');return t=>{const w=Math.min(1672,Math.round(cv.clientWidth*Math.min(devicePixelRatio,1.5)));if(cv.width!==w){cv.width=w;cv.height=Math.round(w*941/1672);gl.viewport(0,0,cv.width,cv.height);}gl.uniform1f(T,t);gl.drawArrays(gl.TRIANGLES,0,3);};});
+}
+// Fogueira no mesmo jeito chapado da pintura: gotas que sobem e encolhem, fumaça e fagulhas.
+const fogo=(()=>{const x=$('fogo').getContext('2d'),L=[],R=(a,b)=>a+Math.random()*(b-a);let solta=0;
+ return dt=>{solta+=dt;while(solta>.03){solta-=.03;const q=Math.random();
+   L.push(q<.1?{k:'s',x:R(112,138),y:300,vx:R(2,9),vy:-R(26,38),r:R(7,11),v:R(6,9)}:q<.17?{k:'f',x:R(105,145),y:340,vx:R(-12,14),vy:-R(60,110),r:R(1.2,2.2),v:R(1.2,2.4)}:{k:'c',x:125+R(-26,26)*Math.random(),y:R(366,376),vx:R(-5,5),vy:-R(48,92),r:R(13,21),v:R(.6,1.05)});L[L.length-1].t=0;L[L.length-1].g=R(0,6);}
+  x.clearRect(0,0,250,404);
+  for(let i=L.length-1;i>=0;i--){const o=L[i];o.t+=dt;if(o.t>o.v){L.splice(i,1);continue;}o.x+=(o.vx+Math.sin(o.t*5+o.g)*9+(o.k==='c'?(125-o.x)*1.6:0))*dt;o.y+=o.vy*dt;}
+  for(const o of L)if(o.k==='s'){const p=o.t/o.v;x.globalAlpha=.2*Math.min(1,p*5)*(1-p);x.fillStyle='#4a3527';x.beginPath();x.arc(o.x,o.y,o.r*(1+p*2.3),0,7);x.fill();}
+  x.globalAlpha=1;
+  for(const[cor,m]of[['#c8502a',1],['#e88a2e',.7],['#f8cf6a',.4]]){x.fillStyle=cor;for(const o of L)if(o.k==='c'){const r=o.r*(1-o.t/o.v)*m;if(r<.8)continue;const y=o.y+(1-m)*10;x.beginPath();x.moveTo(o.x+Math.sin(o.t*8+o.g)*r*.4,y-r*2.3);x.quadraticCurveTo(o.x+r*1.25,y-r*.3,o.x+r*.8,y+r*.5);x.quadraticCurveTo(o.x,y+r*1.3,o.x-r*.8,y+r*.5);x.quadraticCurveTo(o.x-r*1.25,y-r*.3,o.x+Math.sin(o.t*8+o.g)*r*.4,y-r*2.3);x.fill();}}
+  x.fillStyle='#ffc765';for(const o of L)if(o.k==='f'){x.globalAlpha=1-o.t/o.v;x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fill();}x.globalAlpha=1;};})();
+if(calmo){for(let i=0;i<60;i++)fogo(.033);}
+else{let onda=null,ant=0;Promise.resolve().then(mar).then(f=>{if(f)onda=f;else $('vivo').hidden=true;}).catch(()=>{$('vivo').hidden=true;});$('vivo').style.visibility='hidden';
+ for(let i=0;i<60;i++)fogo(.033);
+ // 30 quadros por segundo bastam; com a aba escondida, o navegador para sozinho.
+ const passo=t=>{requestAnimationFrame(passo);if(t-ant<31)return;const dt=Math.min(.1,(t-ant)/1000);ant=t;if(onda){onda(t/1000);$('vivo').style.visibility='';}fogo(dt);};requestAnimationFrame(passo);}
 </script>
 </body></html>

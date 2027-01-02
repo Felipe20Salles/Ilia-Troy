@@ -9,16 +9,20 @@
  const read=(key,fallback)=>{try{const value=localStorage.getItem(key);return value===null?fallback:JSON.parse(value);}catch(_){return fallback;}};
  const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch(_){}};
  let enabled=read(ENABLED_KEY,true),musicVolume=read(MUSIC_VOLUME_KEY,.22),sfxVolume=read(SFX_VOLUME_KEY,.7);
+ // Volume geral: o mesmo número de 0 a 100 do jogo da Tróade (ilia-volume-v1). Em 70, o padrão, nada muda.
+ const GENERAL_KEY='ilia-volume-v1',CURVE=1.6,general=()=>{const v=read(GENERAL_KEY,null)?.geral;return Number.isFinite(v)?Math.min(100,Math.max(0,v)):70;};
+ let level=(general()/70)**CURVE;
+ const musicLevel=()=>Math.min(1,musicVolume*musicGain*level),sfxLevel=()=>sfxVolume*level;
  // data-music-gain nivela trilhas gravadas mais altas ou mais baixas que The Fight.
  const musicGain=Number(script.dataset.musicGain)||1;
  const playingMission=()=>document.body.classList.contains('game-active');
  function ensureContext(){
-  if(!context){const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext)return null;context=new AudioContext();master=context.createGain();master.gain.value=sfxVolume;master.connect(context.destination);}
+  if(!context){const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext)return null;context=new AudioContext();master=context.createGain();master.gain.value=sfxLevel();master.connect(context.destination);}
   if(context.state==='suspended')context.resume().catch(()=>{});
   return context;
  }
  function ensureMusic(){
-  if(!music){music=new Audio(musicURL);music.loop=true;music.preload='auto';music.volume=musicVolume*musicGain;music.setAttribute('data-track',musicTitle);
+  if(!music){music=new Audio(musicURL);music.loop=true;music.preload='auto';music.volume=musicLevel();music.setAttribute('data-track',musicTitle);
    let saved=0;try{saved=Number(sessionStorage.getItem(POSITION_KEY))||0;}catch(_){}
    if(saved>0)music.addEventListener('loadedmetadata',()=>{if(saved<music.duration)music.currentTime=saved;},{once:true});}
   return music;
@@ -27,28 +31,64 @@
   document.querySelectorAll('[data-audio-toggle]').forEach(button=>{
    const active=enabled;
    button.classList.toggle('muted',!active);
-   button.setAttribute('aria-pressed',String(active));
-   button.setAttribute('aria-label',active?'Desativar sons':'Ativar sons');
-   button.title=playingMission()?(active?'Efeitos sonoros ligados':'Efeitos sonoros desligados'):(active?musicTitle+' — música ligada':'Música desligada');
+   button.setAttribute('aria-label','Som e volume');
+   button.title=active?'Som e volume':'Som desligado';
    const waves=active?'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>':'<path d="m16.5 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
-   button.innerHTML=`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>${waves}</svg><b>${playingMission()?'Sons':'Trilha'}</b>`;
+   button.innerHTML=`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>${waves}</svg><b>Som</b>`;
   });
  }
  function playMusic(){
   const track=ensureMusic();
   if(!enabled||playingMission()||document.hidden){track.pause();return;}
-  if(track.paused){track.volume=0;clearInterval(track._fadeIn);track._fadeIn=setInterval(()=>{track.volume=Math.min(musicVolume*musicGain,track.volume+musicVolume*musicGain/40);if(track.volume>=musicVolume*musicGain)clearInterval(track._fadeIn);},75);}else track.volume=musicVolume*musicGain;
+  if(track.paused){track.volume=0;clearInterval(track._fadeIn);track._fadeIn=setInterval(()=>{const top=musicLevel();track.volume=Math.min(top,track.volume+top/40);if(track.volume>=top)clearInterval(track._fadeIn);},75);}else track.volume=musicLevel();
   track.play().then(()=>{unlocked=true;}).catch(()=>{});
  }
  function stopMusic(){if(music)music.pause();}
  function savePosition(){if(music&&music.currentTime>0)try{sessionStorage.setItem(POSITION_KEY,String(music.currentTime));}catch(_){}}
  function toggleAmbience(){enabled?resumeAmbience():pauseAmbience();}
- function toggle(){if(enabled&&!playingMission()&&(!music||music.paused)){unlocked=true;ensureContext();playMusic();syncButton();return;}enabled=!enabled;write(ENABLED_KEY,enabled);unlocked=true;if(enabled){ensureContext();playMusic();effect('ui');}else{stopMusic();voiceEl?.pause();}toggleAmbience();syncButton();}
+ function toggle(){enabled=!enabled;write(ENABLED_KEY,enabled);unlocked=true;if(enabled){ensureContext();playMusic();effect('ui');}else{stopMusic();voiceEl?.pause();}toggleAmbience();syncButton();}
  function tone(start,end,duration,volume,type='sine',delay=0){
   const ctx=ensureContext();if(!ctx)return;const at=ctx.currentTime+delay,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.setValueAtTime(start,at);osc.frequency.exponentialRampToValueAtTime(Math.max(25,end),at+duration);gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(volume,at+.012);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+duration+.02);
  }
  function noise(duration,volume,filterFrequency,delay=0){
   const ctx=ensureContext();if(!ctx)return;const at=ctx.currentTime+delay,length=Math.max(1,Math.floor(ctx.sampleRate*duration)),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=buffer;filter.type='bandpass';filter.frequency.value=filterFrequency;filter.Q.value=.7;gain.gain.setValueAtTime(volume,at);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);source.connect(filter);filter.connect(gain);gain.connect(master);source.start(at);source.stop(at+duration+.02);
+ }
+ // O botão abre os volumes, como no jogo da Tróade. Os estilos vão junto porque cada página tem a sua folha.
+ const DEFAULT_MUSIC=.22,DEFAULT_SFX=.7,toSlider=(v,base)=>Math.min(100,Math.round(100*(v/base)**(1/CURVE)/5)*5);
+ let panel=null;
+ function setVolume(kind,v){
+  if(kind==='geral'){const all=read(GENERAL_KEY,{})||{};all.geral=v;write(GENERAL_KEY,all);level=(v/70)**CURVE;}
+  else if(kind==='musica'){musicVolume=DEFAULT_MUSIC*(v/100)**CURVE;write(MUSIC_VOLUME_KEY,musicVolume);}
+  else{sfxVolume=DEFAULT_SFX*(v/100)**CURVE;write(SFX_VOLUME_KEY,sfxVolume);}
+  if(music){clearInterval(music._fadeIn);music.volume=musicLevel();}
+  if(master)master.gain.value=sfxLevel();
+  if(voiceEl)voiceEl.volume=Math.min(1,sfxLevel());
+  if(v>0&&!enabled)toggle();
+ }
+ function buildPanel(){
+  const style=document.createElement('style');style.textContent=`#som-painel{position:fixed;z-index:1000;box-sizing:border-box;width:250px;max-width:calc(100vw - 16px);padding:12px 14px;border:2px solid #c8673a;border-radius:4px;background:#1c1311;color:#f1e2c3;font:14px/1.3 'DM Sans',system-ui,sans-serif;letter-spacing:0;text-align:left;text-transform:none;box-shadow:0 8px 24px #0008}#som-painel[hidden]{display:none}#som-painel label{display:block;margin:0 0 9px}#som-painel span{display:flex;justify-content:space-between}#som-painel output{color:#dda743;font-variant-numeric:tabular-nums}#som-painel input{display:block;width:100%;height:26px;margin:0;padding:0;accent-color:#dda743;cursor:pointer}#som-painel button{width:100%;min-height:36px;border:1px solid #c8673a;border-radius:4px;background:#2e1f19;color:#f1e2c3;font:600 13px 'DM Sans',system-ui,sans-serif;cursor:pointer}#som-painel button:hover{background:#4a2f23}#som-painel :focus-visible{outline:3px solid #dda743;outline-offset:2px}`;
+  document.head.append(style);
+  panel=document.createElement('div');panel.id='som-painel';panel.hidden=true;panel.setAttribute('role','group');panel.setAttribute('aria-label','Volume do som');
+  panel.innerHTML=[['geral','Volume geral',general()],['musica','Música',toSlider(musicVolume,DEFAULT_MUSIC)],['efeitos','Efeitos e vozes',toSlider(sfxVolume,DEFAULT_SFX)]].map(([k,n,v])=>`<label><span>${n}<output>${v}</output></span><input type="range" min="0" max="100" step="5" value="${v}" data-volume="${k}"></label>`).join('')+'<button type="button"></button>';
+  document.body.append(panel);
+  panel.addEventListener('input',event=>{const input=event.target;setVolume(input.dataset.volume,Number(input.value));input.previousElementSibling.querySelector('output').textContent=input.value;syncPanel();});
+  // Soltar o controle toca uma amostra; a música já se ouve na hora.
+  panel.addEventListener('change',event=>{if(event.target.dataset.volume!=='musica')cue('espada');});
+  panel.querySelector('button').addEventListener('click',()=>{toggle();syncPanel();});
+  document.addEventListener('pointerdown',event=>{if(!panel.hidden&&!panel.contains(event.target)&&!event.target.closest?.('[data-audio-toggle]'))openPanel(null);});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){openPanel(null);event.stopImmediatePropagation();}},true);
+ }
+ function syncPanel(){panel.querySelector('button').textContent=enabled?'Desligar todo o som':'Ligar o som';}
+ function openPanel(button){
+  if(!panel){if(!button)return;buildPanel();}
+  panel.hidden=!button;document.querySelectorAll('[data-audio-toggle]').forEach(b=>b.setAttribute('aria-expanded',String(b===button)));
+  if(!button)return;syncPanel();
+  const r=button.getBoundingClientRect(),left=Math.max(8,Math.min(innerWidth-258,r.right-250));
+  panel.style.left=left+'px';panel.style.top=Math.max(8,Math.min(innerHeight-panel.offsetHeight-8,r.bottom+8))+'px';
+ }
+ function pressSound(button){
+  if(enabled&&!playingMission()&&(!music||music.paused)){unlocked=true;ensureContext();playMusic();}
+  openPanel(panel&&!panel.hidden?null:button);
  }
  function effect(name){
   if(!enabled)return;unlocked=true;ensureContext();
@@ -96,7 +136,7 @@
  // Cada tropa troiana, quando o aviso dela aparece: o som da arma e, se ela feriu um herói, o grito do ferido logo depois.
  function trojan(step){if(!step)return;troyStarted=true;for(const a of step.hits||[])if(a.hero==='ajax'&&survivorHp!==null){survivorHp-=a.damage;if(survivorHp<=1){survivorHp=null;speak('ajax-sobrevivente');}}const intent=(step.intent||'').toLocaleLowerCase('pt-BR'),hit=(step.hits||[]).some(h=>h.damage>0);if(intent.includes('atirar')||(intent.includes('atacar')&&['arqueiro','paris'].includes(step.type)))cue('flecha');else if(intent.includes('atacar')||hit)cue(['arqueiro','paris'].includes(step.type)?'flecha':'espada');else if(intent.includes('sabotar'))cue('escudo');else cue('marcha');if(hit)setTimeout(()=>cue('ferido'),450);}
  function mount(){
-  const header=document.querySelector('header'),host=header||document.body;if(!host.querySelector('[data-audio-toggle]')){const button=document.createElement('button');button.type='button';button.className='audio-control'+(header?'':' audio-control-floating');button.dataset.audioToggle='';button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggle();});const rules=header?.querySelector('#rules-button');header?header.insertBefore(button,rules||null):host.appendChild(button);}
+  const header=document.querySelector('header'),host=header||document.body;if(!host.querySelector('[data-audio-toggle]')){const button=document.createElement('button');button.type='button';button.className='audio-control'+(header?'':' audio-control-floating');button.dataset.audioToggle='';button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();pressSound(button);});const rules=header?.querySelector('#rules-button');header?header.insertBefore(button,rules||null):host.appendChild(button);}
   syncButton();
   const observer=new MutationObserver(()=>{syncButton();playingMission()?stopMusic():playMusic();});observer.observe(document.body,{attributes:true,attributeFilter:['class']});
   const unlockEvents=['pointerdown','keydown','touchstart'];
@@ -104,7 +144,7 @@
   unlockEvents.forEach(type=>document.addEventListener(type,unlock,true));
   // Captura: lê o botão antes de a tela redesenhar. O peão já selecionado abre a peça e não fala.
   document.addEventListener('click',event=>{const el=event.target.closest?.('[data-command="hero"],[data-command="toggle-hero"],.mesa-board [data-hero]');if(!el||el.matches('.selected')||(el.dataset.command==='toggle-hero'&&el.getAttribute('aria-pressed')==='true'))return;chooseHero(el.dataset.id||el.dataset.hero);},true);
-  document.addEventListener('click',event=>{if(event.target.closest('button,a')&&!event.target.closest('[data-audio-toggle]'))effect('ui');});
+  document.addEventListener('click',event=>{if(event.target.closest('button,a')&&!event.target.closest('[data-audio-toggle],#som-painel'))effect('ui');});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){savePosition();stopMusic();pauseAmbience();}else{playMusic();resumeAmbience();}});
   window.addEventListener('pagehide',savePosition);
   playMusic();
@@ -145,7 +185,7 @@
  // Uma voz por vez: a fala nova interrompe a anterior.
  const VOICE_SLOT=2500,CHOSEN_LINES=3,CHOSEN_RESET=5000;let voiceEl=null,chosen={id:null,n:0,at:0},survivorHp=null,troyStarted=false;
  const slug=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,'-');
- function speak(name){if(!enabled)return;unlocked=true;voiceEl??=new Audio();voiceEl.pause();voiceEl.src=new URL('audio/falas/'+name+'.mp3',script.src).href;voiceEl.volume=Math.max(0,Math.min(1,sfxVolume));voiceEl.play().catch(()=>{});}
+ function speak(name){if(!enabled)return;unlocked=true;voiceEl??=new Audio();voiceEl.pause();voiceEl.src=new URL('audio/falas/'+name+'.mp3',script.src).href;voiceEl.volume=Math.max(0,Math.min(1,sfxLevel()));voiceEl.play().catch(()=>{});}
  function chooseHero(id){const now=performance.now(),n=chosen.id===id&&chosen.n<CHOSEN_LINES&&now-chosen.at<CHOSEN_RESET?chosen.n+1:1;chosen={id,n,at:now};speak(id+'-escolhido-'+n);}
  // Caído entra na fila dos sons de momento, depois da queda que o aviso acabou de pedir.
  function fallen(ids){const list=[...(ids||[])];setTimeout(()=>{for(const id of list){const now=performance.now(),start=Math.max(now,busyUntil);busyUntil=start+VOICE_SLOT;setTimeout(()=>speak(id+'-caido'),start-now);}});}

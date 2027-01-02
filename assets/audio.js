@@ -1,5 +1,7 @@
 (function(){
  'use strict';
+ // Página aberta por cima de outra que já tem som (Crônicas no menu): a música e o botão ficam com a de baixo.
+ if(window.frameElement?.dataset.semSom!==undefined){document.documentElement.classList.add('sem-som');return;}
  const ENABLED_KEY='ilia-audio-enabled-v1',POSITION_BASE='ilia-music-position-v1',MUSIC_VOLUME_KEY='ilia-music-volume-v1',SFX_VOLUME_KEY='ilia-sfx-volume-v1';
  const script=document.currentScript;
  // Cada página pode trazer a sua trilha (data-music e data-music-title no <script>); sem isso, toca The Fight, a trilha da campanha de Troia.

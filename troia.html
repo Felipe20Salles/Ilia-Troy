@@ -17,7 +17,9 @@ h1,h2{font-family:Marcellus,serif;font-weight:400;margin:0;line-height:1.1}p{mar
 .item img{width:40px;height:40px;border-radius:50%}.item small{display:block;margin-top:2px;font:13px/1.3 'DM Sans',sans-serif;color:var(--apagado)}
 .item:not([aria-expanded=true]):hover{background:var(--verniz2)}.item[aria-expanded=true]{background:var(--barro);color:var(--verniz)}.item[aria-expanded=true] small{color:var(--verniz)}
 .item:focus-visible{outline:3px solid var(--ouro);outline-offset:-3px}
-.portais{align-self:flex-start;margin:auto 0 12px 24px;padding:6px 8px;font-size:14px;color:var(--apagado)}.portais:hover{color:var(--claro);text-decoration:underline;text-underline-offset:4px}.portais:focus-visible{outline:3px solid var(--ouro)}
+.sair{flex:none;margin:auto 32px 26px;padding:10px 16px;border:2px solid var(--barro);border-radius:4px;font:400 18px/1.2 Marcellus,serif;text-align:center}.sair:hover{background:var(--verniz2);border-color:var(--ouro)}.sair:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+/* As Crônicas abrem por cima do menu, na mesma página, para a música não parar. */
+.cronicas{position:fixed;inset:0;z-index:4;width:100%;height:100%;border:0;background:transparent}body.lendo{overflow:hidden}body.lendo .audio-control{position:fixed}
 .palco{position:relative;min-width:0;overflow:hidden;background:#d9904f}
 /* A cena usa as medidas da pintura (1672 por 941) e cresce até cobrir o espaço; --z e --o aproximam a câmera do modo escolhido. */
 .cena{position:absolute;right:0;bottom:0;width:max(100%,calc(100svh*1.7768));aspect-ratio:1672/941;overflow:hidden;container-type:size;transform:scale(var(--z,1));transform-origin:var(--o,50% 100%);transition:transform 1.8s cubic-bezier(.45,0,.2,1)}
@@ -34,7 +36,8 @@ h1,h2{font-family:Marcellus,serif;font-weight:400;margin:0;line-height:1.1}p{mar
 .ave svg{display:block;width:100%;overflow:visible}.ave path{fill:none;stroke:#3a2418;stroke-width:3.4;stroke-linecap:round;animation:asa .8s ease-in-out infinite alternate;animation-delay:var(--b);transform-origin:20px 12px}
 @keyframes voa{from{transform:translate(104cqw,var(--y))}50%{transform:translate(48cqw,calc(var(--y) - 7cqh))}to{transform:translate(-6cqw,var(--y))}}
 @keyframes asa{from{transform:scaleY(1)}to{transform:scaleY(.15)}}
-.fogo{left:48.3%;bottom:5.5%;width:15%;height:43%}
+.fogo{left:47.67%;top:62.7%;width:16.27%;height:30.82%}.ar{left:48.18%;top:44.74%;width:15.25%;height:54.2%}
+.luz{left:36.07%;top:80.77%;width:39.47%;height:24.44%;background:radial-gradient(closest-side,#ffa03a66,#ff8a2a22 55%,transparent);mix-blend-mode:soft-light}
 .brilho{left:42%;bottom:-6%;width:27.5%;height:27%;background:radial-gradient(closest-side,#ffb44d66,#ff8a2a22 60%,transparent);animation:brilha 1.7s ease-in-out infinite alternate}
 @keyframes brilha{from{opacity:.55}60%{opacity:.8}to{opacity:1}}
 /* O modo escolhido se abre na própria lista. */
@@ -43,12 +46,12 @@ h1,h2{font-family:Marcellus,serif;font-weight:400;margin:0;line-height:1.1}p{mar
 .ouro{display:block;margin-top:11px;padding:11px 16px;border-radius:4px;background:var(--ouro);color:var(--verniz);font-weight:700;font-size:16px;text-align:center}.ouro:hover{background:#ecbb5c}.ouro[aria-disabled=true]{background:#46312a;color:var(--apagado);cursor:default}.ouro:focus-visible,.extra:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .extra{display:block;margin-top:9px;text-align:center;font-size:13px;color:var(--apagado);text-decoration:underline;text-underline-offset:3px}.extra:hover{color:var(--claro)}
 .audio-control{position:fixed;z-index:5;right:14px;top:14px;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border:2px solid var(--barro);border-radius:4px;background:var(--verniz);color:var(--claro);font:400 16px Marcellus,serif;cursor:pointer}.audio-control b{font-weight:400}.audio-control:hover{background:var(--verniz2)}.audio-control.muted{color:var(--apagado)}.audio-control:focus-visible{outline:3px solid var(--ouro)}
-@media(min-width:801px) and (max-height:700px){.nome{padding:14px 32px 10px}.nome h1{font-size:46px}.nome p{font-size:16px}.lista{padding:6px 0}.item{padding:5px 32px;font-size:20px}.item img{width:36px;height:36px}.portais{margin-bottom:6px}}
+@media(min-width:801px) and (max-height:700px){.nome{padding:14px 32px 10px}.nome h1{font-size:46px}.nome p{font-size:16px}.lista{padding:6px 0}.item{padding:5px 32px;font-size:20px}.item img{width:36px;height:36px}.sair{margin-bottom:12px;padding:7px 16px}}
 @media(max-width:800px){
  .audio-control{position:absolute}
  .tela{display:flex;flex-direction:column;height:auto;min-height:100svh;overflow:visible}
  .palco{order:-1;height:38svh;flex:none;border-bottom:3px solid var(--barro)}.cena{width:max(100%,calc(38svh*1.7768))}
- .lado{flex:1;border:0}.nome{padding:12px 20px}.nome h1{font-size:36px}.nome p{font-size:16px}.item{padding:6px 20px;font-size:20px}.abre{padding:12px 20px 16px}.portais{margin-left:12px}
+ .lado{flex:1;border:0}.nome{padding:12px 20px}.nome h1{font-size:36px}.nome p{font-size:16px}.item{padding:6px 20px;font-size:20px}.abre{padding:12px 20px 16px}.sair{margin:10px 20px 20px}
 }
 @media(prefers-reduced-motion:reduce){.cena,.cena *{animation-play-state:paused!important;transition:none}}
 </style></head><body>
@@ -56,13 +59,13 @@ h1,h2{font-family:Marcellus,serif;font-weight:400;margin:0;line-height:1.1}p{mar
 <nav class="lado" aria-label="Modos de jogo">
  <div class="nome"><h1>ILIA</h1><p>Guerra de Troia</p></div><div class="faixa"></div>
  <div class="lista" id="lista"></div>
- <a class="portais" href="index.html">← Portais</a>
+ <a class="sair" href="index.html">Sair do Jogo</a>
 </nav>
 <main class="palco" aria-label="A frota grega chega a Troia ao entardecer">
  <div class="cena" id="cena" aria-hidden="true"><img class="tudo" id="fundo" src="cooperativo/assets/ceramica/menu-cenario.webp" alt=""><canvas class="tudo" id="vivo"></canvas>
  <div class="ave" style="--d:-12s;--y:24cqh;--b:-0.1s"><svg viewBox="0 0 40 24"><path d="M2 4Q12 2 20 14Q28 2 38 4"/></svg></div><div class="ave" style="--d:-14s;--y:27cqh;--b:-0.5s"><svg viewBox="0 0 40 24"><path d="M2 4Q12 2 20 14Q28 2 38 4"/></svg></div><div class="ave" style="--d:-15s;--y:22cqh;--b:-0.3s"><svg viewBox="0 0 40 24"><path d="M2 4Q12 2 20 14Q28 2 38 4"/></svg></div><div class="ave" style="--d:-47s;--y:17cqh;--b:-0.6s"><svg viewBox="0 0 40 24"><path d="M2 4Q12 2 20 14Q28 2 38 4"/></svg></div><div class="ave" style="--d:-49s;--y:20cqh;--b:-0.2s"><svg viewBox="0 0 40 24"><path d="M2 4Q12 2 20 14Q28 2 38 4"/></svg></div>
  <div class="nau" style="--d:-16s;--b:-1s"><img src="cooperativo/assets/ceramica/menu-nau-roxa.webp" alt=""></div><div class="nau" style="--d:-45s;--b:-3.1s"><img src="cooperativo/assets/ceramica/menu-nau-azul.webp" alt=""></div><div class="nau" style="--d:-74s;--b:-2s"><img src="cooperativo/assets/ceramica/menu-nau-verde.webp" alt=""></div><div class="nau" style="--d:-103s;--b:-4.2s"><img src="cooperativo/assets/ceramica/menu-nau-verm.webp" alt=""></div><div class="nau" style="--d:-133s;--b:-0.4s"><img src="cooperativo/assets/ceramica/menu-nau-roxa.webp" alt=""></div>
- <img class="frente" src="cooperativo/assets/ceramica/menu-frente.webp" alt=""><div class="brilho"></div><canvas class="fogo" id="fogo" width="250" height="404"></canvas></div>
+ <img class="frente" src="cooperativo/assets/ceramica/menu-frente.webp" alt=""><div class="brilho"></div><div class="luz" id="luz"></div><canvas class="fogo" id="fogo" width="272" height="290"></canvas><canvas class="ar" id="ar" width="300" height="600"></canvas></div>
 </main>
 </div>
 <script>
@@ -70,7 +73,7 @@ const C='cooperativo/assets/ceramica/',$=i=>document.getElementById(i);
 const rostos=l=>'<div class="rostos">'+l.map(n=>'<img src="'+C+'rosto-'+n+'.webp" alt="">').join('')+'</div>';
 // z e o: quanto a câmera se aproxima e de que ponto da pintura.
 const MODOS=[
- {k:'solo',t:'Jogador Único',s:'Contra a IA',i:'heroi',d:'Escolha um líder grego, faça seu povo crescer e leve o cavalo até Troia.',b:['Escolher o líder','cooperativo/territorios.html?modo=solo'],a:rostos(['agamemnon','menelau','ajax','aquiles','odisseu']),z:1,o:'60% 100%'},
+ {k:'solo',t:'Jogador Único',s:'Contra a IA',i:'heroi',d:'Escolha um líder grego, faça seu povo crescer e conquiste Troia.',b:['Escolher o líder','cooperativo/territorios.html?modo=solo'],a:rostos(['agamemnon','menelau','ajax','aquiles','odisseu']),z:1,o:'60% 100%'},
  {k:'multi',t:'Multijogador',s:'Duelo com outro jogador',i:'guerra',d:'Cada um comanda um povo, e Troia ataca os dois.',b:['Criar ou entrar numa sala','cooperativo/territorios.html?modo=multi'],z:1.3,o:'52% 82%'},
  {k:'historia',t:'Crônicas de Troia',s:'A história da guerra',i:'altar',d:'Quem eram os gregos e os troianos, a cidade e as armas.',b:['Ler as crônicas','cooperativo/historia.html'],z:1.5,o:'94% 12%'},
  {k:'mesa',t:'À Mesa',s:'Em breve',i:'tenda',d:'O jogo de tabuleiro, com o computador narrando e comandando Troia.',b:['Em breve',null],z:1.5,o:'100% 100%'},
@@ -79,16 +82,28 @@ const MODOS=[
 $('lista').innerHTML=MODOS.map(m=>'<button class="item" type="button" data-m="'+m.k+'" aria-controls="abre-'+m.k+'"><img src="'+C+m.i+'.webp" alt=""><span>'+m.t+'<small>'+m.s+'</small></span></button><div class="abre" id="abre-'+m.k+'" hidden>'+(m.a||'')+'<p>'+m.d+'</p>'+
  // Modo fechado: sem endereço, o botão não leva a lugar nenhum.
  (m.b[1]?'<a class="ouro" href="'+m.b[1]+'">'+m.b[0]+'</a>':'<span class="ouro" aria-disabled="true">'+m.b[0]+'</span>')+(m.x?'<a class="extra" href="'+m.x[1]+'">'+m.x[0]+'</a>':'')+'</div>').join('');
+// Sem modo (null), a lista fica toda fechada e a câmera mostra a cena inteira.
 function abrir(k){
- const m=MODOS.find(m=>m.k===k)||MODOS[0];
+ const m=MODOS.find(m=>m.k===k)||{k:null,z:1,o:'60% 100%'};
  for(const b of document.querySelectorAll('[data-m]')){const on=b.dataset.m===m.k;b.setAttribute('aria-expanded',String(on));$('abre-'+b.dataset.m).hidden=!on;}
  $('cena').style.setProperty('--z',m.z);$('cena').style.setProperty('--o',m.o);
- try{sessionStorage.setItem('ilia-modo',m.k);}catch(e){}
 }
-$('lista').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)abrir(b.dataset.m);});
-// Ao voltar de um jogo, reabre o último modo visto.
-let ultimo=null;try{ultimo=sessionStorage.getItem('ilia-modo');}catch(e){}
-abrir(ultimo);
+$('lista').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)abrir(b.getAttribute('aria-expanded')==='true'?null:b.dataset.m);});
+abrir(null);
+
+// ---------- Crônicas por cima do menu. A música é a do menu; data-sem-som cala a da página de dentro.
+let livro=null,deOnde=null;
+function fecharLivro(){if(!livro)return;livro.remove();livro=null;document.body.classList.remove('lendo');document.querySelector('.tela').inert=false;deOnde?.focus();}
+function abrirLivro(a){
+ deOnde=a;livro=document.createElement('iframe');livro.className='cronicas';livro.title='Crônicas de Troia';livro.dataset.semSom='';livro.src=a.href;
+ const sair=()=>{fecharLivro();history.replaceState(null,'');};
+ livro.addEventListener('load',()=>{const d=livro?.contentDocument;if(!d)return;livro.contentWindow.focus();
+  d.addEventListener('click',e=>{if(e.target.closest('a[href="../troia.html"]')){e.preventDefault();sair();}});
+  d.addEventListener('keydown',e=>{if(e.key==='Escape')sair();});});
+ document.body.append(livro);document.body.classList.add('lendo');document.querySelector('.tela').inert=true;history.pushState({livro:1},'');
+}
+$('lista').addEventListener('click',e=>{const a=e.target.closest('a[href="cooperativo/historia.html"]');if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();abrirLivro(a);}});
+window.addEventListener('popstate',e=>{if(!e.state?.livro)fecharLivro();});
 
 // ---------- Cena viva. Sem WebGL ou com "menos movimento" no sistema, fica a pintura parada.
 const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -115,20 +130,38 @@ function mar(){
   l.forEach((i,n)=>tex(n,i));gl.uniform1i(gl.getUniformLocation(pr,'f'),0);gl.uniform1i(gl.getUniformLocation(pr,'m'),1);
   const T=gl.getUniformLocation(pr,'t');return t=>{const w=Math.min(1672,Math.round(cv.clientWidth*Math.min(devicePixelRatio,1.5)));if(cv.width!==w){cv.width=w;cv.height=Math.round(w*941/1672);gl.viewport(0,0,cv.width,cv.height);}gl.uniform1f(T,t);gl.drawArrays(gl.TRIANGLES,0,3);};});
 }
-// Fogueira no mesmo jeito chapado da pintura: gotas que sobem e encolhem, fumaça e fagulhas.
-const fogo=(()=>{const x=$('fogo').getContext('2d'),L=[],R=(a,b)=>a+Math.random()*(b-a);let solta=0;
- return dt=>{solta+=dt;while(solta>.03){solta-=.03;const q=Math.random();
-   L.push(q<.1?{k:'s',x:R(112,138),y:300,vx:R(2,9),vy:-R(26,38),r:R(7,11),v:R(6,9)}:q<.17?{k:'f',x:R(105,145),y:340,vx:R(-12,14),vy:-R(60,110),r:R(1.2,2.2),v:R(1.2,2.4)}:{k:'c',x:125+R(-26,26)*Math.random(),y:R(366,376),vx:R(-5,5),vy:-R(48,92),r:R(13,21),v:R(.6,1.05)});L[L.length-1].t=0;L[L.length-1].g=R(0,6);}
-  x.clearRect(0,0,250,404);
-  for(let i=L.length-1;i>=0;i--){const o=L[i];o.t+=dt;if(o.t>o.v){L.splice(i,1);continue;}o.x+=(o.vx+Math.sin(o.t*5+o.g)*9+(o.k==='c'?(125-o.x)*1.6:0))*dt;o.y+=o.vy*dt;}
-  for(const o of L)if(o.k==='s'){const p=o.t/o.v;x.globalAlpha=.2*Math.min(1,p*5)*(1-p);x.fillStyle='#4a3527';x.beginPath();x.arc(o.x,o.y,o.r*(1+p*2.3),0,7);x.fill();}
-  x.globalAlpha=1;
-  for(const[cor,m]of[['#c8502a',1],['#e88a2e',.7],['#f8cf6a',.4]]){x.fillStyle=cor;for(const o of L)if(o.k==='c'){const r=o.r*(1-o.t/o.v)*m;if(r<.8)continue;const y=o.y+(1-m)*10;x.beginPath();x.moveTo(o.x+Math.sin(o.t*8+o.g)*r*.4,y-r*2.3);x.quadraticCurveTo(o.x+r*1.25,y-r*.3,o.x+r*.8,y+r*.5);x.quadraticCurveTo(o.x,y+r*1.3,o.x-r*.8,y+r*.5);x.quadraticCurveTo(o.x-r*1.25,y-r*.3,o.x+Math.sin(o.t*8+o.g)*r*.4,y-r*2.3);x.fill();}}
-  x.fillStyle='#ffc765';for(const o of L)if(o.k==='f'){x.globalAlpha=1-o.t/o.v;x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fill();}x.globalAlpha=1;};})();
-if(calmo){for(let i=0;i<60;i++)fogo(.033);}
+// Fogo realista: ruído que sobe, mais quente embaixo. Fagulhas e fumaça vão num segundo desenho, por cima.
+function fogoReal(cv){
+ const gl=cv.getContext('webgl',{premultipliedAlpha:true});if(!gl)return null;
+ const sh=(t,c)=>{const o=gl.createShader(t);gl.shaderSource(o,c);gl.compileShader(o);return o;},pr=gl.createProgram();
+ gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}'));
+ gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 u;uniform float t;
+ float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+ float F(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+vec2(7.1,3.7);a*=.5;}return s;}
+ void main(){float y=u.y,x=(u.x-.5)*2.;
+  vec2 q=vec2(x*3.4,y*3.1-t*1.75);float w1=F(q+vec2(0.,t*.25)),w2=F(q*1.9+vec2(w1*2.,-t*1.1));
+  x+=(w1-.5)*1.15*smoothstep(.02,.75,y);
+  // línguas: a altura muda ao longo da base
+  float alto=.5+.5*F(vec2(x*2.7+3.,t*.95));
+  float larg=.62*pow(max(0.,1.-y/alto),.62)*smoothstep(-.06,.12,y);
+  float c=1.-abs(x)/max(larg,.001);c=clamp(c,0.,1.);
+  float calor=c*(1.12-.72*y/alto)+(w2-.5)*(1.15+1.3*y);
+  float a=smoothstep(.14,.3,calor)*smoothstep(0.,.1,c)*smoothstep(0.,.1,y+(w2-.5)*.12);
+  vec3 k=mix(vec3(.62,.1,.02),vec3(.95,.34,.04),smoothstep(.12,.42,calor));
+  k=mix(k,vec3(1.,.66,.16),smoothstep(.4,.7,calor));k=mix(k,vec3(1.,.93,.62),smoothstep(.68,1.05,calor));
+  a*=mix(.96,.72,smoothstep(.3,1.,y));gl_FragColor=vec4(k*a,a*.93);}`));
+ gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+ const T=gl.getUniformLocation(pr,'t');return t=>{gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(T,t);gl.drawArrays(gl.TRIANGLES,0,3);};
+}
+function ar(x,t){const S=Math.sin;x.clearRect(0,0,300,600);
+ for(let i=0;i<9;i++){const p=(t*.085+i/9)%1,X=150+S(i*5+p*4)*26*p+p*46,Y=400-p*400;const r=20+p*62,g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,`rgba(74,56,46,${.2*Math.min(1,p*4)*(1-p)})`);g.addColorStop(1,'rgba(74,56,46,0)');x.fillStyle=g;x.fillRect(X-r,Y-r,r*2,r*2);}
+ for(let i=0;i<22;i++){const v=.22+(i*7%10)*.03,p=(t*v+i*.377)%1,X=150+(i*53%100-50)*.9+S(t*2+i*3)*16*p,Y=540-p*(300+i*37%200);x.globalAlpha=Math.pow(1-p,1.3);x.strokeStyle=p<.45?'#ffd98a':'#ff8d33';x.lineWidth=2.3*(1-p*.6);x.beginPath();x.moveTo(X,Y);x.lineTo(X+S(t*3+i)*2.5,Y+6);x.stroke();}x.globalAlpha=1;}
+const chama=fogoReal($('fogo')),ceu=$('ar').getContext('2d');
+function fogo(t){chama?.(t);ar(ceu,t);$('luz').style.opacity=.8+.12*Math.sin(t*9)+.08*Math.sin(t*23);}
+if(calmo)fogo(2);
 else{let onda=null,ant=0;Promise.resolve().then(mar).then(f=>{if(f)onda=f;else $('vivo').hidden=true;}).catch(()=>{$('vivo').hidden=true;});$('vivo').style.visibility='hidden';
- for(let i=0;i<60;i++)fogo(.033);
  // 30 quadros por segundo bastam; com a aba escondida, o navegador para sozinho.
- const passo=t=>{requestAnimationFrame(passo);if(t-ant<31)return;const dt=Math.min(.1,(t-ant)/1000);ant=t;if(onda){onda(t/1000);$('vivo').style.visibility='';}fogo(dt);};requestAnimationFrame(passo);}
+ const passo=t=>{requestAnimationFrame(passo);if(t-ant<31)return;ant=t;if(onda){onda(t/1000);$('vivo').style.visibility='';}fogo(t/1000);};requestAnimationFrame(passo);}
 </script>
 </body></html>

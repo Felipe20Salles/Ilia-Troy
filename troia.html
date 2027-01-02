@@ -98,7 +98,7 @@ function abrirLivro(a){
  deOnde=a;livro=document.createElement('iframe');livro.className='cronicas';livro.title='Crônicas de Troia';livro.dataset.semSom='';livro.src=a.href;
  const sair=()=>{fecharLivro();history.replaceState(null,'');};
  livro.addEventListener('load',()=>{const d=livro?.contentDocument;if(!d)return;livro.contentWindow.focus();
-  d.addEventListener('click',e=>{if(e.target.closest('a[href="../troia.html"]')){e.preventDefault();sair();}});
+  d.addEventListener('click',e=>{if(e.target.closest('.fecha')){e.preventDefault();sair();}});
   d.addEventListener('keydown',e=>{if(e.key==='Escape')sair();});});
  document.body.append(livro);document.body.classList.add('lendo');document.querySelector('.tela').inert=true;history.pushState({livro:1},'');
 }
